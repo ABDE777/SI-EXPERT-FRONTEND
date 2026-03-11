@@ -7,10 +7,10 @@
 Crée le fichier `.env.production` :
 
 ```env
-VITE_API_BASE_URL=https://si-expert-backend.onrender.com/api
+VITE_API_BASE_URL=https://si-expert-backend.up.railway.app/api
 ```
 
-**Remplace** par l'URL réelle de ton backend Render.
+**Remplace** par l'URL réelle de ton backend Railway.
 
 ### 2️⃣ Pousser vers GitHub (2 min)
 
@@ -38,7 +38,7 @@ git push -u origin main
 
 4. Clique **Environment Variables** → Ajoute :
    ```
-   VITE_API_BASE_URL=https://si-expert-backend.onrender.com/api
+   VITE_API_BASE_URL=https://si-expert-backend.up.railway.app/api
    ```
 
 5. Clique **"Deploy"**
@@ -51,7 +51,7 @@ Surveille les logs dans l'onglet **Deployments**
 
 Une fois déployé :
 ```
-https://si-expert-frontend.vercel.app
+https://si-expert-five.vercel.app
 ```
 
 ---
@@ -60,9 +60,9 @@ https://si-expert-frontend.vercel.app
 
 | Service | URL |
 |---------|-----|
-| **Frontend** | `https://si-expert-frontend.vercel.app` |
-| **Backend** | `https://si-expert-backend.onrender.com` |
-| **Swagger** | `https://si-expert-backend.onrender.com/swagger-ui.html` |
+| **Frontend** | `https://si-expert-five.vercel.app` |
+| **Backend** | `https://si-expert-backend.up.railway.app` |
+| **Swagger** | `https://si-expert-backend.up.railway.app/swagger-ui.html` |
 
 ---
 
