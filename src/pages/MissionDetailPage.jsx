@@ -1,0 +1,542 @@
+import { useState, useEffect } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import { missionsAPI, photosAPI, devisAPI, garagesAPI, rapportsAPI } from '../api';
+import {
+  ArrowLeft, AlertTriangle, CheckCircle, XCircle,
+  Car, ClipboardList, Camera, UploadCloud, Image,
+  PlusCircle, Briefcase, Building2, Save, Check, FileText, Download, Trash2
+} from 'lucide-react';
+
+const STATUT_BADGE = {
+  NOUVELLE: 'badge-blue', ACCEPTEE: 'badge-green', REFUSEE: 'badge-red',
+  EN_COURS: 'badge-purple', CLOTUREE: 'badge-gray',
+};
+
+export default function MissionDetailPage() {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const { t } = useTranslation();
+  const [mission, setMission] = useState(null);
+  const [photos, setPhotos] = useState([]);
+  const [devis, setDevis] = useState([]);
+  const [rapports, setRapports] = useState([]);
+  const [tab, setTab] = useState('info');
+  const [loading, setLoading] = useState(true);
+
+  const [refuseOpen, setRefuseOpen] = useState(false);
+  const [motif, setMotif] = useState('');
+  const [actionLoading, setActionLoading] = useState(false);
+  const [actionError, setActionError] = useState('');
+
+  const [uploadFiles, setUploadFiles] = useState([]);
+  const [etape, setEtape] = useState('AVANT_REPARATION');
+  const [categorie, setCategorie] = useState('VUE_GENERALE');
+  const [uploading, setUploading] = useState(false);
+
+  const [rapportFile, setRapportFile] = useState(null);
+  const [rapportType, setRapportType] = useState('FINAL');
+  const [rapportLoading, setRapportLoading] = useState(false);
+
+  const [devisForm, setDevisForm] = useState({
+    montantPieces: '', montantPeinture: '', montantMainOeuvre: '',
+    observations: '', typeOperation: 'REPARATION', garageId: null,
+  });
+  const [devisLoading, setDevisLoading] = useState(false);
+  const [garages, setGarages] = useState([]);
+
+  useEffect(() => {
+    Promise.all([
+      missionsAPI.getMission(id),
+      photosAPI.getPhotos(id),
+      devisAPI.getDevis(id),
+      rapportsAPI.getRapports(id),
+      garagesAPI.getAll(),
+    ]).then(([m, p, d, r, g]) => {
+      setMission(m.data); setPhotos(p.data); setDevis(d.data); setRapports(r.data); setGarages(g.data);
+    }).catch(console.error).finally(() => setLoading(false));
+  }, [id]);
+
+  const accepter = async () => {
+    setActionLoading(true); setActionError('');
+    try { const r = await missionsAPI.accepter(id); setMission(r.data); }
+    catch (e) { setActionError(e.response?.data?.message || 'Erreur'); }
+    finally { setActionLoading(false); }
+  };
+
+  const refuser = async () => {
+    if (!motif.trim()) { setActionError(t('mission_detail.modal_refus.motif_label')); return; }
+    setActionLoading(true); setActionError('');
+    try {
+      const r = await missionsAPI.refuser(id, motif);
+      setMission(r.data); setRefuseOpen(false); setMotif('');
+    } catch (e) { setActionError(e.response?.data?.message || 'Erreur'); }
+    finally { setActionLoading(false); }
+  };
+
+  const uploadPhotos = async () => {
+    if (!uploadFiles.length) return;
+    setUploading(true);
+    const fd = new FormData();
+    Array.from(uploadFiles).forEach(f => fd.append('files', f));
+    fd.append('etape', etape); fd.append('categorie', categorie);
+    try {
+      const r = await photosAPI.upload(id, fd);
+      setPhotos(prev => [...prev, ...r.data]); setUploadFiles([]);
+    } catch (e) { alert(e.response?.data?.message || 'Erreur upload'); }
+    finally { setUploading(false); }
+  };
+
+  const createDevis = async (e) => {
+    e.preventDefault(); setDevisLoading(true);
+    try {
+      const r = await devisAPI.createDevis(id, {
+        ...devisForm,
+        montantPieces: parseFloat(devisForm.montantPieces) || 0,
+        montantPeinture: parseFloat(devisForm.montantPeinture) || 0,
+        montantMainOeuvre: parseFloat(devisForm.montantMainOeuvre) || 0,
+      });
+      setDevis(prev => [...prev, r.data]);
+      setDevisForm({ montantPieces: '', montantPeinture: '', montantMainOeuvre: '', observations: '', typeOperation: 'REPARATION', garageId: null });
+    } catch (e) { alert(e.response?.data?.message || 'Erreur'); }
+    finally { setDevisLoading(false); }
+  };
+
+  const accorderDevis = async (devisId) => {
+    try {
+      const r = await devisAPI.accorder(id, devisId);
+      setDevis(prev => prev.map(d => d.id === devisId ? r.data : d));
+    } catch (e) { alert(e.response?.data?.message || 'Erreur'); }
+  };
+
+  const uploadRapport = async () => {
+    if (!rapportFile) return;
+    setRapportLoading(true);
+    const fd = new FormData();
+    fd.append('file', rapportFile);
+    fd.append('typeRapport', rapportType);
+    try {
+      const r = await rapportsAPI.create(id, fd);
+      setRapports(prev => [...prev, r.data]);
+      setRapportFile(null);
+      setRapportType('FINAL');
+    } catch (e) { alert(e.response?.data?.message || 'Erreur upload rapport'); }
+    finally { setRapportLoading(false); }
+  };
+
+  const downloadRapport = async (rapportId, filename) => {
+    try {
+      const response = await rapportsAPI.download(id, rapportId);
+      const url = window.URL.createObjectURL(new Blob([response.data]));
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', filename || 'rapport.pdf');
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+    } catch (e) { alert('Erreur téléchargement: ' + (e.response?.data?.message || e.message)); }
+  };
+
+  const deleteRapport = async (rapportId) => {
+    if (!window.confirm('Êtes-vous sûr de vouloir supprimer ce rapport?')) return;
+    try {
+      await rapportsAPI.delete(id, rapportId);
+      setRapports(prev => prev.filter(r => r.id !== rapportId));
+    } catch (e) { alert(e.response?.data?.message || 'Erreur suppression'); }
+  };
+
+  if (loading) return <div style={{ padding: 80, textAlign: 'center' }}><span className="loading-spin dark" /></div>;
+  if (!mission) return <div className="page"><div className="empty-state">{t('common.not_found')}</div></div>;
+
+  const badgeCls = STATUT_BADGE[mission.statut] || 'badge-gray';
+  const canAction = mission.statut === 'NOUVELLE';
+
+  const infoRows = [
+    { k: t('mission_detail.fields.assure'), v: mission.nomAssure },
+    { k: t('mission_detail.fields.telephone'), v: mission.telephoneAssure },
+    { k: t('mission_detail.fields.immatriculation'), v: mission.immatriculation },
+    { k: t('mission_detail.fields.marque'), v: mission.marqueVehicule },
+    { k: t('mission_detail.fields.modele'), v: mission.modeleVehicule },
+    { k: t('mission_detail.fields.annee'), v: mission.anneeVehicule },
+    { k: t('mission_detail.fields.parcours'), v: mission.parcours },
+  ];
+
+  const missionRows = [
+    { k: t('mission_detail.fields.ref_sinistre'), v: mission.referenceSinistre },
+    { k: t('mission_detail.fields.num_mission'), v: mission.numeroMission },
+    { k: t('mission_detail.fields.type'), v: mission.typeMission },
+    { k: t('mission_detail.fields.statut'), v: t(`statuts.${mission.statut}`) || mission.statut },
+    { k: t('mission_detail.fields.date_creation'), v: mission.dateCreation ? new Date(mission.dateCreation).toLocaleString() : '—' },
+    { k: t('mission_detail.fields.date_affectation'), v: mission.dateAffectation ? new Date(mission.dateAffectation).toLocaleString() : '—' },
+    { k: t('mission_detail.fields.expert'), v: mission.expertNom || '—' },
+    { k: t('mission_detail.fields.motif_refus'), v: mission.motifRefus },
+  ];
+
+  const tabs = [
+    { key: 'info', icon: <ClipboardList size={15} />, label: t('mission_detail.tabs.info') },
+    { key: 'photos', icon: <Camera size={15} />, label: `${t('mission_detail.tabs.photos')} (${photos.length})` },
+    { key: 'devis', icon: <Briefcase size={15} />, label: `${t('mission_detail.tabs.devis')} (${devis.length})` },
+    { key: 'rapports', icon: <FileText size={15} />, label: `${t('mission_detail.tabs.rapports') || 'Rapports'} (${rapports.length})` },
+  ];
+
+  return (
+    <div className="page">
+      {/* Header */}
+      <div className="page-header">
+        <div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 6 }}>
+            <button className="btn btn-sm btn-outline" onClick={() => navigate('/missions')}>
+              <ArrowLeft size={14} /> {t('mission_detail.back')}
+            </button>
+            <span className={`badge ${badgeCls}`}>{t(`statuts.${mission.statut}`) || mission.statut}</span>
+            {mission.enCarence && (
+              <span className="badge badge-orange" style={{ gap: 4 }}>
+                <AlertTriangle size={11} /> {t('common.carence')}
+              </span>
+            )}
+          </div>
+          <h1>{mission.referenceSinistre}</h1>
+          <p>{mission.numeroMission} · {mission.typeMission?.replace(/_/g, ' ')}</p>
+        </div>
+        {canAction && (
+          <div style={{ display: 'flex', gap: 10 }}>
+            <button className="btn btn-success" onClick={accepter} disabled={actionLoading}>
+              <CheckCircle size={15} /> {t('mission_detail.accept')}
+            </button>
+            <button className="btn btn-danger" onClick={() => setRefuseOpen(true)} disabled={actionLoading}>
+              <XCircle size={15} /> {t('mission_detail.refuse')}
+            </button>
+          </div>
+        )}
+      </div>
+
+      {actionError && <div className="error-msg"><AlertTriangle size={14} /> {actionError}</div>}
+
+      {/* Tabs */}
+      <div style={{ display: 'flex', gap: 0, marginBottom: 20, borderBottom: '1px solid var(--border)' }}>
+        {tabs.map(tb => (
+          <button
+            key={tb.key}
+            onClick={() => setTab(tb.key)}
+            style={{
+              padding: '10px 20px', background: 'none', border: 'none',
+              borderBottom: tab === tb.key ? '2px solid var(--brand)' : '2px solid transparent',
+              color: tab === tb.key ? 'var(--brand)' : 'var(--text-muted)',
+              fontWeight: tab === tb.key ? 700 : 400, fontSize: 13, cursor: 'pointer',
+              display: 'flex', alignItems: 'center', gap: 7, transition: 'all 0.15s',
+            }}
+          >
+            {tb.icon} {tb.label}
+          </button>
+        ))}
+      </div>
+
+      {/* Tab: Info */}
+      {tab === 'info' && (
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20 }}>
+          <div className="card">
+            <div className="card-header">
+              <span className="card-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <Car size={16} /> {t('mission_detail.cards.vehicle')}
+              </span>
+            </div>
+            <div className="card-body">
+              {infoRows.filter(r => r.v).map(({ k, v }) => (
+                <div key={k} style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid var(--border)', fontSize: 13 }}>
+                  <span className="text-muted">{k}</span>
+                  <span style={{ fontWeight: 500 }}>{v}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="card">
+            <div className="card-header">
+              <span className="card-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <ClipboardList size={16} /> {t('mission_detail.cards.mission_info')}
+              </span>
+            </div>
+            <div className="card-body">
+              {missionRows.filter(r => r.v).map(({ k, v }) => (
+                <div key={k} style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid var(--border)', fontSize: 13 }}>
+                  <span className="text-muted">{k}</span>
+                  <span style={{ fontWeight: 500, maxWidth: 180, textAlign: 'right' }}>{v}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Tab: Photos */}
+      {tab === 'photos' && (
+        <div>
+          <div className="card mb-4">
+            <div className="card-header">
+              <span className="card-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <UploadCloud size={16} /> {t('mission_detail.photos_tab.import')}
+              </span>
+            </div>
+            <div className="card-body" style={{ display: 'flex', gap: 16, flexWrap: 'wrap', alignItems: 'flex-end' }}>
+              <div className="form-group" style={{ margin: 0, flex: '0 0 auto' }}>
+                <label className="form-label">{t('mission_detail.photos_tab.etape_label')}</label>
+                <select className="form-control" value={etape} onChange={e => setEtape(e.target.value)}>
+                  <option value="AVANT_REPARATION">{t('mission_detail.photos_tab.etapes.AVANT_REPARATION')}</option>
+                  <option value="EN_COURS_REPARATION">{t('mission_detail.photos_tab.etapes.EN_COURS_REPARATION')}</option>
+                  <option value="APRES_REPARATION">{t('mission_detail.photos_tab.etapes.APRES_REPARATION')}</option>
+                  <option value="AUTRE">{t('mission_detail.photos_tab.etapes.AUTRE')}</option>
+                </select>
+              </div>
+              <div className="form-group" style={{ margin: 0, flex: '0 0 auto' }}>
+                <label className="form-label">{t('mission_detail.photos_tab.categorie_label')}</label>
+                <select className="form-control" value={categorie} onChange={e => setCategorie(e.target.value)}>
+                  <option value="VUE_GENERALE">{t('mission_detail.photos_tab.categories.VUE_GENERALE')}</option>
+                  <option value="CARROSSERIE">{t('mission_detail.photos_tab.categories.CARROSSERIE')}</option>
+                  <option value="MECANIQUE">{t('mission_detail.photos_tab.categories.MECANIQUE')}</option>
+                  <option value="INTERIEUR">{t('mission_detail.photos_tab.categories.INTERIEUR')}</option>
+                  <option value="AUTRE">{t('mission_detail.photos_tab.categories.AUTRE')}</option>
+                </select>
+              </div>
+              <div className="form-group" style={{ margin: 0, flex: 1 }}>
+                <label className="form-label">{t('mission_detail.photos_tab.files_label')}</label>
+                <input type="file" multiple accept="image/*" className="form-control" onChange={e => setUploadFiles(e.target.files)} />
+              </div>
+              <button className="btn btn-primary" onClick={uploadPhotos} disabled={uploading || !uploadFiles.length}>
+                {uploading
+                  ? <span className="loading-spin" style={{ width: 16, height: 16, borderWidth: 2 }} />
+                  : <><UploadCloud size={15} /> {t('mission_detail.photos_tab.upload_btn')}</>}
+              </button>
+            </div>
+          </div>
+
+          {photos.length === 0 ? (
+            <div className="empty-state">
+              <div className="empty-icon"><Camera size={40} strokeWidth={1} /></div>
+              <p>{t('mission_detail.photos_tab.no_photos')}</p>
+            </div>
+          ) : (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: 16 }}>
+              {photos.map(p => (
+                <div key={p.id} className="card" style={{ overflow: 'hidden', cursor: 'pointer' }}
+                  onClick={() => window.open(`http://localhost:8081${p.url}`, '_blank')}>
+                  <div style={{
+                    height: 140,
+                    background: 'var(--bg)',
+                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    overflow: 'hidden',
+                  }}>
+                    <img
+                      src={`http://localhost:8081${p.url}`}
+                      alt={p.nomFichier}
+                      style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                      onError={(e) => {
+                        e.target.style.display = 'none';
+                        e.target.nextSibling.style.display = 'flex';
+                      }}
+                    />
+                    <div style={{ display: 'none', width: '100%', height: '100%', alignItems: 'center', justifyContent: 'center', color: 'var(--text-muted)' }}>
+                      <Image size={36} strokeWidth={1} />
+                    </div>
+                  </div>
+                  <div style={{ padding: '10px 12px' }}>
+                    <div style={{ fontSize: 11, fontWeight: 600, marginBottom: 5, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: 'var(--text)' }}>{p.nomFichier}</div>
+                    <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
+                      <span className="badge badge-blue" style={{ fontSize: 9 }}>{t(`mission_detail.photos_tab.etapes.${p.etape}`) || p.etape?.replace(/_/g, ' ')}</span>
+                      <span className="badge badge-gray" style={{ fontSize: 9 }}>{t(`mission_detail.photos_tab.categories.${p.categorie}`) || p.categorie?.replace(/_/g, ' ')}</span>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Tab: Devis */}
+      {tab === 'devis' && (
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20 }}>
+          <div className="card">
+            <div className="card-header">
+              <span className="card-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <PlusCircle size={16} /> {t('mission_detail.devis_tab.new')}
+              </span>
+            </div>
+            <div className="card-body">
+              <form onSubmit={createDevis}>
+                <div className="form-group">
+                  <label className="form-label">{t('mission_detail.devis_tab.type_op')}</label>
+                  <select className="form-control" value={devisForm.typeOperation}
+                    onChange={e => setDevisForm(p => ({ ...p, typeOperation: e.target.value }))}>
+                    <option value="REPARATION">{t('mission_detail.devis_tab.type_reparation')}</option>
+                    <option value="PIECES_ORIGINE">{t('mission_detail.devis_tab.type_pieces_origine')}</option>
+                    <option value="PIECES_ADAPTABLES">{t('mission_detail.devis_tab.type_pieces_adaptables')}</option>
+                    <option value="PIECES_OCCASION">{t('mission_detail.devis_tab.type_pieces_occasion')}</option>
+                  </select>
+                </div>
+                <div className="form-group">
+                  <label className="form-label">{t('mission_detail.devis_tab.garage')}</label>
+                  <select className="form-control" value={devisForm.garageId || ''}
+                    onChange={e => setDevisForm(p => ({ ...p, garageId: e.target.value || null }))}>
+                    <option value="">{t('mission_detail.devis_tab.select_garage')}</option>
+                    {garages.map(g => <option key={g.id} value={g.id}>{g.nom}</option>)}
+                  </select>
+                </div>
+                {[
+                  ['montantPieces', t('mission_detail.devis_tab.pieces')],
+                  ['montantPeinture', t('mission_detail.devis_tab.peinture')],
+                  ['montantMainOeuvre', t('mission_detail.devis_tab.mo')],
+                ].map(([k, l]) => (
+                  <div className="form-group" key={k}>
+                    <label className="form-label">{l}</label>
+                    <input type="number" step="0.01" min="0" className="form-control"
+                      value={devisForm[k]} onChange={e => setDevisForm(p => ({ ...p, [k]: e.target.value }))} />
+                  </div>
+                ))}
+                <div className="form-group">
+                  <label className="form-label">{t('mission_detail.devis_tab.observations')}</label>
+                  <textarea className="form-control" rows={2} value={devisForm.observations}
+                    onChange={e => setDevisForm(p => ({ ...p, observations: e.target.value }))} />
+                </div>
+                <button type="submit" className="btn btn-primary" disabled={devisLoading} style={{ width: '100%', justifyContent: 'center' }}>
+                  {devisLoading
+                    ? <span className="loading-spin" style={{ width: 16, height: 16 }} />
+                    : <><Save size={14} /> {t('mission_detail.devis_tab.create_btn')}</>}
+                </button>
+              </form>
+            </div>
+          </div>
+
+          <div className="card">
+            <div className="card-header">
+              <span className="card-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <Briefcase size={16} /> {t('mission_detail.devis_tab.existing')}
+              </span>
+            </div>
+            {devis.length === 0 ? (
+              <div className="empty-state"><div className="empty-icon"><Briefcase size={40} strokeWidth={1} /></div><p>{t('mission_detail.devis_tab.no_devis')}</p></div>
+            ) : (
+              <div style={{ padding: '0 16px' }}>
+                {devis.map(d => (
+                  <div key={d.id} style={{ padding: '16px 0', borderBottom: '1px solid var(--border)' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
+                      <span style={{ fontWeight: 700, fontSize: 16 }}>{parseFloat(d.montantTotal).toFixed(2)} DH</span>
+                      {d.estAccorde
+                        ? <span className="badge badge-green" style={{ gap: 4 }}><Check size={11} /> {t('mission_detail.devis_tab.accorded')}</span>
+                        : <button className="btn btn-sm btn-success" onClick={() => accorderDevis(d.id)}>{t('mission_detail.devis_tab.accord_btn')}</button>
+                      }
+                    </div>
+                    <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                      {t('mission_detail.devis_tab.pieces')}: {d.montantPieces} · {t('mission_detail.devis_tab.peinture')}: {d.montantPeinture} · {t('mission_detail.devis_tab.mo')}: {d.montantMainOeuvre}
+                    </div>
+                    {d.garageNom && (
+                      <div style={{ fontSize: 12, marginTop: 4, display: 'flex', alignItems: 'center', gap: 5 }}>
+                        <Building2 size={12} /> {d.garageNom}
+                      </div>
+                    )}
+                    {d.observations && <div style={{ fontSize: 12, marginTop: 4, fontStyle: 'italic' }}>{d.observations}</div>}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Tab: Rapports */}
+      {tab === 'rapports' && (
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20 }}>
+          {/* Upload Card */}
+          <div className="card">
+            <div className="card-header">
+              <span className="card-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <UploadCloud size={16} /> {t('mission_detail.rapports_tab.upload') || 'Importer un rapport'}
+              </span>
+            </div>
+            <div className="card-body">
+              <div className="form-group">
+                <label className="form-label">{t('mission_detail.rapports_tab.type') || 'Type de rapport'}</label>
+                <select className="form-control" value={rapportType} onChange={e => setRapportType(e.target.value)}>
+                  <option value="EXPERTISE_INITIALE">{t('mission_detail.rapports_tab.types.EXPERTISE_INITIALE') || 'Expertise Initiale'}</option>
+                  <option value="EXPERTISE_CONTRADICTOIRE">{t('mission_detail.rapports_tab.types.EXPERTISE_CONTRADICTOIRE') || 'Expertise Contradictoire'}</option>
+                  <option value="ARBITRAGE">{t('mission_detail.rapports_tab.types.ARBITRAGE') || 'Arbitrage'}</option>
+                  <option value="FINAL">{t('mission_detail.rapports_tab.types.FINAL') || 'Rapport Final'}</option>
+                </select>
+              </div>
+              <div className="form-group">
+                <label className="form-label">{t('mission_detail.rapports_tab.file') || 'Fichier (PDF, DOC)'}</label>
+                <input type="file" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                  className="form-control" onChange={e => setRapportFile(e.target.files[0])} />
+              </div>
+              <button className="btn btn-primary" onClick={uploadRapport} disabled={rapportLoading || !rapportFile} style={{ width: '100%', justifyContent: 'center' }}>
+                {rapportLoading
+                  ? <span className="loading-spin" style={{ width: 16, height: 16 }} />
+                  : <><UploadCloud size={14} /> {t('mission_detail.rapports_tab.upload_btn') || 'Uploader le rapport'}</>}
+              </button>
+            </div>
+          </div>
+
+          {/* List Card */}
+          <div className="card">
+            <div className="card-header">
+              <span className="card-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <FileText size={16} /> {t('mission_detail.rapports_tab.list') || 'Rapports existants'}
+              </span>
+            </div>
+            {rapports.length === 0 ? (
+              <div className="empty-state">
+                <div className="empty-icon"><FileText size={40} strokeWidth={1} /></div>
+                <p>{t('mission_detail.rapports_tab.no_rapports') || 'Aucun rapport'}</p>
+              </div>
+            ) : (
+              <div style={{ padding: '0 16px' }}>
+                {rapports.map(r => (
+                  <div key={r.id} style={{ padding: '16px 0', borderBottom: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <div style={{ flex: 1 }}>
+                      <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 4 }}>{r.nomFichier}</div>
+                      <div style={{ fontSize: 11, color: 'var(--text-muted)', display: 'flex', gap: 8, alignItems: 'center' }}>
+                        <span className="badge badge-purple">{r.typeRapport?.replace(/_/g, ' ')}</span>
+                        <span>{new Date(r.dateGeneration).toLocaleDateString()}</span>
+                        {r.tailleFichier && <span>• {(r.tailleFichier / 1024).toFixed(1)} KB</span>}
+                      </div>
+                    </div>
+                    <div style={{ display: 'flex', gap: 8 }}>
+                      <button className="btn btn-sm btn-outline" onClick={() => downloadRapport(r.id, r.nomFichier)} title={t('common.download') || 'Télécharger'}>
+                        <Download size={14} />
+                      </button>
+                      <button className="btn btn-sm btn-danger" onClick={() => deleteRapport(r.id)} title={t('common.delete') || 'Supprimer'}>
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Refuse Modal */}
+      {refuseOpen && (
+        <div className="modal-overlay" onClick={() => setRefuseOpen(false)}>
+          <div className="modal" onClick={e => e.stopPropagation()}>
+            <div className="modal-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <XCircle size={18} color="var(--danger)" /> {t('mission_detail.modal_refus.title')}
+            </div>
+            <div className="form-group">
+              <label className="form-label">{t('mission_detail.modal_refus.motif_label')} <span style={{ color: 'var(--danger)' }}>*</span></label>
+              <textarea className="form-control" rows={4} value={motif}
+                onChange={e => setMotif(e.target.value)}
+                placeholder={t('mission_detail.modal_refus.motif_placeholder')} />
+            </div>
+            {actionError && <div className="error-msg"><AlertTriangle size={14} /> {actionError}</div>}
+            <div className="modal-footer">
+              <button className="btn btn-outline" onClick={() => { setRefuseOpen(false); setActionError(''); }}>{t('common.cancel')}</button>
+              <button className="btn btn-danger" onClick={refuser} disabled={actionLoading || !motif.trim()}>
+                {actionLoading ? <span className="loading-spin" style={{ width: 16, height: 16 }} /> : t('mission_detail.modal_refus.confirm_btn')}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

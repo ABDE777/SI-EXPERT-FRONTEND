@@ -1,0 +1,197 @@
+{
+  "nav": {
+    "dashboard": "Dashboard",
+    "missions": "Missions",
+    "notes": "Fee Notes",
+    "notifications": "Notifications",
+    "principal": "Main",
+    "facturation": "Billing",
+    "systeme": "System"
+  },
+  "topbar": { "title": "Expert Space", "subtitle": "Wafa Assurance" },
+  "login": {
+    "title": "Sign In",
+    "subtitle": "Access your expert space",
+    "email": "Email Address",
+    "password": "Password",
+    "submit": "Sign In",
+    "footer": "© 2025 Wafa Assurance — All rights reserved",
+    "panel_title": "Expert Space",
+    "panel_desc": "Manage your vehicle expertise assignments with ease.",
+    "feat1": "New missions & assignments",
+    "feat2": "Photo upload by stage",
+    "feat3": "Quotes & online approvals",
+    "feat4": "Automatic fee notes",
+    "error_empty": "Please fill in all fields",
+    "error_invalid": "Invalid credentials"
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "subtitle": "Overview of your activity",
+    "new_missions": "New Missions",
+    "non_cloturees": "Unclosed",
+    "en_carence": "In Shortage",
+    "refusees": "Refused Missions",
+    "notes_honoraires": "Fee Notes",
+    "all_missions": "All missions",
+    "new_missions_table": "New missions to process",
+    "no_missions": "No new mission pending",
+    "see_all": "See all →"
+  },
+  "missions": {
+    "title": "Missions",
+    "subtitle": "Manage your expertise files",
+    "search": "Search...",
+    "all": "All statuses",
+    "ref": "Claim Ref.",
+    "assure": "Insured",
+    "vehicule": "Vehicle",
+    "type": "Type",
+    "statut": "Status",
+    "date": "Date",
+    "photos": "Photos",
+    "actions": "Actions",
+    "view": "View",
+    "open": "Open",
+    "no_missions": "No missions found"
+  },
+  "mission_detail": {
+    "back": "Back",
+    "accept": "Accept",
+    "refuse": "Refuse",
+    "tabs": {
+      "info": "Information",
+      "photos": "Photos",
+      "devis": "Quotes"
+    },
+    "fields": {
+      "assure": "Insured",
+      "telephone": "Phone",
+      "immatriculation": "Registration",
+      "marque": "Brand",
+      "modele": "Model",
+      "annee": "Year",
+      "parcours": "Mileage",
+      "ref_sinistre": "Claim reference",
+      "num_mission": "Mission No.",
+      "type": "Type",
+      "statut": "Status",
+      "date_creation": "Created on",
+      "date_affectation": "Assigned on",
+      "expert": "Expert",
+      "motif_refus": "Refusal reason"
+    },
+    "cards": {
+      "vehicle": "Vehicle & Insured",
+      "mission_info": "Mission"
+    },
+    "photos_tab": {
+      "import": "Import Photos",
+      "etape_label": "Stage",
+      "categorie_label": "Category",
+      "files_label": "Files",
+      "upload_btn": "Upload",
+      "no_photos": "No photos yet",
+      "etapes": {
+        "AVANT_REPARATION": "Before repair",
+        "EN_COURS_REPARATION": "During repair",
+        "APRES_REPARATION": "After repair",
+        "AUTRE": "Other"
+      },
+      "categories": {
+        "VUE_GENERALE": "General view",
+        "CARROSSERIE": "Bodywork",
+        "MECANIQUE": "Mechanical",
+        "INTERIEUR": "Interior",
+        "AUTRE": "Other"
+      }
+    },
+    "devis_tab": {
+      "new": "New Quote",
+      "existing": "Existing Quotes",
+      "type_op": "Operation type",
+      "garage": "Garage (optional)",
+      "select_garage": "-- Select a garage --",
+      "pieces": "Parts Amount (DH)",
+      "peinture": "Paint Amount (DH)",
+      "mo": "Labour (DH)",
+      "observations": "Observations",
+      "accorded": "Approved",
+      "accord_btn": "Approve",
+      "create_btn": "Create Quote",
+      "no_devis": "No quotes yet",
+      "type_reparation": "Repair",
+      "type_pieces_origine": "Original parts",
+      "type_pieces_adaptables": "Adaptable parts",
+      "type_pieces_occasion": "Second-hand parts"
+    },
+    "modal_refus": {
+      "title": "Refuse Mission",
+      "motif_label": "Reason for refusal",
+      "motif_placeholder": "Explain why you are refusing this mission...",
+      "confirm_btn": "Confirm refusal"
+    }
+  },
+  "notes": {
+    "title": "Fee Notes",
+    "subtitle": "Billing management",
+    "create_title": "Create a fee note",
+    "mission_id_label": "Closed mission ID",
+    "create_btn": "Create",
+    "my_notes": "My fee notes",
+    "no_notes": "No fee notes",
+    "non_reglee": "Unpaid",
+    "rule_hint": "A fee note can only be created for a closed mission (RG-NH-01)",
+    "ref": "Reference",
+    "mission": "Mission",
+    "montant": "Amount",
+    "statut": "Status",
+    "date_emission": "Issue Date",
+    "date_reglement": "Payment Date"
+  },
+  "notif": {
+    "all_read": "All caught up",
+    "unread": "{{count}} unread",
+    "unread_plural": "{{count}} unread",
+    "mark_all": "Mark all as read",
+    "none": "No notifications"
+  },
+  "common": {
+    "save": "Save",
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "delete": "Delete",
+    "edit": "Edit",
+    "close": "Close",
+    "loading": "Loading...",
+    "logout": "Logout",
+    "collapse": "Collapse",
+    "expand": "Expand",
+    "refresh": "Refresh",
+    "not_found": "Not found",
+    "carence": "Shortage"
+  },
+  "table": {
+    "ref": "Reference",
+    "assure": "Insured",
+    "vehicule": "Vehicle",
+    "type": "Type",
+    "statut": "Status",
+    "date": "Date",
+    "photos": "Photos",
+    "action": "Action"
+  },
+  "theme": { "light": "Light Mode", "dark": "Dark Mode" },
+  "lang": { "fr": "Français", "en": "English", "ar": "العربية" },
+  "statuts": {
+    "NOUVELLE": "New",
+    "ACCEPTEE": "Accepted",
+    "REFUSEE": "Refused",
+    "EN_COURS": "In Progress",
+    "EN_CARENCE": "In Shortage",
+    "CLOTUREE": "Closed",
+    "EMISE": "Issued",
+    "REGLEE": "Paid",
+    "IMPAYEE": "Unpaid"
+  }
+}

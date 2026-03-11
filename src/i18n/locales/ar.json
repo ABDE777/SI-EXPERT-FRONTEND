@@ -1,0 +1,197 @@
+{
+  "nav": {
+    "dashboard": "لوحة التحكم",
+    "missions": "المهام",
+    "notes": "مذكرات الأتعاب",
+    "notifications": "الإشعارات",
+    "principal": "الرئيسية",
+    "facturation": "الفوترة",
+    "systeme": "النظام"
+  },
+  "topbar": { "title": "فضاء الخبير", "subtitle": "وفا للتأمين" },
+  "login": {
+    "title": "تسجيل الدخول",
+    "subtitle": "ادخل إلى فضائك الخاص",
+    "email": "البريد الإلكتروني",
+    "password": "كلمة المرور",
+    "submit": "دخول",
+    "footer": "© 2025 وفا للتأمين — جميع الحقوق محفوظة",
+    "panel_title": "فضاء الخبير",
+    "panel_desc": "إدارة مهام خبرة السيارات بسهولة تامة.",
+    "feat1": "مهام جديدة وتكليفات",
+    "feat2": "رفع الصور حسب المرحلة",
+    "feat3": "عروض الأسعار والموافقات",
+    "feat4": "مذكرات الأتعاب التلقائية",
+    "error_empty": "يرجى ملء جميع الحقول",
+    "error_invalid": "بيانات الاعتماد غير صحيحة"
+  },
+  "dashboard": {
+    "title": "لوحة التحكم",
+    "subtitle": "نظرة عامة على نشاطك",
+    "new_missions": "مهام جديدة",
+    "non_cloturees": "غير مغلقة",
+    "en_carence": "في نقص",
+    "refusees": "مهام مرفوضة",
+    "notes_honoraires": "مذكرات الأتعاب",
+    "all_missions": "جميع المهام",
+    "new_missions_table": "مهام جديدة للمعالجة",
+    "no_missions": "لا توجد مهام جديدة معلقة",
+    "see_all": "← عرض الكل"
+  },
+  "missions": {
+    "title": "المهام",
+    "subtitle": "إدارة ملفات الخبرة",
+    "search": "بحث...",
+    "all": "جميع الحالات",
+    "ref": "مرجع الحادث",
+    "assure": "المؤمن له",
+    "vehicule": "المركبة",
+    "type": "النوع",
+    "statut": "الحالة",
+    "date": "التاريخ",
+    "photos": "الصور",
+    "actions": "الإجراءات",
+    "view": "عرض",
+    "open": "فتح",
+    "no_missions": "لا توجد مهام"
+  },
+  "mission_detail": {
+    "back": "رجوع",
+    "accept": "قبول",
+    "refuse": "رفض",
+    "tabs": {
+      "info": "المعلومات",
+      "photos": "الصور",
+      "devis": "عروض الأسعار"
+    },
+    "fields": {
+      "assure": "المؤمن له",
+      "telephone": "الهاتف",
+      "immatriculation": "رقم التسجيل",
+      "marque": "الماركة",
+      "modele": "الموديل",
+      "annee": "السنة",
+      "parcours": "عداد الكيلومترات",
+      "ref_sinistre": "مرجع الحادث",
+      "num_mission": "رقم المهمة",
+      "type": "النوع",
+      "statut": "الحالة",
+      "date_creation": "تاريخ الإنشاء",
+      "date_affectation": "تاريخ التكليف",
+      "expert": "الخبير",
+      "motif_refus": "سبب الرفض"
+    },
+    "cards": {
+      "vehicle": "المركبة والمؤمن له",
+      "mission_info": "المهمة"
+    },
+    "photos_tab": {
+      "import": "استيراد الصور",
+      "etape_label": "المرحلة",
+      "categorie_label": "الفئة",
+      "files_label": "الملفات",
+      "upload_btn": "رفع",
+      "no_photos": "لا توجد صور",
+      "etapes": {
+        "AVANT_REPARATION": "قبل الإصلاح",
+        "EN_COURS_REPARATION": "أثناء الإصلاح",
+        "APRES_REPARATION": "بعد الإصلاح",
+        "AUTRE": "أخرى"
+      },
+      "categories": {
+        "VUE_GENERALE": "منظر عام",
+        "CARROSSERIE": "الهيكل",
+        "MECANIQUE": "الميكانيك",
+        "INTERIEUR": "الداخل",
+        "AUTRE": "أخرى"
+      }
+    },
+    "devis_tab": {
+      "new": "عرض سعر جديد",
+      "existing": "عروض الأسعار الموجودة",
+      "type_op": "نوع العملية",
+      "garage": "المرآب (اختياري)",
+      "select_garage": "-- اختر مرآباً --",
+      "pieces": "مبلغ القطع (درهم)",
+      "peinture": "مبلغ الدهان (درهم)",
+      "mo": "اليد العاملة (درهم)",
+      "observations": "ملاحظات",
+      "accorded": "موافق عليه",
+      "accord_btn": "الموافقة",
+      "create_btn": "إنشاء عرض السعر",
+      "no_devis": "لا توجد عروض أسعار",
+      "type_reparation": "إصلاح",
+      "type_pieces_origine": "قطع أصلية",
+      "type_pieces_adaptables": "قطع قابلة للتكيف",
+      "type_pieces_occasion": "قطع مستعملة"
+    },
+    "modal_refus": {
+      "title": "رفض المهمة",
+      "motif_label": "سبب الرفض",
+      "motif_placeholder": "اشرح سبب رفضك لهذه المهمة...",
+      "confirm_btn": "تأكيد الرفض"
+    }
+  },
+  "notes": {
+    "title": "مذكرات الأتعاب",
+    "subtitle": "إدارة الفوترة",
+    "create_title": "إنشاء مذكرة أتعاب",
+    "mission_id_label": "معرّف المهمة المغلقة",
+    "create_btn": "إنشاء",
+    "my_notes": "مذكرات أتعابي",
+    "no_notes": "لا توجد مذكرات أتعاب",
+    "non_reglee": "غير مسددة",
+    "rule_hint": "لا يمكن إنشاء مذكرة أتعاب إلا لمهمة مغلقة (RG-NH-01)",
+    "ref": "المرجع",
+    "mission": "المهمة",
+    "montant": "المبلغ",
+    "statut": "الحالة",
+    "date_emission": "تاريخ الإصدار",
+    "date_reglement": "تاريخ التسوية"
+  },
+  "notif": {
+    "all_read": "كل شيء مقروء",
+    "unread": "{{count}} غير مقروء",
+    "unread_plural": "{{count}} غير مقروءة",
+    "mark_all": "تحديد الكل كمقروء",
+    "none": "لا توجد إشعارات"
+  },
+  "common": {
+    "save": "حفظ",
+    "cancel": "إلغاء",
+    "confirm": "تأكيد",
+    "delete": "حذف",
+    "edit": "تعديل",
+    "close": "إغلاق",
+    "loading": "جاري التحميل...",
+    "logout": "خروج",
+    "collapse": "طي",
+    "expand": "توسيع",
+    "refresh": "تحديث",
+    "not_found": "غير موجود",
+    "carence": "نقص"
+  },
+  "table": {
+    "ref": "المرجع",
+    "assure": "المؤمن له",
+    "vehicule": "المركبة",
+    "type": "النوع",
+    "statut": "الحالة",
+    "date": "التاريخ",
+    "photos": "الصور",
+    "action": "إجراء"
+  },
+  "theme": { "light": "الوضع الفاتح", "dark": "الوضع الداكن" },
+  "lang": { "fr": "Français", "en": "English", "ar": "العربية" },
+  "statuts": {
+    "NOUVELLE": "جديدة",
+    "ACCEPTEE": "مقبولة",
+    "REFUSEE": "مرفوضة",
+    "EN_COURS": "جارية",
+    "EN_CARENCE": "في نقص",
+    "CLOTUREE": "مغلقة",
+    "EMISE": "صادرة",
+    "REGLEE": "مسددة",
+    "IMPAYEE": "غير مسددة"
+  }
+}

@@ -1,0 +1,197 @@
+{
+  "nav": {
+    "dashboard": "Tableau de Bord",
+    "missions": "Missions",
+    "notes": "Notes d'Honoraires",
+    "notifications": "Notifications",
+    "principal": "Principal",
+    "facturation": "Facturation",
+    "systeme": "Système"
+  },
+  "topbar": { "title": "Espace Expert", "subtitle": "Wafa Assurance" },
+  "login": {
+    "title": "Connexion",
+    "subtitle": "Accédez à votre espace expert",
+    "email": "Adresse Email",
+    "password": "Mot de Passe",
+    "submit": "Se connecter",
+    "footer": "© 2025 Wafa Assurance — Tous droits réservés",
+    "panel_title": "Espace Expert",
+    "panel_desc": "Gérez vos missions d'expertise automobile en toute simplicité.",
+    "feat1": "Nouvelles missions & affectations",
+    "feat2": "Upload photos par étape",
+    "feat3": "Devis & accords en ligne",
+    "feat4": "Notes d'honoraires automatiques",
+    "error_empty": "Veuillez remplir tous les champs",
+    "error_invalid": "Identifiants incorrects"
+  },
+  "dashboard": {
+    "title": "Tableau de Bord",
+    "subtitle": "Vue d'ensemble de votre activité",
+    "new_missions": "Nouvelles Missions",
+    "non_cloturees": "Non Clôturées",
+    "en_carence": "En Carence",
+    "refusees": "Missions Refusées",
+    "notes_honoraires": "Notes Honoraires",
+    "all_missions": "Toutes les missions",
+    "new_missions_table": "Nouvelles missions à traiter",
+    "no_missions": "Aucune nouvelle mission en attente",
+    "see_all": "Voir tout →"
+  },
+  "missions": {
+    "title": "Missions",
+    "subtitle": "Gestion de vos dossiers d'expertise",
+    "search": "Rechercher...",
+    "all": "Tous les statuts",
+    "ref": "Réf. Sinistre",
+    "assure": "Assuré",
+    "vehicule": "Véhicule",
+    "type": "Type",
+    "statut": "Statut",
+    "date": "Date",
+    "photos": "Photos",
+    "actions": "Actions",
+    "view": "Voir",
+    "open": "Ouvrir",
+    "no_missions": "Aucune mission trouvée"
+  },
+  "mission_detail": {
+    "back": "Retour",
+    "accept": "Accepter",
+    "refuse": "Refuser",
+    "tabs": {
+      "info": "Informations",
+      "photos": "Photos",
+      "devis": "Devis"
+    },
+    "fields": {
+      "assure": "Assuré",
+      "telephone": "Téléphone",
+      "immatriculation": "Immatriculation",
+      "marque": "Marque",
+      "modele": "Modèle",
+      "annee": "Année",
+      "parcours": "Parcours",
+      "ref_sinistre": "Référence sinistre",
+      "num_mission": "N° Mission",
+      "type": "Type",
+      "statut": "Statut",
+      "date_creation": "Date création",
+      "date_affectation": "Date affectation",
+      "expert": "Expert",
+      "motif_refus": "Motif refus"
+    },
+    "cards": {
+      "vehicle": "Véhicule & Assuré",
+      "mission_info": "Mission"
+    },
+    "photos_tab": {
+      "import": "Importer des photos",
+      "etape_label": "Étape",
+      "categorie_label": "Catégorie",
+      "files_label": "Fichiers",
+      "upload_btn": "Uploader",
+      "no_photos": "Aucune photo",
+      "etapes": {
+        "AVANT_REPARATION": "Avant réparation",
+        "EN_COURS_REPARATION": "En cours réparation",
+        "APRES_REPARATION": "Après réparation",
+        "AUTRE": "Autre"
+      },
+      "categories": {
+        "VUE_GENERALE": "Vue générale",
+        "CARROSSERIE": "Carrosserie",
+        "MECANIQUE": "Mécanique",
+        "INTERIEUR": "Intérieur",
+        "AUTRE": "Autre"
+      }
+    },
+    "devis_tab": {
+      "new": "Nouveau devis",
+      "existing": "Devis existants",
+      "type_op": "Type d'opération",
+      "garage": "Garage (optionnel)",
+      "select_garage": "-- Sélectionner un garage --",
+      "pieces": "Montant Pièces (DH)",
+      "peinture": "Montant Peinture (DH)",
+      "mo": "Main d'œuvre (DH)",
+      "observations": "Observations",
+      "accorded": "Accordé",
+      "accord_btn": "Accorder",
+      "create_btn": "Créer le devis",
+      "no_devis": "Aucun devis",
+      "type_reparation": "Réparation",
+      "type_pieces_origine": "Pièces d'origine",
+      "type_pieces_adaptables": "Pièces adaptables",
+      "type_pieces_occasion": "Pièces d'occasion"
+    },
+    "modal_refus": {
+      "title": "Refuser la mission",
+      "motif_label": "Motif de refus",
+      "motif_placeholder": "Expliquez pourquoi vous refusez cette mission...",
+      "confirm_btn": "Confirmer le refus"
+    }
+  },
+  "notes": {
+    "title": "Notes d'Honoraires",
+    "subtitle": "Gestion de la facturation",
+    "create_title": "Créer une note d'honoraire",
+    "mission_id_label": "ID de la mission clôturée",
+    "create_btn": "Créer",
+    "my_notes": "Mes notes d'honoraires",
+    "no_notes": "Aucune note d'honoraire",
+    "non_reglee": "Non réglée",
+    "rule_hint": "Une note d'honoraire ne peut être créée que pour une mission clôturée (RG-NH-01)",
+    "ref": "Référence",
+    "mission": "Mission",
+    "montant": "Montant",
+    "statut": "Statut",
+    "date_emission": "Date Émission",
+    "date_reglement": "Date Règlement"
+  },
+  "notif": {
+    "all_read": "Tout est lu",
+    "unread": "{{count}} non lue",
+    "unread_plural": "{{count}} non lues",
+    "mark_all": "Tout marquer comme lu",
+    "none": "Aucune notification"
+  },
+  "common": {
+    "save": "Enregistrer",
+    "cancel": "Annuler",
+    "confirm": "Confirmer",
+    "delete": "Supprimer",
+    "edit": "Modifier",
+    "close": "Fermer",
+    "loading": "Chargement...",
+    "logout": "Déconnexion",
+    "collapse": "Réduire",
+    "expand": "Développer",
+    "refresh": "Actualiser",
+    "not_found": "Introuvable",
+    "carence": "Carence"
+  },
+  "table": {
+    "ref": "Référence",
+    "assure": "Assuré",
+    "vehicule": "Véhicule",
+    "type": "Type",
+    "statut": "Statut",
+    "date": "Date",
+    "photos": "Photos",
+    "action": "Action"
+  },
+  "theme": { "light": "Mode Clair", "dark": "Mode Sombre" },
+  "lang": { "fr": "Français", "en": "English", "ar": "العربية" },
+  "statuts": {
+    "NOUVELLE": "Nouvelle",
+    "ACCEPTEE": "Acceptée",
+    "REFUSEE": "Refusée",
+    "EN_COURS": "En Cours",
+    "EN_CARENCE": "En Carence",
+    "CLOTUREE": "Clôturée",
+    "EMISE": "Émise",
+    "REGLEE": "Réglée",
+    "IMPAYEE": "Impayée"
+  }
+}
