@@ -8,7 +8,10 @@
     "facturation": "الفوترة",
     "systeme": "النظام"
   },
-  "topbar": { "title": "فضاء الخبير", "subtitle": "وفا للتأمين" },
+  "topbar": {
+    "title": "فضاء الخبير",
+    "subtitle": "وفا للتأمين"
+  },
   "login": {
     "title": "تسجيل الدخول",
     "subtitle": "ادخل إلى فضائك الخاص",
@@ -62,7 +65,8 @@
     "tabs": {
       "info": "المعلومات",
       "photos": "الصور",
-      "devis": "عروض الأسعار"
+      "devis": "عروض الأسعار",
+      "rapports": "التقارير"
     },
     "fields": {
       "assure": "المؤمن له",
@@ -130,6 +134,20 @@
       "motif_label": "سبب الرفض",
       "motif_placeholder": "اشرح سبب رفضك لهذه المهمة...",
       "confirm_btn": "تأكيد الرفض"
+    },
+    "rapports_tab": {
+      "upload": "استيراد تقرير",
+      "type": "نوع التقرير",
+      "file": "الملف (PDF, DOC)",
+      "upload_btn": "رفع التقرير",
+      "list": "التقارير الموجودة",
+      "no_rapports": "لا توجد تقارير",
+      "types": {
+        "EXPERTISE_INITIALE": "الخبرة الأولية",
+        "EXPERTISE_CONTRADICTOIRE": "الخبرة التناقضية",
+        "ARBITRAGE": "التحكيم",
+        "FINAL": "التقرير النهائي"
+      }
     }
   },
   "notes": {
@@ -181,8 +199,15 @@
     "photos": "الصور",
     "action": "إجراء"
   },
-  "theme": { "light": "الوضع الفاتح", "dark": "الوضع الداكن" },
-  "lang": { "fr": "Français", "en": "English", "ar": "العربية" },
+  "theme": {
+    "light": "الوضع الفاتح",
+    "dark": "الوضع الداكن"
+  },
+  "lang": {
+    "fr": "Français",
+    "en": "English",
+    "ar": "العربية"
+  },
   "statuts": {
     "NOUVELLE": "جديدة",
     "ACCEPTEE": "مقبولة",

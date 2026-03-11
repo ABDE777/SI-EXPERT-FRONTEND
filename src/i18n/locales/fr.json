@@ -8,7 +8,10 @@
     "facturation": "Facturation",
     "systeme": "Système"
   },
-  "topbar": { "title": "Espace Expert", "subtitle": "Wafa Assurance" },
+  "topbar": {
+    "title": "Espace Expert",
+    "subtitle": "Wafa Assurance"
+  },
   "login": {
     "title": "Connexion",
     "subtitle": "Accédez à votre espace expert",
@@ -62,7 +65,8 @@
     "tabs": {
       "info": "Informations",
       "photos": "Photos",
-      "devis": "Devis"
+      "devis": "Devis",
+      "rapports": "Rapports"
     },
     "fields": {
       "assure": "Assuré",
@@ -130,6 +134,20 @@
       "motif_label": "Motif de refus",
       "motif_placeholder": "Expliquez pourquoi vous refusez cette mission...",
       "confirm_btn": "Confirmer le refus"
+    },
+    "rapports_tab": {
+      "upload": "Importer un rapport",
+      "type": "Type de rapport",
+      "file": "Fichier (PDF, DOC)",
+      "upload_btn": "Uploader le rapport",
+      "list": "Rapports existants",
+      "no_rapports": "Aucun rapport",
+      "types": {
+        "EXPERTISE_INITIALE": "Expertise Initiale",
+        "EXPERTISE_CONTRADICTOIRE": "Expertise Contradictoire",
+        "ARBITRAGE": "Arbitrage",
+        "FINAL": "Rapport Final"
+      }
     }
   },
   "notes": {
@@ -181,8 +199,15 @@
     "photos": "Photos",
     "action": "Action"
   },
-  "theme": { "light": "Mode Clair", "dark": "Mode Sombre" },
-  "lang": { "fr": "Français", "en": "English", "ar": "العربية" },
+  "theme": {
+    "light": "Mode Clair",
+    "dark": "Mode Sombre"
+  },
+  "lang": {
+    "fr": "Français",
+    "en": "English",
+    "ar": "العربية"
+  },
   "statuts": {
     "NOUVELLE": "Nouvelle",
     "ACCEPTEE": "Acceptée",
