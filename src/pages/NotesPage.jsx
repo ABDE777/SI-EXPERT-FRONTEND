@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { notesAPI, fraisAPI } from '../api';
 import { useTranslation } from 'react-i18next';
-import { FileText, Plus, Receipt, Lightbulb, AlertCircle, DollarSign, Trash2, Edit } from 'lucide-react';
+import { FileText, Plus, Receipt, Lightbulb, AlertCircle, DollarSign, Trash2, Edit, Download, Printer } from 'lucide-react';
 
 export default function NotesPage() {
   const { t } = useTranslation();
@@ -83,6 +83,122 @@ export default function NotesPage() {
       load();
     } catch (err) {
       alert(err.response?.data?.message || 'Erreur suppression');
+    }
+  };
+
+  const generatePDF = async (note) => {
+    try {
+      // Fetch detailed frais for the note
+      const fraisResponse = await fraisAPI.getFrais(note.id);
+      const fraisList = fraisResponse.data || [];
+
+      // Create print window
+      const printWindow = window.open('', '_blank');
+      const date = new Date().toLocaleDateString('fr-FR');
+
+      const htmlContent = `
+        <!DOCTYPE html>
+        <html>
+        <head>
+          <title>Note d'Honoraire - ${note.reference}</title>
+          <style>
+            body { font-family: Arial, sans-serif; padding: 40px; }
+            .header { text-align: center; margin-bottom: 40px; border-bottom: 2px solid #333; padding-bottom: 20px; }
+            .title { font-size: 24px; font-weight: bold; color: #1a73e8; margin-bottom: 10px; }
+            .subtitle { font-size: 14px; color: #666; }
+            .info-section { margin-bottom: 30px; }
+            .info-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #eee; }
+            .info-label { font-weight: bold; color: #333; }
+            .info-value { color: #666; }
+            table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+            th { background: #1a73e8; color: white; padding: 12px; text-align: left; font-weight: 600; }
+            td { padding: 10px; border-bottom: 1px solid #ddd; }
+            .total-row { font-weight: bold; background: #f5f5f5; }
+            .footer { margin-top: 40px; text-align: center; font-size: 12px; color: #999; border-top: 1px solid #ddd; padding-top: 20px; }
+            .statut-badge { display: inline-block; padding: 4px 12px; border-radius: 12px; font-size: 12px; font-weight: 600; }
+            .statut-emise { background: #dbeafe; color: #1a73e8; }
+            .statut-reglee { background: #d1fae5; color: #059669; }
+            .statut-impayee { background: #fee2e2; color: #dc2626; }
+          </style>
+        </head>
+        <body>
+          <div class="header">
+            <div class="title">NOTE D'HONORAIRE</div>
+            <div class="subtitle">SI EXPERT - Système d'Expertise Automobile</div>
+          </div>
+          
+          <div class="info-section">
+            <div class="info-row">
+              <span class="info-label">Référence:</span>
+              <span class="info-value">${note.reference}</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">Mission:</span>
+              <span class="info-value">${note.referencesMission || `Mission #${note.missionId}`}</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">Date d'émission:</span>
+              <span class="info-value">${new Date(note.dateEmission).toLocaleDateString('fr-FR')}</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">Statut:</span>
+              <span class="info-value">
+                <span class="statut-badge statut-${note.statut.toLowerCase()}">${note.statut}</span>
+              </span>
+            </div>
+            ${note.dateReglement ? `
+            <div class="info-row">
+              <span class="info-label">Date de règlement:</span>
+              <span class="info-value">${new Date(note.dateReglement).toLocaleDateString('fr-FR')}</span>
+            </div>
+            ` : ''}
+          </div>
+          
+          <h3 style="margin-top: 30px; color: #333;">Détail des Frais</h3>
+          <table>
+            <thead>
+              <tr>
+                <th>Libellé</th>
+                <th>Type</th>
+                <th style="text-align: right;">Montant (DH)</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${fraisList.map(f => `
+                <tr>
+                  <td>${f.libelle}</td>
+                  <td>${f.typeFrais}</td>
+                  <td style="text-align: right;">${parseFloat(f.montant).toFixed(2)}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+            <tfoot>
+              <tr class="total-row">
+                <td colspan="2" style="text-align: right;">TOTAL:</td>
+                <td style="text-align: right; font-size: 18px;">${(fraisList.reduce((sum, f) => sum + parseFloat(f.montant || 0), 0)).toFixed(2)} DH</td>
+              </tr>
+            </tfoot>
+          </table>
+          
+          <div class="footer">
+            <p>Document généré automatiquement le ${date}</p>
+            <p>SI EXPERT - Tous droits réservés</p>
+          </div>
+          
+          <script>
+            window.onload = function() {
+              window.print();
+            }
+          </script>
+        </body>
+        </html>
+      `;
+
+      printWindow.document.write(htmlContent);
+      printWindow.document.close();
+    } catch (err) {
+      console.error('Error generating PDF:', err);
+      alert('Erreur lors de la génération du PDF');
     }
   };
 

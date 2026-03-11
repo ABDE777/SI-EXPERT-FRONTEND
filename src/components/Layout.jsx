@@ -1,4 +1,4 @@
-import { Outlet, NavLink, useNavigate } from 'react-router-dom';
+import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { useState, useEffect } from 'react';
@@ -8,7 +8,7 @@ import { notificationsAPI } from '../api';
 import {
   LayoutDashboard, ClipboardList, FileText, Bell,
   ChevronLeft, ChevronRight, Menu, Sun, Moon,
-  LogOut, X
+  LogOut, X, Building2, Users
 } from 'lucide-react';
 
 const LANGS = [
@@ -22,8 +22,14 @@ export default function Layout() {
   const { theme, toggle: toggleTheme } = useTheme();
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const location = useLocation();
   const [unread, setUnread] = useState(0);
   const [langOpen, setLangOpen] = useState(false);
+
+  // Role-based navigation items
+  const canAccessGarages = user?.role && ['ROLE_EXPERT', 'ROLE_GESTIONNAIRE', 'ROLE_ADMIN'].includes(user.role);
+  const canAccessUsers = user?.role === 'ROLE_ADMIN';
+  const canAccessNotes = user?.role && ['ROLE_EXPERT', 'ROLE_ADMIN'].includes(user.role);
 
   const [collapsed, setCollapsed] = useState(() => {
     const saved = localStorage.getItem('sidebar-collapsed');
@@ -119,12 +125,30 @@ export default function Layout() {
 
           {!isCollapsed && <div className="nav-section" style={{ marginTop: 8 }}>{t('nav.facturation')}</div>}
 
-          <NavLink to="/notes" className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`} onClick={() => setMobileOpen(false)} title={t('nav.notes')}>
-            <span className="nav-icon"><FileText size={18} /></span>
-            <span className="nav-label">{t('nav.notes')}</span>
-          </NavLink>
+          {canAccessNotes && (
+            <NavLink to="/notes" className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`} onClick={() => setMobileOpen(false)} title={t('nav.notes')}>
+              <span className="nav-icon"><FileText size={18} /></span>
+              <span className="nav-label">{t('nav.notes')}</span>
+            </NavLink>
+          )}
 
           {!isCollapsed && <div className="nav-section" style={{ marginTop: 8 }}>{t('nav.systeme')}</div>}
+
+          {canAccessGarages && (
+            <NavLink to="/garages" className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`} onClick={() => setMobileOpen(false)} title={t('nav.garages')}>
+              <span className="nav-icon"><Building2 size={18} /></span>
+              <span className="nav-label">{t('nav.garages') || 'Garages'}</span>
+            </NavLink>
+          )}
+
+          {canAccessUsers && (
+            <NavLink to="/users" className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`} onClick={() => setMobileOpen(false)} title={t('nav.users')}>
+              <span className="nav-icon"><Users size={18} /></span>
+              <span className="nav-label">{t('nav.users') || 'Utilisateurs'}</span>
+            </NavLink>
+          )}
+
+          {!isCollapsed && <div className="nav-section" style={{ marginTop: 8 }}>{t('nav.notifications')}</div>}
 
           <NavLink to="/notifications" className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`} onClick={() => setMobileOpen(false)} title={t('nav.notifications')}>
             <span className="nav-icon"><Bell size={18} /></span>

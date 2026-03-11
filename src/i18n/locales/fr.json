@@ -6,7 +6,9 @@
     "notifications": "Notifications",
     "principal": "Principal",
     "facturation": "Facturation",
-    "systeme": "Système"
+    "systeme": "Système",
+    "garages": "Garages",
+    "users": "Utilisateurs"
   },
   "topbar": {
     "title": "Espace Expert",
@@ -39,7 +41,13 @@
     "all_missions": "Toutes les missions",
     "new_missions_table": "Nouvelles missions à traiter",
     "no_missions": "Aucune nouvelle mission en attente",
-    "see_all": "Voir tout →"
+    "see_all": "Voir tout →",
+    "notes_emises": "Émises",
+    "notes_reglees": "Réglées",
+    "notes_impayees": "Impayées",
+    "view_all_notes": "Voir tout",
+    "recent_notifications": "Notifications récentes",
+    "see_all_notifications": "Voir tout →"
   },
   "missions": {
     "title": "Missions",
@@ -47,16 +55,40 @@
     "search": "Rechercher...",
     "all": "Tous les statuts",
     "ref": "Réf. Sinistre",
+    "ref_sinistre": "Réf Sinistre",
     "assure": "Assuré",
     "vehicule": "Véhicule",
     "type": "Type",
     "statut": "Statut",
+    "statut_mission": "Statut de la mission",
     "date": "Date",
+    "date_sinistre": "Date sinistre",
+    "date_creation": "Date création",
+    "date_affectation": "Date affectation",
     "photos": "Photos",
     "actions": "Actions",
     "view": "Voir",
     "open": "Ouvrir",
-    "no_missions": "Aucune mission trouvée"
+    "open_detail": "Voir le détail",
+    "no_missions": "Aucune mission trouvée",
+    "filters": "Filtres",
+    "advanced_filters": "Filtres avancés",
+    "select": "Sélection",
+    "immatriculation": "Immatriculation",
+    "parcours": "Parcours",
+    "detail_mission": "Détail de la mission sélectionnée",
+    "accepter": "Accepter",
+    "refuser": "Refuser",
+    "form": {
+      "date_creation_du": "Date création Du",
+      "date_creation_au": "Date création Au",
+      "reference_sinistre": "Référence Sinistre",
+      "numero_police": "N° de Police / Mission",
+      "parcours": "Parcours",
+      "etat": "Etat de la mission"
+    },
+    "all_parcours": "Tous les parcours",
+    "tous_etats": "Tous les états"
   },
   "mission_detail": {
     "back": "Retour",
@@ -65,6 +97,7 @@
     "tabs": {
       "info": "Informations",
       "photos": "Photos",
+      "expertise": "Expertise",
       "devis": "Devis",
       "rapports": "Rapports"
     },
@@ -148,6 +181,29 @@
         "ARBITRAGE": "Arbitrage",
         "FINAL": "Rapport Final"
       }
+    },
+    "expertise_tab": {
+      "avant_title": "Expertise Avant Réparation",
+      "contradictoire_title": "Expertise Contradictoire",
+      "arbitrage_title": "Arbitrage",
+      "save_btn": "Enregistrer",
+      "date_expertise": "Date expertise",
+      "kilometrage": "Kilométrage",
+      "ville": "Ville",
+      "adresse": "Adresse",
+      "etat_vehicule": "État du véhicule",
+      "estimation_initiale": "Estimation initiale (DH)",
+      "entretien": "Entretien",
+      "vvade_calculee": "VVADE calculée (DH)",
+      "observations": "Observations",
+      "expert_adverse": "Expert adverse",
+      "date_designation": "Date désignation",
+      "accord_experts": "Accord experts",
+      "oui": "Oui",
+      "non": "Non",
+      "date_arbitrage": "Date arbitrage",
+      "taux_vvade": "Taux VVADE (%)",
+      "aucune_expertise": "Aucune expertise avant enregistrée"
     }
   },
   "notes": {
@@ -162,10 +218,12 @@
     "rule_hint": "Une note d'honoraire ne peut être créée que pour une mission clôturée (RG-NH-01)",
     "ref": "Référence",
     "mission": "Mission",
+    "frais": "Frais",
     "montant": "Montant",
     "statut": "Statut",
     "date_emission": "Date Émission",
-    "date_reglement": "Date Règlement"
+    "date_reglement": "Date Règlement",
+    "gerer_frais": "Gérer les frais"
   },
   "notif": {
     "all_read": "Tout est lu",
@@ -187,7 +245,13 @@
     "expand": "Développer",
     "refresh": "Actualiser",
     "not_found": "Introuvable",
-    "carence": "Carence"
+    "carence": "Carence",
+    "actions": "Actions",
+    "active": "Actif",
+    "inactive": "Inactif",
+    "error": "Une erreur est survenue",
+    "create": "Créer",
+    "update": "Mettre à jour"
   },
   "table": {
     "ref": "Référence",
@@ -218,5 +282,129 @@
     "EMISE": "Émise",
     "REGLEE": "Réglée",
     "IMPAYEE": "Impayée"
+  },
+  "type_mission": {
+    "EXPERTISE_AVANT": "Expertise Avant",
+    "EXPERTISE_APRES": "Expertise Après",
+    "EXPERTISE_CONTRADICTOIRE": "Expertise Contradictoire",
+    "ARBITRAGE": "Arbitrage",
+    "HONORAIRE": "Honoraire"
+  },
+  "parcours": {
+    "COMPLET": "Complet",
+    "SIMPLIFIE": "Simplifié",
+    "HONORAIRE": "Honoraire"
+  },
+  "roles": {
+    "admin": "Administrateur",
+    "gestionnaire": "Gestionnaire",
+    "expert": "Expert"
+  },
+  "garages": {
+    "title": "Garages",
+    "subtitle": "Gestion des garages partenaires",
+    "add_btn": "Ajouter un garage",
+    "search_placeholder": "Rechercher un garage...",
+    "nom": "Nom",
+    "siret": "SIRET",
+    "adresse": "Adresse",
+    "telephone": "Téléphone",
+    "email": "Email",
+    "edit_btn": "Modifier",
+    "delete_btn": "Supprimer",
+    "empty": "Aucun garage trouvé",
+    "no_results": "Aucun résultat trouvé",
+    "confirm_delete": "Êtes-vous sûr de vouloir supprimer ce garage ?",
+    "create_not_implemented": "Création non encore implémentée",
+    "update_not_implemented": "Mise à jour non encore implémentée",
+    "delete_not_implemented": "Suppression non encore implémentée",
+    "form_title_add": "Ajouter un garage",
+    "form_title_edit": "Modifier le garage",
+    "add_title": "Ajouter un garage",
+    "edit_title": "Modifier le garage",
+    "form": {
+      "nom_label": "Nom du garage",
+      "nom_placeholder": "Ex: Garage Central",
+      "siret_label": "Numéro SIRET",
+      "siret_placeholder": "14 chiffres",
+      "siret_invalid": "Le SIRET doit comporter 14 chiffres",
+      "adresse_label": "Adresse",
+      "adresse_placeholder": "Adresse complète",
+      "telephone_label": "Téléphone",
+      "telephone_placeholder": "01 23 45 67 89",
+      "email_label": "Email",
+      "email_placeholder": "contact@garage.fr"
+    },
+    "save_btn": "Enregistrer",
+    "cancel_btn": "Annuler",
+    "contact_info": "Informations de contact"
+  },
+  "users": {
+    "title": "Utilisateurs",
+    "subtitle": "Administration des utilisateurs",
+    "add_btn": "Ajouter un utilisateur",
+    "search_placeholder": "Rechercher un utilisateur...",
+    "all_roles": "Tous les rôles",
+    "total": "Total Utilisateurs",
+    "confirm_delete": "Êtes-vous sûr de vouloir supprimer cet utilisateur ?",
+    "no_results": "Aucun résultat trouvé",
+    "empty": "Aucun utilisateur trouvé",
+    "deactivate": "Désactiver",
+    "activate": "Activer",
+    "add_title": "Ajouter un utilisateur",
+    "edit_title": "Modifier l'utilisateur",
+    "form": {
+      "nom_label": "Nom",
+      "prenom_label": "Prénom",
+      "email_label": "Email",
+      "telephone_label": "Téléphone",
+      "role_label": "Rôle",
+      "password_label": "Mot de passe",
+      "new_password_label": "Nouveau mot de passe",
+      "new_password_placeholder": "********",
+      "numero_agrement_label": "Numéro d'agrément",
+      "zone_intervention_label": "Zone d'intervention",
+      "service_label": "Service",
+      "niveau_acces_label": "Niveau d'accès",
+      "departement_label": "Département",
+      "actif_label": "Utilisateur actif"
+    },
+    "table": {
+      "nom": "Nom",
+      "prenom": "Prénom",
+      "email": "Email",
+      "telephone": "Téléphone",
+      "role": "Rôle",
+      "statut": "Statut"
+    },
+    "roles": {
+      "admin": "Admins",
+      "gestionnaire": "Gestionnaires",
+      "expert": "Experts"
+    },
+    "nom": "Nom",
+    "prenom": "Prénom",
+    "email": "Email",
+    "role": "Rôle",
+    "actif": "Actif",
+    "telephone": "Téléphone",
+    "edit_btn": "Modifier",
+    "delete_btn": "Supprimer",
+    "toggle_actif_btn": "Désactiver",
+    "toggle_actif_confirm": "Activer",
+    "form_title_add": "Ajouter un utilisateur",
+    "form_title_edit": "Modifier l'utilisateur",
+    "save_btn": "Enregistrer",
+    "cancel_btn": "Annuler",
+    "password": "Mot de passe",
+    "confirm_password": "Confirmer le mot de passe",
+    "role_admin": "Administrateur",
+    "role_gestionnaire": "Gestionnaire",
+    "role_expert": "Expert",
+    "numero_agrement": "Numéro d'agrément",
+    "zone_intervention": "Zone d'intervention",
+    "service": "Service",
+    "niveau_acces": "Niveau d'accès",
+    "departement": "Département"
   }
 }

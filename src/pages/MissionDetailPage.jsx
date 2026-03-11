@@ -1,7 +1,9 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { missionsAPI, photosAPI, devisAPI, garagesAPI, rapportsAPI } from '../api';
+import { missionsAPI, photosAPI, devisAPI, garagesAPI, rapportsAPI, expertiseAvantAPI, expertiseContradictoireAPI, arbitrageAPI } from '../api';
+import api from '../api';
+import { showSuccess, showError, showWarning } from '../components/Notification';
 import {
   ArrowLeft, AlertTriangle, CheckCircle, XCircle,
   Car, ClipboardList, Camera, UploadCloud, Image,
@@ -38,6 +40,13 @@ export default function MissionDetailPage() {
   const [rapportType, setRapportType] = useState('FINAL');
   const [rapportLoading, setRapportLoading] = useState(false);
 
+  const [expertiseAvant, setExpertiseAvant] = useState(null);
+  const [expertiseAvantForm, setExpertiseAvantForm] = useState({});
+  const [expertiseSaving, setExpertiseSaving] = useState(false);
+
+  const [expertiseContradictoire, setExpertiseContradictoire] = useState(null);
+  const [arbitrage, setArbitrage] = useState(null);
+
   const [devisForm, setDevisForm] = useState({
     montantPieces: '', montantPeinture: '', montantMainOeuvre: '',
     observations: '', typeOperation: 'REPARATION', garageId: null,
@@ -52,15 +61,29 @@ export default function MissionDetailPage() {
       devisAPI.getDevis(id),
       rapportsAPI.getRapports(id),
       garagesAPI.getAll(),
-    ]).then(([m, p, d, r, g]) => {
+      expertiseAvantAPI.getExpertise(id).catch(() => ({ data: null })),
+      expertiseContradictoireAPI.getExpertise(id).catch(() => ({ data: null })),
+      arbitrageAPI.getArbitrage(id).catch(() => ({ data: null })),
+    ]).then(([m, p, d, r, g, ea, ec, ar]) => {
       setMission(m.data); setPhotos(p.data); setDevis(d.data); setRapports(r.data); setGarages(g.data);
-    }).catch(console.error).finally(() => setLoading(false));
+      setExpertiseAvant(ea.data);
+      if (ea.data) setExpertiseAvantForm(ea.data);
+      setExpertiseContradictoire(ec.data);
+      setArbitrage(ar.data);
+    }).finally(() => setLoading(false));
   }, [id]);
 
   const accepter = async () => {
     setActionLoading(true); setActionError('');
-    try { const r = await missionsAPI.accepter(id); setMission(r.data); }
-    catch (e) { setActionError(e.response?.data?.message || 'Erreur'); }
+    try {
+      const r = await missionsAPI.accepter(id);
+      setMission(r.data);
+      showSuccess('Mission acceptée avec succès');
+    }
+    catch (e) {
+      setActionError(e.response?.data?.message || 'Erreur');
+      showError(e.response?.data?.message || 'Erreur lors de l\'acceptation');
+    }
     finally { setActionLoading(false); }
   };
 
@@ -70,21 +93,39 @@ export default function MissionDetailPage() {
     try {
       const r = await missionsAPI.refuser(id, motif);
       setMission(r.data); setRefuseOpen(false); setMotif('');
-    } catch (e) { setActionError(e.response?.data?.message || 'Erreur'); }
+      showSuccess('Mission refusée avec succès');
+    } catch (e) {
+      setActionError(e.response?.data?.message || 'Erreur');
+      showError(e.response?.data?.message || 'Erreur lors du refus');
+    }
     finally { setActionLoading(false); }
   };
 
   const uploadPhotos = async () => {
     if (!uploadFiles.length) return;
     setUploading(true);
-    const fd = new FormData();
-    Array.from(uploadFiles).forEach(f => fd.append('files', f));
-    fd.append('etape', etape); fd.append('categorie', categorie);
-    try {
-      const r = await photosAPI.upload(id, fd);
-      setPhotos(prev => [...prev, ...r.data]); setUploadFiles([]);
-    } catch (e) { alert(e.response?.data?.message || 'Erreur upload'); }
-    finally { setUploading(false); }
+
+    // Upload each file one by one
+    const uploadedPhotos = [];
+    for (const file of Array.from(uploadFiles)) {
+      const fd = new FormData();
+      fd.append('file', file);
+      fd.append('etape', etape);
+      fd.append('categorie', categorie);
+      try {
+        const r = await photosAPI.upload(id, fd);
+        uploadedPhotos.push(r.data);
+      } catch (e) {
+        showError(`Échec upload ${file.name}: ${e.response?.data?.message || 'Erreur inconnue'}`);
+      }
+    }
+
+    if (uploadedPhotos.length > 0) {
+      setPhotos(prev => [...prev, ...uploadedPhotos]);
+      setUploadFiles([]);
+      showSuccess(`${uploadedPhotos.length} photo(s) uploadée(s) avec succès`);
+    }
+    setUploading(false);
   };
 
   const createDevis = async (e) => {
@@ -98,7 +139,10 @@ export default function MissionDetailPage() {
       });
       setDevis(prev => [...prev, r.data]);
       setDevisForm({ montantPieces: '', montantPeinture: '', montantMainOeuvre: '', observations: '', typeOperation: 'REPARATION', garageId: null });
-    } catch (e) { alert(e.response?.data?.message || 'Erreur'); }
+      showSuccess('Devis créé avec succès');
+    } catch (e) {
+      showError(e.response?.data?.message || 'Erreur lors de la création du devis');
+    }
     finally { setDevisLoading(false); }
   };
 
@@ -106,7 +150,10 @@ export default function MissionDetailPage() {
     try {
       const r = await devisAPI.accorder(id, devisId);
       setDevis(prev => prev.map(d => d.id === devisId ? r.data : d));
-    } catch (e) { alert(e.response?.data?.message || 'Erreur'); }
+      showSuccess('Devis accordé avec succès');
+    } catch (e) {
+      showError(e.response?.data?.message || 'Erreur lors de l\'accord du devis');
+    }
   };
 
   const uploadRapport = async () => {
@@ -120,8 +167,24 @@ export default function MissionDetailPage() {
       setRapports(prev => [...prev, r.data]);
       setRapportFile(null);
       setRapportType('FINAL');
-    } catch (e) { alert(e.response?.data?.message || 'Erreur upload rapport'); }
+      showSuccess('Rapport uploadé avec succès');
+    } catch (e) {
+      showError(e.response?.data?.message || 'Erreur upload rapport');
+    }
     finally { setRapportLoading(false); }
+  };
+
+  const saveExpertiseAvant = async (e) => {
+    e.preventDefault();
+    setExpertiseSaving(true);
+    try {
+      const r = await expertiseAvantAPI.createOrUpdate(id, expertiseAvantForm);
+      setExpertiseAvant(r.data);
+      showSuccess(t('mission_detail.expertise_tab.saved') || 'Expertise enregistrée');
+    } catch (e) {
+      showError(e.response?.data?.message || 'Erreur lors de l\'enregistrement');
+    }
+    finally { setExpertiseSaving(false); }
   };
 
   const downloadRapport = async (rapportId, filename) => {
@@ -134,7 +197,56 @@ export default function MissionDetailPage() {
       document.body.appendChild(link);
       link.click();
       link.remove();
-    } catch (e) { alert('Erreur téléchargement: ' + (e.response?.data?.message || e.message)); }
+      showSuccess('Téléchargement terminé');
+    } catch (e) {
+      showError('Erreur téléchargement: ' + (e.response?.data?.message || e.message));
+    }
+  };
+
+  const viewPhoto = async (photoUrl, photoName) => {
+    try {
+      // The photoUrl from backend is now '/photos/{id}/download' (without /api)
+      // Axios will automatically prepend the baseURL 'http://localhost:8081/api'
+      const response = await api.get(photoUrl, { responseType: 'blob' });
+
+      const imageUrl = window.URL.createObjectURL(response.data);
+
+      const newWindow = window.open('', '_blank');
+      if (newWindow) {
+        newWindow.document.write(`
+          <!DOCTYPE html>
+          <html>
+            <head>
+              <title>${photoName}</title>
+              <style>
+                body {
+                  margin: 0;
+                  padding: 20px;
+                  background: #000;
+                  display: flex;
+                  justify-content: center;
+                  align-items: center;
+                  min-height: 100vh;
+                }
+                img {
+                  max-width: 100%;
+                  max-height: 100vh;
+                  object-fit: contain;
+                }
+              </style>
+            </head>
+            <body>
+              <img src="${imageUrl}" alt="${photoName}" />
+            </body>
+          </html>
+        `);
+        newWindow.document.close();
+        showSuccess('Photo ouverte dans une nouvelle fenêtre');
+      }
+    } catch (e) {
+      console.error('Error viewing photo:', e);
+      showError('Erreur affichage photo: ' + (e.response?.data?.message || e.message));
+    }
   };
 
   const deleteRapport = async (rapportId) => {
@@ -142,7 +254,10 @@ export default function MissionDetailPage() {
     try {
       await rapportsAPI.delete(id, rapportId);
       setRapports(prev => prev.filter(r => r.id !== rapportId));
-    } catch (e) { alert(e.response?.data?.message || 'Erreur suppression'); }
+      showSuccess('Rapport supprimé avec succès');
+    } catch (e) {
+      showError(e.response?.data?.message || 'Erreur suppression');
+    }
   };
 
   if (loading) return <div style={{ padding: 80, textAlign: 'center' }}><span className="loading-spin dark" /></div>;
@@ -175,6 +290,7 @@ export default function MissionDetailPage() {
   const tabs = [
     { key: 'info', icon: <ClipboardList size={15} />, label: t('mission_detail.tabs.info') },
     { key: 'photos', icon: <Camera size={15} />, label: `${t('mission_detail.tabs.photos')} (${photos.length})` },
+    { key: 'expertise', icon: <CheckCircle size={15} />, label: t('mission_detail.tabs.expertise') || 'Expertise' },
     { key: 'devis', icon: <Briefcase size={15} />, label: `${t('mission_detail.tabs.devis')} (${devis.length})` },
     { key: 'rapports', icon: <FileText size={15} />, label: `${t('mission_detail.tabs.rapports') || 'Rapports'} (${rapports.length})` },
   ];
@@ -267,6 +383,165 @@ export default function MissionDetailPage() {
         </div>
       )}
 
+      {/* Tab: Expertise */}
+      {tab === 'expertise' && (
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20 }}>
+          {/* Expertise Avant Form */}
+          <div className="card">
+            <div className="card-header">
+              <span className="card-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <CheckCircle size={16} /> {t('mission_detail.expertise_tab.avant') || 'Expertise Avant'}
+              </span>
+            </div>
+            <div className="card-body">
+              <form onSubmit={saveExpertiseAvant}>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 12 }}>
+                  <div className="form-group">
+                    <label className="form-label">{t('mission_detail.expertise_tab.date_expertise') || 'Date expertise'}</label>
+                    <input type="date" className="form-control"
+                      value={expertiseAvantForm.dateExpertise ? new Date(expertiseAvantForm.dateExpertise).toISOString().split('T')[0] : ''}
+                      onChange={e => setExpertiseAvantForm(p => ({ ...p, dateExpertise: e.target.value }))} />
+                  </div>
+                  <div className="form-group">
+                    <label className="form-label">{t('mission_detail.expertise_tab.kilometrage') || 'Kilométrage'}</label>
+                    <input type="number" className="form-control"
+                      value={expertiseAvantForm.kilometrage || ''}
+                      onChange={e => setExpertiseAvantForm(p => ({ ...p, kilometrage: e.target.value }))} />
+                  </div>
+                </div>
+                <div className="form-group">
+                  <label className="form-label">{t('mission_detail.expertise_tab.ville') || 'Ville'}</label>
+                  <input type="text" className="form-control"
+                    value={expertiseAvantForm.ville || ''}
+                    onChange={e => setExpertiseAvantForm(p => ({ ...p, ville: e.target.value }))} />
+                </div>
+                <div className="form-group">
+                  <label className="form-label">{t('mission_detail.expertise_tab.adresse') || 'Adresse'}</label>
+                  <input type="text" className="form-control"
+                    value={expertiseAvantForm.adresse || ''}
+                    onChange={e => setExpertiseAvantForm(p => ({ ...p, adresse: e.target.value }))} />
+                </div>
+                <div className="form-group">
+                  <label className="form-label">{t('mission_detail.expertise_tab.etat_vehicule') || 'État véhicule'}</label>
+                  <textarea className="form-control" rows={3}
+                    value={expertiseAvantForm.etatVehicule || ''}
+                    onChange={e => setExpertiseAvantForm(p => ({ ...p, etatVehicule: e.target.value }))} />
+                </div>
+                <div className="form-group">
+                  <label className="form-label">{t('mission_detail.expertise_tab.estimation') || 'Estimation initiale'}</label>
+                  <textarea className="form-control" rows={2}
+                    value={expertiseAvantForm.estimationInitiale || ''}
+                    onChange={e => setExpertiseAvantForm(p => ({ ...p, estimationInitiale: e.target.value }))} />
+                </div>
+                <div className="form-group">
+                  <label className="form-label">{t('mission_detail.expertise_tab.entretien') || 'Entretien'}</label>
+                  <textarea className="form-control" rows={2}
+                    value={expertiseAvantForm.entretien || ''}
+                    onChange={e => setExpertiseAvantForm(p => ({ ...p, entretien: e.target.value }))} />
+                </div>
+                <div style={{ display: 'flex', gap: 12, marginBottom: 12 }}>
+                  <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13 }}>
+                    <input type="checkbox"
+                      checked={expertiseAvantForm.carnetFourni || false}
+                      onChange={e => setExpertiseAvantForm(p => ({ ...p, carnetFourni: e.target.checked }))} />
+                    {t('mission_detail.expertise_tab.carnet_fourni') || 'Carnet fourni'}
+                  </label>
+                  <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13 }}>
+                    <input type="checkbox"
+                      checked={expertiseAvantForm.reforme || false}
+                      onChange={e => setExpertiseAvantForm(p => ({ ...p, reforme: e.target.checked }))} />
+                    {t('mission_detail.expertise_tab.reforme') || 'Réforme'}
+                  </label>
+                </div>
+                <div className="form-group">
+                  <label className="form-label">{t('mission_detail.expertise_tab.vvade') || 'VVADE calculée'}</label>
+                  <input type="number" step="0.01" className="form-control"
+                    value={expertiseAvantForm.vvadeCalculee || ''}
+                    onChange={e => setExpertiseAvantForm(p => ({ ...p, vvadeCalculee: e.target.value }))} />
+                </div>
+                <div className="form-group">
+                  <label className="form-label">{t('mission_detail.expertise_tab.observations') || 'Observations'}</label>
+                  <textarea className="form-control" rows={3}
+                    value={expertiseAvantForm.observations || ''}
+                    onChange={e => setExpertiseAvantForm(p => ({ ...p, observations: e.target.value }))} />
+                </div>
+                <button type="submit" className="btn btn-primary" disabled={expertiseSaving} style={{ width: '100%', justifyContent: 'center' }}>
+                  {expertiseSaving
+                    ? <span className="loading-spin" style={{ width: 16, height: 16 }} />
+                    : <><Save size={14} /> {t('mission_detail.expertise_tab.save_btn') || 'Enregistrer'}</>}
+                </button>
+              </form>
+            </div>
+          </div>
+
+          {/* Expertise Contradictoire & Arbitrage Info */}
+          <div style={{ display: 'grid', gap: 20 }}>
+            {/* Expertise Contradictoire */}
+            {expertiseContradictoire && (
+              <div className="card">
+                <div className="card-header">
+                  <span className="card-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <AlertTriangle size={16} /> {t('mission_detail.expertise_tab.contradictoire') || 'Expertise Contradictoire'}
+                  </span>
+                </div>
+                <div className="card-body">
+                  <div style={{ padding: '8px 0', borderBottom: '1px solid var(--border)', fontSize: 13 }}>
+                    <span className="text-muted">{t('mission_detail.expertise_tab.expert_adverse') || 'Expert adverse'}: </span>
+                    <strong>{expertiseContradictoire.expertAdverse || '—'}</strong>
+                  </div>
+                  <div style={{ padding: '8px 0', borderBottom: '1px solid var(--border)', fontSize: 13 }}>
+                    <span className="text-muted">{t('mission_detail.expertise_tab.date_designation') || 'Date désignation'}: </span>
+                    <strong>{expertiseContradictoire.dateDesignationAdverse ? new Date(expertiseContradictoire.dateDesignationAdverse).toLocaleDateString() : '—'}</strong>
+                  </div>
+                  <div style={{ padding: '8px 0', borderBottom: '1px solid var(--border)', fontSize: 13 }}>
+                    <span className="text-muted">{t('mission_detail.expertise_tab.accord_experts') || 'Accord experts'}: </span>
+                    <strong>{expertiseContradictoire.accordExperts !== null ? (expertiseContradictoire.accordExperts ? 'Oui' : 'Non') : '—'}</strong>
+                  </div>
+                  {expertiseContradictoire.observations && (
+                    <div style={{ padding: '8px 0', fontSize: 13, fontStyle: 'italic' }}>
+                      {expertiseContradictoire.observations}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* Arbitrage */}
+            {arbitrage && (
+              <div className="card">
+                <div className="card-header">
+                  <span className="card-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <Briefcase size={16} /> {t('mission_detail.expertise_tab.arbitrage') || 'Arbitrage'}
+                  </span>
+                </div>
+                <div className="card-body">
+                  <div style={{ padding: '8px 0', borderBottom: '1px solid var(--border)', fontSize: 13 }}>
+                    <span className="text-muted">{t('mission_detail.expertise_tab.expert_arbitre') || 'Expert arbitre'}: </span>
+                    <strong>{arbitrage.expertArbitre || '—'}</strong>
+                  </div>
+                  <div style={{ padding: '8px 0', borderBottom: '1px solid var(--border)', fontSize: 13 }}>
+                    <span className="text-muted">{t('mission_detail.expertise_tab.date_designation') || 'Date désignation'}: </span>
+                    <strong>{arbitrage.dateDesignation ? new Date(arbitrage.dateDesignation).toLocaleDateString() : '—'}</strong>
+                  </div>
+                  {arbitrage.observations && (
+                    <div style={{ padding: '8px 0', fontSize: 13, fontStyle: 'italic' }}>
+                      {arbitrage.observations}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {!expertiseContradictoire && !arbitrage && (
+              <div className="empty-state">
+                <div className="empty-icon"><CheckCircle size={40} strokeWidth={1} /></div>
+                <p>{t('mission_detail.expertise_tab.no_expertise') || 'Aucune expertise contradictoire ou arbitrage'}</p>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Tab: Photos */}
       {tab === 'photos' && (
         <div>
@@ -315,37 +590,46 @@ export default function MissionDetailPage() {
             </div>
           ) : (
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: 16 }}>
-              {photos.map(p => (
-                <div key={p.id} className="card" style={{ overflow: 'hidden', cursor: 'pointer' }}
-                  onClick={() => window.open(`http://localhost:8081${p.url}`, '_blank')}>
-                  <div style={{
-                    height: 140,
-                    background: 'var(--bg)',
-                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    overflow: 'hidden',
-                  }}>
-                    <img
-                      src={`http://localhost:8081${p.url}`}
-                      alt={p.nomFichier}
-                      style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                      onError={(e) => {
-                        e.target.style.display = 'none';
-                        e.target.nextSibling.style.display = 'flex';
-                      }}
-                    />
-                    <div style={{ display: 'none', width: '100%', height: '100%', alignItems: 'center', justifyContent: 'center', color: 'var(--text-muted)' }}>
-                      <Image size={36} strokeWidth={1} />
+              {photos.map(p => {
+                // Construct the correct image URL
+                const imageUrl = p.url ? `http://localhost:8081${p.url}` : '';
+
+                return (
+                  <div key={p.id} className="card" style={{ overflow: 'hidden', cursor: 'pointer' }}
+                    onClick={() => viewPhoto(p.url, p.nomFichier)}>
+                    <div style={{
+                      height: 140,
+                      background: 'var(--bg)',
+                      display: 'flex', alignItems: 'center', justifyContent: 'center',
+                      overflow: 'hidden',
+                    }}>
+                      <img
+                        src={imageUrl}
+                        alt={p.nomFichier}
+                        style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                        onError={(e) => {
+                          console.error('Failed to load image:', imageUrl);
+                          e.target.style.display = 'none';
+                          e.target.nextSibling.style.display = 'flex';
+                        }}
+                        onLoad={() => {
+                          console.log('Image loaded successfully:', imageUrl);
+                        }}
+                      />
+                      <div style={{ display: 'none', width: '100%', height: '100%', alignItems: 'center', justifyContent: 'center', color: 'var(--text-muted)' }}>
+                        <Image size={36} strokeWidth={1} />
+                      </div>
+                    </div>
+                    <div style={{ padding: '10px 12px' }}>
+                      <div style={{ fontSize: 11, fontWeight: 600, marginBottom: 5, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: 'var(--text)' }}>{p.nomFichier}</div>
+                      <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
+                        <span className="badge badge-blue" style={{ fontSize: 9 }}>{t(`mission_detail.photos_tab.etapes.${p.etape}`) || p.etape?.replace(/_/g, ' ')}</span>
+                        <span className="badge badge-gray" style={{ fontSize: 9 }}>{t(`mission_detail.photos_tab.categories.${p.categorie}`) || p.categorie?.replace(/_/g, ' ')}</span>
+                      </div>
                     </div>
                   </div>
-                  <div style={{ padding: '10px 12px' }}>
-                    <div style={{ fontSize: 11, fontWeight: 600, marginBottom: 5, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: 'var(--text)' }}>{p.nomFichier}</div>
-                    <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
-                      <span className="badge badge-blue" style={{ fontSize: 9 }}>{t(`mission_detail.photos_tab.etapes.${p.etape}`) || p.etape?.replace(/_/g, ' ')}</span>
-                      <span className="badge badge-gray" style={{ fontSize: 9 }}>{t(`mission_detail.photos_tab.categories.${p.categorie}`) || p.categorie?.replace(/_/g, ' ')}</span>
-                    </div>
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>

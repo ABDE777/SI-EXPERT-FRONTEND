@@ -6,7 +6,9 @@
     "notifications": "الإشعارات",
     "principal": "الرئيسية",
     "facturation": "الفوترة",
-    "systeme": "النظام"
+    "systeme": "النظام",
+    "garages": "المرائب",
+    "users": "المستخدمون"
   },
   "topbar": {
     "title": "فضاء الخبير",
@@ -39,7 +41,13 @@
     "all_missions": "جميع المهام",
     "new_missions_table": "مهام جديدة للمعالجة",
     "no_missions": "لا توجد مهام جديدة معلقة",
-    "see_all": "← عرض الكل"
+    "see_all": "← عرض الكل",
+    "notes_emises": "صادرة",
+    "notes_reglees": "مدفوعة",
+    "notes_impayees": "غير مدفوعة",
+    "view_all_notes": "عرض الكل",
+    "recent_notifications": "إشعارات حديثة",
+    "see_all_notifications": "← عرض الكل"
   },
   "missions": {
     "title": "المهام",
@@ -47,16 +55,40 @@
     "search": "بحث...",
     "all": "جميع الحالات",
     "ref": "مرجع الحادث",
+    "ref_sinistre": "مرجع الحادث",
     "assure": "المؤمن له",
     "vehicule": "المركبة",
     "type": "النوع",
     "statut": "الحالة",
+    "statut_mission": "حالة المهمة",
     "date": "التاريخ",
+    "date_sinistre": "تاريخ الحادث",
+    "date_creation": "تاريخ الإنشاء",
+    "date_affectation": "تاريخ التكليف",
     "photos": "الصور",
     "actions": "الإجراءات",
     "view": "عرض",
     "open": "فتح",
-    "no_missions": "لا توجد مهام"
+    "open_detail": "عرض التفاصيل",
+    "no_missions": "لا توجد مهام",
+    "filters": "الفلاتر",
+    "advanced_filters": "الفلاتر المتقدمة",
+    "select": "تحديد",
+    "immatriculation": "رقم التسجيل",
+    "parcours": "عداد الكيلومترات",
+    "detail_mission": "تفاصيل المهمة المحددة",
+    "accepter": "قبول",
+    "refuser": "رفض",
+    "form": {
+      "date_creation_du": "تاريخ الإنشاء من",
+      "date_creation_au": "تاريخ الإنشاء إلى",
+      "reference_sinistre": "مرجع الحادث",
+      "numero_police": "رقم الوثيقة / المهمة",
+      "parcours": "عداد الكيلومترات",
+      "etat": "حالة المهمة"
+    },
+    "all_parcours": "جميع عدادات الكيلومترات",
+    "tous_etats": "جميع الحالات"
   },
   "mission_detail": {
     "back": "رجوع",
@@ -65,6 +97,7 @@
     "tabs": {
       "info": "المعلومات",
       "photos": "الصور",
+      "expertise": "الخبرة",
       "devis": "عروض الأسعار",
       "rapports": "التقارير"
     },
@@ -148,6 +181,29 @@
         "ARBITRAGE": "التحكيم",
         "FINAL": "التقرير النهائي"
       }
+    },
+    "expertise_tab": {
+      "avant_title": "خبرة ما قبل الإصلاح",
+      "contradictoire_title": "الخبرة التناقضية",
+      "arbitrage_title": "التحكيم",
+      "save_btn": "حفظ",
+      "date_expertise": "تاريخ الخبرة",
+      "kilometrage": "عدد الكيلومترات",
+      "ville": "المدينة",
+      "adresse": "العنوان",
+      "etat_vehicule": "حالة المركبة",
+      "estimation_initiale": "التقدير الأولي (DH)",
+      "entretien": "الصيانة",
+      "vvade_calculee": "VVADE المحسوبة (DH)",
+      "observations": "ملاحظات",
+      "expert_adverse": "الخبير الخصم",
+      "date_designation": "تاريخ التعيين",
+      "accord_experts": "اتفاق الخبراء",
+      "oui": "نعم",
+      "non": "لا",
+      "date_arbitrage": "تاريخ التحكيم",
+      "taux_vvade": "معدل VVADE (%)",
+      "aucune_expertise": "لا توجد خبرة مسجلة"
     }
   },
   "notes": {
@@ -162,10 +218,12 @@
     "rule_hint": "لا يمكن إنشاء مذكرة أتعاب إلا لمهمة مغلقة (RG-NH-01)",
     "ref": "المرجع",
     "mission": "المهمة",
+    "frais": "الأتعاب",
     "montant": "المبلغ",
     "statut": "الحالة",
     "date_emission": "تاريخ الإصدار",
-    "date_reglement": "تاريخ التسوية"
+    "date_reglement": "تاريخ التسوية",
+    "gerer_frais": "إدارة الأتعاب"
   },
   "notif": {
     "all_read": "كل شيء مقروء",
@@ -187,7 +245,13 @@
     "expand": "توسيع",
     "refresh": "تحديث",
     "not_found": "غير موجود",
-    "carence": "نقص"
+    "carence": "نقص",
+    "actions": "الإجراءات",
+    "active": "نشط",
+    "inactive": "غير نشط",
+    "error": "حدث خطأ",
+    "create": "إنشاء",
+    "update": "تحديث"
   },
   "table": {
     "ref": "المرجع",
@@ -218,5 +282,129 @@
     "EMISE": "صادرة",
     "REGLEE": "مسددة",
     "IMPAYEE": "غير مسددة"
+  },
+  "type_mission": {
+    "EXPERTISE_AVANT": "خبرة ما قبل الإصلاح",
+    "EXPERTISE_APRES": "خبرة ما بعد الإصلاح",
+    "EXPERTISE_CONTRADICTOIRE": "الخبرة التناقضية",
+    "ARBITRAGE": "التحكيم",
+    "HONORAIRE": "مذكرة الأتعاب"
+  },
+  "parcours": {
+    "COMPLET": "كاملة",
+    "SIMPLIFIE": "مبسطة",
+    "HONORAIRE": "مذكرة الأتعاب"
+  },
+  "roles": {
+    "admin": "مسؤول",
+    "gestionnaire": "مدير",
+    "expert": "خبير"
+  },
+  "garages": {
+    "title": "المرائب",
+    "subtitle": "إدارة ورش الشريك",
+    "add_btn": "إضافة مرآب",
+    "search_placeholder": "بحث عن مرآب...",
+    "nom": "الاسم",
+    "siret": "SIRET",
+    "adresse": "العنوان",
+    "telephone": "الهاتف",
+    "email": "البريد الإلكتروني",
+    "edit_btn": "تعديل",
+    "delete_btn": "حذف",
+    "empty": "لا توجد ورش",
+    "no_results": "لم يتم العثور على نتائج",
+    "confirm_delete": "هل أنت متأكد أنك تريد حذف هذا المرآب؟",
+    "create_not_implemented": "إنشاء غير مطبق بعد",
+    "update_not_implemented": "تحديث غير مطبق بعد",
+    "delete_not_implemented": "حذف غير مطبق بعد",
+    "form_title_add": "إضافة مرآب",
+    "form_title_edit": "تعديل المرآب",
+    "add_title": "إضافة مرآب",
+    "edit_title": "تعديل المرآب",
+    "form": {
+      "nom_label": "اسم المرآب",
+      "nom_placeholder": "مثال: المرآب المركزي",
+      "siret_label": "رقم SIRET",
+      "siret_placeholder": "14 رقمًا",
+      "siret_invalid": "يجب أن يتكون SIRET من 14 رقمًا",
+      "adresse_label": "العنوان",
+      "adresse_placeholder": "العنوان الكامل",
+      "telephone_label": "الهاتف",
+      "telephone_placeholder": "01 23 45 67 89",
+      "email_label": "البريد الإلكتروني",
+      "email_placeholder": "contact@garage.com"
+    },
+    "save_btn": "حفظ",
+    "cancel_btn": "إلغاء",
+    "contact_info": "معلومات الاتصال"
+  },
+  "users": {
+    "title": "المستخدمون",
+    "subtitle": "إدارة المستخدمين",
+    "add_btn": "إضافة مستخدم",
+    "search_placeholder": "بحث عن مستخدم...",
+    "all_roles": "جميع الأدوار",
+    "total": "إجمالي المستخدمين",
+    "confirm_delete": "هل أنت متأكد أنك تريد حذف هذا المستخدم؟",
+    "no_results": "لم يتم العثور على نتائج",
+    "empty": "لا يوجد مستخدم",
+    "deactivate": "تعطيل",
+    "activate": "تفعيل",
+    "add_title": "إضافة مستخدم",
+    "edit_title": "تعديل المستخدم",
+    "form": {
+      "nom_label": "الاسم العائلي",
+      "prenom_label": "الاسم الشخصي",
+      "email_label": "البريد الإلكتروني",
+      "telephone_label": "الهاتف",
+      "role_label": "الدور",
+      "password_label": "كلمة المرور",
+      "new_password_label": "كلمة المرور الجديدة",
+      "new_password_placeholder": "********",
+      "numero_agrement_label": "رقم الموافقة",
+      "zone_intervention_label": "منطقة التدخل",
+      "service_label": "الخدمة",
+      "niveau_acces_label": "مستوى الوصول",
+      "departement_label": "القسم",
+      "actif_label": "المستخدم نشط"
+    },
+    "table": {
+      "nom": "الاسم العائلي",
+      "prenom": "الاسم الشخصي",
+      "email": "البريد الإلكتروني",
+      "telephone": "الهاتف",
+      "role": "الدور",
+      "statut": "الحالة"
+    },
+    "roles": {
+      "admin": "المسؤولون",
+      "gestionnaire": "المديرون",
+      "expert": "الخبراء"
+    },
+    "nom": "الاسم العائلي",
+    "prenom": "الاسم الشخصي",
+    "email": "البريد الإلكتروني",
+    "role": "الدور",
+    "actif": "نشط",
+    "telephone": "الهاتف",
+    "edit_btn": "تعديل",
+    "delete_btn": "حذف",
+    "toggle_actif_btn": "تعطيل",
+    "toggle_actif_confirm": "تفعيل",
+    "form_title_add": "إضافة مستخدم",
+    "form_title_edit": "تعديل المستخدم",
+    "save_btn": "حفظ",
+    "cancel_btn": "إلغاء",
+    "password": "كلمة المرور",
+    "confirm_password": "تأكيد كلمة المرور",
+    "role_admin": "مسؤول",
+    "role_gestionnaire": "مدير",
+    "role_expert": "خبير",
+    "numero_agrement": "رقم الموافقة",
+    "zone_intervention": "منطقة التدخل",
+    "service": "الخدمة",
+    "niveau_acces": "مستوى الوصول",
+    "departement": "القسم"
   }
 }
