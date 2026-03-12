@@ -76,18 +76,31 @@ export default function NotificationPreferencesPage() {
 
     setSaving(true);
     try {
+      console.log('Sending preferences update:', prefs);
       const res = await notificationsAPI.updatePreferences(prefs);
-      const updatedPrefs = res.data;
-      setPreferences(updatedPrefs);
-      setInitialPrefs(updatedPrefs);
-      if (updatedPrefs?.updatedAt) {
-        setLastSaved(new Date(updatedPrefs.updatedAt));
+
+      if (res.success) {
+        const updatedPrefs = res.data;
+        setPreferences(updatedPrefs);
+        setInitialPrefs(updatedPrefs);
+        if (updatedPrefs?.updatedAt) {
+          setLastSaved(new Date(updatedPrefs.updatedAt));
+        } else {
+          setLastSaved(new Date());
+        }
+        showSuccess(t('notifications.preferences.success'));
       } else {
-        setLastSaved(new Date());
+        throw new Error(
+          res.message || t('notifications.preferences.error_save')
+        );
       }
-      showSuccess(t('notifications.preferences.success'));
     } catch (err) {
-      showError(t('notifications.preferences.error_save'));
+      console.error('Submit error:', err);
+      const errorMsg =
+        err.response?.data?.message ||
+        err.message ||
+        t('notifications.preferences.error_save');
+      showError(errorMsg);
     } finally {
       setSaving(false);
     }
@@ -389,6 +402,8 @@ export default function NotificationPreferencesPage() {
                         <label className="switch-container">
                           <input
                             type="checkbox"
+                            id={`email-${key}`}
+                            name={`email-${key}`}
                             className="switch-input"
                             aria-label={`${t('notifications.preferences.table.email')} - ${key}`}
                             checked={!!prefs[`email${key}`]}
@@ -401,6 +416,8 @@ export default function NotificationPreferencesPage() {
                         <label className="switch-container">
                           <input
                             type="checkbox"
+                            id={`push-${key}`}
+                            name={`push-${key}`}
                             className="switch-input"
                             aria-label={`${t('notifications.preferences.table.push')} - ${key}`}
                             checked={!!prefs[`push${key}`]}
