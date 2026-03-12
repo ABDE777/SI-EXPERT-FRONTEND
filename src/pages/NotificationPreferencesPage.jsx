@@ -41,6 +41,9 @@ export default function NotificationPreferencesPage() {
       const res = await notificationsAPI.getPreferences();
       setPreferences(res.data);
       setInitialPrefs(res.data);
+      if (res.data?.updatedAt) {
+        setLastSaved(new Date(res.data.updatedAt));
+      }
     } catch (err) {
       showError(t('notifications.preferences.error_load'));
     } finally {
@@ -58,7 +61,9 @@ export default function NotificationPreferencesPage() {
 
   const activeChannelsCount = useMemo(() => {
     if (!prefs) return 0;
-    return Object.values(prefs).filter((v) => v === true).length;
+    return Object.keys(prefs)
+      .filter((key) => key.startsWith('email') || key.startsWith('push'))
+      .filter((key) => prefs[key] === true).length;
   }, [prefs]);
 
   const handleToggle = (key) => {
@@ -71,9 +76,15 @@ export default function NotificationPreferencesPage() {
 
     setSaving(true);
     try {
-      await notificationsAPI.updatePreferences(prefs);
-      setInitialPrefs(prefs);
-      setLastSaved(new Date());
+      const res = await notificationsAPI.updatePreferences(prefs);
+      const updatedPrefs = res.data;
+      setPreferences(updatedPrefs);
+      setInitialPrefs(updatedPrefs);
+      if (updatedPrefs?.updatedAt) {
+        setLastSaved(new Date(updatedPrefs.updatedAt));
+      } else {
+        setLastSaved(new Date());
+      }
       showSuccess(t('notifications.preferences.success'));
     } catch (err) {
       showError(t('notifications.preferences.error_save'));
@@ -82,7 +93,7 @@ export default function NotificationPreferencesPage() {
     }
   };
 
-  if (loading)
+  if (loading || !prefs)
     return (
       <div
         className="page-loading"
@@ -380,7 +391,7 @@ export default function NotificationPreferencesPage() {
                             type="checkbox"
                             className="switch-input"
                             aria-label={`${t('notifications.preferences.table.email')} - ${key}`}
-                            checked={prefs[`email${key}`]}
+                            checked={!!prefs[`email${key}`]}
                             onChange={() => handleToggle(`email${key}`)}
                           />
                           <span className="switch-slider"></span>
@@ -392,7 +403,7 @@ export default function NotificationPreferencesPage() {
                             type="checkbox"
                             className="switch-input"
                             aria-label={`${t('notifications.preferences.table.push')} - ${key}`}
-                            checked={prefs[`push${key}`]}
+                            checked={!!prefs[`push${key}`]}
                             onChange={() => handleToggle(`push${key}`)}
                           />
                           <span className="switch-slider"></span>
