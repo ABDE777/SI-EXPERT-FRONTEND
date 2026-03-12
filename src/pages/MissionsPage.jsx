@@ -49,16 +49,140 @@ function DetailItem({ label, value, subValue }) {
 }
 
 export default function MissionsPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const langIsAr = (i18n.language || '').toLowerCase().startsWith('ar');
+  const tableDir = langIsAr ? 'rtl' : 'ltr';
+  const tableAlign = langIsAr ? 'right' : 'left';
+  const tf = (key, ar, fr) => {
+    const val = t(key);
+    if (val && val !== key) return val;
+    return langIsAr ? ar : fr;
+  };
+  const statusLabel = (statut) =>
+    tf(
+      `statuts.${statut}`,
+      statut === 'NOUVELLE'
+        ? 'جديدة'
+        : statut === 'ACCEPTEE'
+        ? 'مقبولة'
+        : statut === 'EN_COURS'
+        ? 'جارية'
+        : statut === 'REFUSEE'
+        ? 'مرفوضة'
+        : statut === 'EN_CARENCE'
+        ? 'في حالة عجز'
+        : statut === 'CLOTUREE'
+        ? 'مغلقة'
+        : statut,
+      statut
+    );
+  const columns = [
+    'ref',
+    'num',
+    'type',
+    'parcours',
+    'tel',
+    'dateCreation',
+    'dateAffectation',
+    'statut',
+    'actions',
+  ];
+
+  const renderHeader = (col) => {
+    const labelMap = {
+      ref: tf('missions.ref_sinistre', 'مرجع الحادث', 'Réf Sinistre'),
+      num: tf('missions.num_mission', 'رقم المهمة', 'N° Mission'),
+      type: tf('missions.type_mission', 'نوع المهمة', 'Type mission'),
+      parcours: tf('missions.parcours', 'المسار', 'Parcours'),
+      tel: tf('missions.tel_assure', 'هاتف المؤمَّن', 'Tel Assuré'),
+      dateCreation: tf('missions.date_creation', 'تاريخ الإنشاء', 'Créée le'),
+      dateAffectation: tf('missions.date_affectation', 'تاريخ الإسناد', 'Affectée le'),
+      statut: tf('missions.statut_mission', 'الحالة', 'État'),
+      actions: tf('common.actions', 'إجراءات', 'Actions'),
+    };
+    return (
+      <th key={col} style={{ textAlign: tableAlign }}>
+        {labelMap[col] || col}
+      </th>
+    );
+  };
+
+  const renderCell = (col, m, locale) => {
+    const s = STATUS_BADGE[m.statut] || { cls: 'badge-gray' };
+    switch (col) {
+      case 'ref':
+        return (
+          <td key="ref">
+            <strong>{m.referenceSinistre || '—'}</strong>
+          </td>
+        );
+      case 'num':
+        return <td key="num">{m.numeroMission || '—'}</td>;
+      case 'type':
+        return <td key="type">{m.typeMission || m.parcours || '—'}</td>;
+      case 'parcours':
+        return <td key="parcours">{m.parcours || '—'}</td>;
+      case 'tel':
+        return <td key="tel">{m.telephoneAssure || '—'}</td>;
+      case 'dateCreation':
+        return (
+          <td key="dateCreation">
+            {m.dateCreation
+              ? new Date(m.dateCreation).toLocaleDateString(locale)
+              : '—'}
+          </td>
+        );
+      case 'dateAffectation':
+        return (
+          <td key="dateAffectation">
+            {m.dateAffectation
+              ? new Date(m.dateAffectation).toLocaleDateString(locale)
+              : '—'}
+          </td>
+        );
+      case 'statut':
+        return (
+          <td key="statut">
+            <span className={`badge ${s.cls}`}>{statusLabel(m.statut)}</span>
+            {m.enCarence && (
+              <span
+                className="badge badge-orange"
+                style={{ marginLeft: 4, gap: 3 }}
+              >
+                <AlertTriangle size={10} /> {tf('common.carence', 'عجز', 'Carence')}
+              </span>
+            )}
+          </td>
+        );
+      case 'actions':
+        return (
+          <td key="actions">
+            <button
+              className="btn btn-sm btn-outline"
+              onClick={() => navigate(`/missions/${m.id}`)}
+            >
+              {tf('common.view', 'عرض', 'Visualiser')}
+            </button>
+          </td>
+        );
+      default:
+        return <td key={col}>—</td>;
+    }
+  };
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [missions, setMissions] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [statutFilter, setStatutFilter] = useState(
-    searchParams.get('statut') || ''
-  );
+  const [selectedBucket, setSelectedBucket] = useState('toutes');
   const [search, setSearch] = useState('');
   const [selectedMission, setSelectedMission] = useState(null);
+  const [counts, setCounts] = useState({
+    nouvelles: 0,
+    non_cloturees: 0,
+    refusees: 0,
+    en_carence: 0,
+    notes: 0,
+  });
 
   // Advanced search filters
   const [showFilters, setShowFilters] = useState(false);
@@ -91,8 +215,17 @@ export default function MissionsPage() {
     missionsAPI
       .rechercher(apiParams)
       .then((r) => {
-        console.log('Missions loaded:', r.data);
-        setMissions(Array.isArray(r.data.content) ? r.data.content : []);
+        const list = Array.isArray(r.data.content) ? r.data.content : [];
+        setMissions(list);
+        setCounts({
+          nouvelles: list.filter((m) => m.statut === 'NOUVELLE').length,
+          non_cloturees: list.filter(
+            (m) => m.statut === 'ACCEPTEE' || m.statut === 'EN_COURS'
+          ).length,
+          refusees: list.filter((m) => m.statut === 'REFUSEE').length,
+          en_carence: list.filter((m) => m.statut === 'EN_CARENCE').length,
+          notes: 0,
+        });
       })
       .catch((err) => {
         console.error('Error loading missions:', err);
@@ -166,20 +299,64 @@ export default function MissionsPage() {
   };
 
   const filtered = Array.isArray(missions)
-    ? missions.filter(
-        (m) =>
+    ? missions.filter((m) => {
+        const inBucket =
+          selectedBucket === 'toutes' ||
+          (selectedBucket === 'nouvelles' && m.statut === 'NOUVELLE') ||
+          (selectedBucket === 'non_cloturees' &&
+            (m.statut === 'ACCEPTEE' || m.statut === 'EN_COURS')) ||
+          (selectedBucket === 'refusees' && m.statut === 'REFUSEE') ||
+          (selectedBucket === 'en_carence' && m.statut === 'EN_CARENCE');
+
+        if (!inBucket) return false;
+
+        const matchesSearch =
           !search ||
           m.referenceSinistre?.toLowerCase().includes(search.toLowerCase()) ||
-          m.nomAssure?.toLowerCase().includes(search.toLowerCase())
-      )
+          m.numeroMission?.toLowerCase().includes(search.toLowerCase());
+
+        const matchesDates =
+          (!filters.dateCreationDu ||
+            (m.dateCreation &&
+              new Date(m.dateCreation) >= new Date(filters.dateCreationDu))) &&
+          (!filters.dateCreationAu ||
+            (m.dateCreation &&
+              new Date(m.dateCreation) <= new Date(filters.dateCreationAu)));
+
+        const matchesRef =
+          !filters.referenceSinistre ||
+          m.referenceSinistre
+            ?.toLowerCase()
+            .includes(filters.referenceSinistre.toLowerCase());
+
+        const matchesPolice =
+          !filters.numeroPolice ||
+          m.numeroMission
+            ?.toLowerCase()
+            .includes(filters.numeroPolice.toLowerCase());
+
+        const matchesParcours =
+          !filters.parcours || m.parcours === filters.parcours;
+
+        const matchesStatut = !filters.statut || m.statut === filters.statut;
+
+        return (
+          matchesSearch &&
+          matchesDates &&
+          matchesRef &&
+          matchesPolice &&
+          matchesParcours &&
+          matchesStatut
+        );
+      })
     : [];
 
   return (
     <div className="page">
       <div className="page-header">
         <div>
-          <h1>{t('missions.title')}</h1>
-          <p>{t('missions.subtitle')}</p>
+          <h1>{tf('missions.title', 'المهام', 'Missions')}</h1>
+          <p>{tf('missions.subtitle', 'إدارة ملفات الخبرة', 'Gestion de vos dossiers d\'expertise')}</p>
         </div>
       </div>
 
@@ -199,7 +376,7 @@ export default function MissionsPage() {
             id="search-missions"
             type="text"
             className="form-control"
-            placeholder={t('missions.search')}
+            placeholder={tf('missions.search', 'بحث...', 'Rechercher...')}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             style={{ paddingLeft: 32 }}
@@ -211,9 +388,9 @@ export default function MissionsPage() {
           title="Filtres avancés"
         >
           <Filter size={15} />
-          {t('missions.filters') || ' Filtres'}
+          {tf('missions.filters', 'تصفيات', 'Filtres')}
         </button>
-        <button className="btn btn-outline" onClick={load} title="Actualiser">
+        <button className="btn btn-outline" onClick={load} title={tf('common.refresh', 'تحديث', 'Actualiser')}>
           <RefreshCw size={15} />
         </button>
       </div>
@@ -229,10 +406,12 @@ export default function MissionsPage() {
               alignItems: 'center',
             }}
           >
-            <span className="card-title">{t('missions.advanced_filters')}</span>
+            <span className="card-title">
+              {tf('missions.advanced_filters', 'تصفيات متقدمة', 'Filtres avancés')}
+            </span>
             <button className="btn btn-sm btn-outline" onClick={resetFilters}>
               <X size={14} />
-              {t('common.reset') || 'Réinitialiser'}
+              {tf('common.reset', 'إعادة تعيين', 'Réinitialiser')}
             </button>
           </div>
           <div
@@ -249,7 +428,7 @@ export default function MissionsPage() {
                 className="form-label"
                 style={{ fontSize: 13, fontWeight: 500, marginBottom: 6 }}
               >
-                {t('missions.form.date_creation_du') || 'Date création Du'}
+                {tf('missions.form.date_creation_du', 'تاريخ الإنشاء من', 'Date création Du')}
               </label>
               <input
                 type="date"
@@ -268,7 +447,7 @@ export default function MissionsPage() {
                 className="form-label"
                 style={{ fontSize: 13, fontWeight: 500, marginBottom: 6 }}
               >
-                {t('missions.form.date_creation_au') || 'Date création Au'}
+                {tf('missions.form.date_creation_au', 'تاريخ الإنشاء إلى', 'Date création Au')}
               </label>
               <input
                 type="date"
@@ -287,12 +466,12 @@ export default function MissionsPage() {
                 className="form-label"
                 style={{ fontSize: 13, fontWeight: 500, marginBottom: 6 }}
               >
-                {t('missions.form.reference_sinistre') || 'Référence Sinistre'}
+                {tf('missions.form.reference_sinistre', 'مرجع الحادث', 'Référence Sinistre')}
               </label>
               <input
                 type="text"
                 className="form-control"
-                placeholder="SIN-2026-XXX"
+                placeholder={tf('missions.placeholder.reference_sinistre', 'SIN-2026-XXX', 'SIN-2026-XXX')}
                 value={filters.referenceSinistre}
                 onChange={(e) =>
                   handleFilterChange('referenceSinistre', e.target.value)
@@ -307,12 +486,12 @@ export default function MissionsPage() {
                 className="form-label"
                 style={{ fontSize: 13, fontWeight: 500, marginBottom: 6 }}
               >
-                {t('missions.form.numero_police') || 'N° de Police / Mission'}
+                {tf('missions.form.numero_police', 'رقم الوثيقة / المهمة', 'N° de Police / Mission')}
               </label>
               <input
                 type="text"
                 className="form-control"
-                placeholder="MIS-XXXXXX"
+                placeholder={tf('missions.placeholder.numero_police', 'MIS-XXXXXX', 'MIS-XXXXXX')}
                 value={filters.numeroPolice}
                 onChange={(e) =>
                   handleFilterChange('numeroPolice', e.target.value)
@@ -327,7 +506,7 @@ export default function MissionsPage() {
                 className="form-label"
                 style={{ fontSize: 13, fontWeight: 500, marginBottom: 6 }}
               >
-                {t('missions.form.parcours') || 'Parcours'}
+                {tf('missions.form.parcours', 'المسار', 'Parcours')}
               </label>
               <select
                 className="form-control"
@@ -336,16 +515,16 @@ export default function MissionsPage() {
                 style={{ fontSize: 13 }}
               >
                 <option value="">
-                  {t('missions.all_parcours') || 'Tous les parcours'}
+                  {tf('missions.all_parcours', 'كل المسارات', 'Tous les parcours')}
                 </option>
                 <option value="COMPLET">
-                  {t('parcours.COMPLET') || 'Complet'}
+                  {tf('parcours.COMPLET', 'كامل', 'Complet')}
                 </option>
                 <option value="SIMPLIFIE">
-                  {t('parcours.SIMPLIFIE') || 'Simplifié'}
+                  {tf('parcours.SIMPLIFIE', 'مبسّط', 'Simplifié')}
                 </option>
                 <option value="HONORAIRE">
-                  {t('parcours.HONORAIRE') || 'Honoraire'}
+                  {tf('parcours.HONORAIRE', 'أتعاب', 'Honoraire')}
                 </option>
               </select>
             </div>
@@ -356,7 +535,7 @@ export default function MissionsPage() {
                 className="form-label"
                 style={{ fontSize: 13, fontWeight: 500, marginBottom: 6 }}
               >
-                {t('missions.form.etat') || 'Etat de la mission'}
+                {tf('missions.form.etat', 'حالة المهمة', 'État de la mission')}
               </label>
               <select
                 className="form-control"
@@ -365,25 +544,25 @@ export default function MissionsPage() {
                 style={{ fontSize: 13 }}
               >
                 <option value="">
-                  {t('missions.tous_etats') || 'Tous les états'}
+                  {tf('missions.tous_etats', 'كل الحالات', 'Tous les états')}
                 </option>
                 <option value="NOUVELLE">
-                  {t('statuts.NOUVELLE') || 'Nouvelle mission'}
+                  {statusLabel('NOUVELLE')}
                 </option>
                 <option value="ACCEPTEE">
-                  {t('statuts.ACCEPTEE') || 'Acceptée'}
+                  {statusLabel('ACCEPTEE')}
                 </option>
                 <option value="EN_COURS">
-                  {t('statuts.EN_COURS') || 'En cours'}
+                  {statusLabel('EN_COURS')}
                 </option>
                 <option value="EN_CARENCE">
-                  {t('statuts.EN_CARENCE') || 'En carence'}
+                  {statusLabel('EN_CARENCE')}
                 </option>
                 <option value="REFUSEE">
-                  {t('statuts.REFUSEE') || 'Refusée'}
+                  {statusLabel('REFUSEE')}
                 </option>
                 <option value="CLOTUREE">
-                  {t('statuts.CLOTUREE') || 'Clôturée'}
+                  {statusLabel('CLOTUREE')}
                 </option>
               </select>
             </div>
@@ -402,95 +581,20 @@ export default function MissionsPage() {
               <div className="empty-icon">
                 <Inbox size={40} strokeWidth={1} />
               </div>
-              <p>{t('missions.no_missions')}</p>
+              <p>{tf('missions.no_missions', 'لا توجد مهام', 'Aucune mission')}</p>
             </div>
           ) : (
             <>
-              <table>
+              <table dir={tableDir} style={{ textAlign: tableAlign }}>
                 <thead>
-                  <tr>
-                    <th style={{ width: 50 }}>
-                      {t('missions.select') || 'Sélection'}
-                    </th>
-                    <th>{t('missions.ref_sinistre') || 'Réf Sinistre'}</th>
-                    <th>
-                      {t('missions.immatriculation') || 'Immatriculation'}
-                    </th>
-                    <th>{t('missions.date_sinistre') || 'Date sinistre'}</th>
-                    <th>{t('missions.date_creation') || 'Date création'}</th>
-                    <th>
-                      {t('missions.date_affectation') || 'Date affectation'}
-                    </th>
-                    <th>{t('missions.parcours') || 'Parcours'}</th>
-                    <th>
-                      {t('missions.statut_mission') || 'Statut de la mission'}
-                    </th>
-                  </tr>
+                  <tr>{columns.map(renderHeader)}</tr>
                 </thead>
                 <tbody>
                   {filtered.map((m) => {
-                    const s = STATUS_BADGE[m.statut] || { cls: 'badge-gray' };
-                    const dateCreation = m.dateCreation
-                      ? new Date(m.dateCreation).toLocaleDateString('fr-FR')
-                      : '—';
-                    const dateAffectation = m.dateAffectation
-                      ? new Date(m.dateAffectation).toLocaleDateString('fr-FR')
-                      : '—';
-                    const dateSinistre = m.sinistre?.dateSinistre
-                      ? new Date(m.sinistre.dateSinistre).toLocaleDateString(
-                          'fr-FR'
-                        )
-                      : '—';
-                    const isSelected = selectedMission?.id === m.id;
-
+                    const locale = langIsAr ? 'ar' : 'fr-FR';
                     return (
-                      <tr
-                        key={m.id}
-                        onClick={() => setSelectedMission(m)}
-                        style={{
-                          backgroundColor: isSelected
-                            ? 'rgba(0, 123, 255, 0.1)'
-                            : 'transparent',
-                          cursor: 'pointer',
-                        }}
-                      >
-                        <td>
-                          <input
-                            type="radio"
-                            name="mission-select"
-                            checked={isSelected}
-                            onChange={() => setSelectedMission(m)}
-                            style={{ cursor: 'pointer' }}
-                          />
-                        </td>
-                        <td>
-                          <strong>{m.referenceSinistre}</strong>
-                        </td>
-                        <td>{m.immatriculation || '—'}</td>
-                        <td>{dateSinistre}</td>
-                        <td>{dateCreation}</td>
-                        <td>{dateAffectation}</td>
-                        <td>
-                          <span
-                            className="badge badge-purple"
-                            style={{ fontSize: 10 }}
-                          >
-                            {t(`parcours.${m.parcours}`) || m.parcours || '—'}
-                          </span>
-                        </td>
-                        <td>
-                          <span className={`badge ${s.cls}`}>
-                            {t(`statuts.${m.statut}`) || m.statut}
-                          </span>
-                          {m.enCarence && (
-                            <span
-                              className="badge badge-orange"
-                              style={{ marginLeft: 4, gap: 3 }}
-                            >
-                              <AlertTriangle size={10} /> {t('common.carence')}
-                            </span>
-                          )}
-                        </td>
+                      <tr key={m.id}>
+                        {columns.map((c) => renderCell(c, m, locale))}
                       </tr>
                     );
                   })}
