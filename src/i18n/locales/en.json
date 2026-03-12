@@ -332,6 +332,8 @@
       "siret_invalid": "SIRET must be 14 digits",
       "adresse_label": "Address",
       "adresse_placeholder": "Full address",
+      "ville_label": "City",
+      "ville_placeholder": "Ex: London",
       "telephone_label": "Phone",
       "telephone_placeholder": "01 23 45 67 89",
       "email_label": "Email",

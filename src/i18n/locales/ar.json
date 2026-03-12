@@ -411,6 +411,8 @@
       "siret_invalid": "يجب أن يتكون SIRET من 14 رقمًا",
       "adresse_label": "العنوان",
       "adresse_placeholder": "العنوان الكامل",
+      "ville_label": "المدينة",
+      "ville_placeholder": "مثال: الدار البيضاء",
       "telephone_label": "الهاتف",
       "telephone_placeholder": "01 23 45 67 89",
       "email_label": "البريد الإلكتروني",

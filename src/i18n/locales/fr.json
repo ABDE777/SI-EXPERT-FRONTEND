@@ -411,6 +411,8 @@
       "siret_invalid": "Le SIRET doit comporter 14 chiffres",
       "adresse_label": "Adresse",
       "adresse_placeholder": "Adresse complète",
+      "ville_label": "Ville",
+      "ville_placeholder": "Ex: Casablanca",
       "telephone_label": "Téléphone",
       "telephone_placeholder": "01 23 45 67 89",
       "email_label": "Email",
