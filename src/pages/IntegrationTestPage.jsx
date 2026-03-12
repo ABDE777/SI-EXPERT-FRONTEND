@@ -64,7 +64,7 @@ export default function IntegrationTestPage() {
                     id: 'user-stats',
                     name: 'Fetch User Statistics',
                     run: async () => {
-                        const response = await usersAPI.getUserStats();
+                        const response = await usersAPI.getStats();
                         const stats = response.data;
                         if (!stats.total) throw new Error('Missing total count');
                         if (!stats.experts) throw new Error('Missing experts count');
@@ -80,9 +80,10 @@ export default function IntegrationTestPage() {
                             password: 'password123',
                             nom: 'Test',
                             prenom: 'User',
-                            telephone: '0699999999'
+                            telephone: '0699999999',
+                            role: 'expert'
                         };
-                        const response = await usersAPI.createUser(newUser, 'ROLE_EXPERT');
+                        const response = await usersAPI.create(newUser);
                         if (!response.data.id) throw new Error('User ID not created');
                         if (response.data.email !== newUser.email) throw new Error('Email mismatch');
                         return `User created: ${response.data.email} (ID: ${response.data.id})`;

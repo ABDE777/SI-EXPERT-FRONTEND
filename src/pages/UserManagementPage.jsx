@@ -25,6 +25,14 @@ export default function UserManagementPage() {
   const { t } = useTranslation();
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [stats, setStats] = useState({
+    total: 0,
+    admins: 0,
+    gestionnaires: 0,
+    experts: 0,
+    actifs: 0,
+    inactifs: 0,
+  });
   const [searchTerm, setSearchTerm] = useState('');
   const [roleFilter, setRoleFilter] = useState('ALL');
 
@@ -51,13 +59,25 @@ export default function UserManagementPage() {
 
   useEffect(() => {
     loadUsers();
+    loadStats();
   }, []);
+
+  const computeLocalStats = (list) => ({
+    total: list.length,
+    admins: list.filter((u) => u.role?.toLowerCase() === 'admin').length,
+    gestionnaires: list.filter((u) => u.role?.toLowerCase() === 'gestionnaire').length,
+    experts: list.filter((u) => u.role?.toLowerCase() === 'expert').length,
+    actifs: list.filter((u) => u.actif).length,
+    inactifs: list.filter((u) => !u.actif).length,
+  });
 
   const loadUsers = async () => {
     try {
       const response = await usersAPI.getAll();
       // Ensure response.data is always an array
-      setUsers(Array.isArray(response.data) ? response.data : []);
+      const list = Array.isArray(response.data) ? response.data : [];
+      setUsers(list);
+      setStats(computeLocalStats(list)); // fallback stats if API not reachable
     } catch (err) {
       console.error('Error loading users:', err);
       // Set empty array on error
@@ -69,6 +89,18 @@ export default function UserManagementPage() {
       );
     } finally {
       setLoading(false);
+    }
+  };
+
+  const loadStats = async () => {
+    try {
+      const response = await usersAPI.getStats();
+      if (response?.data) {
+        setStats(response.data);
+      }
+    } catch (err) {
+      // Fall back to client-computed stats (already set in loadUsers)
+      console.warn('Could not load stats from API, using local counts');
     }
   };
 
@@ -303,7 +335,7 @@ export default function UserManagementPage() {
           <div className="stat-icon">
             <Users size={22} strokeWidth={1.5} />
           </div>
-          <div className="stat-value">{users.length}</div>
+          <div className="stat-value">{stats.total}</div>
           <div className="stat-label">
             {t('users.total') || 'Total Utilisateurs'}
           </div>
@@ -313,7 +345,7 @@ export default function UserManagementPage() {
             <Shield size={22} strokeWidth={1.5} />
           </div>
           <div className="stat-value">
-            {users.filter((u) => u.role === 'ROLE_ADMIN').length}
+            {stats.admins}
           </div>
           <div className="stat-label">{t('roles.admin') || 'Admins'}</div>
         </div>
@@ -322,7 +354,7 @@ export default function UserManagementPage() {
             <Users size={22} strokeWidth={1.5} />
           </div>
           <div className="stat-value">
-            {users.filter((u) => u.role === 'ROLE_GESTIONNAIRE').length}
+            {stats.gestionnaires}
           </div>
           <div className="stat-label">
             {t('roles.gestionnaire') || 'Gestionnaires'}
@@ -333,7 +365,7 @@ export default function UserManagementPage() {
             <Users size={22} strokeWidth={1.5} />
           </div>
           <div className="stat-value">
-            {users.filter((u) => u.role === 'ROLE_EXPERT').length}
+            {stats.experts}
           </div>
           <div className="stat-label">{t('roles.expert') || 'Experts'}</div>
         </div>
@@ -713,7 +745,7 @@ export default function UserManagementPage() {
                   </>
                 )}
 
-                {formData.role === 'ROLE_GESTIONNAIRE' && (
+                {formData.role === 'gestionnaire' && (
                   <div className="form-group">
                     <label className="form-label">
                       {t('users.form.service_label') || 'Service'}
@@ -729,7 +761,7 @@ export default function UserManagementPage() {
                   </div>
                 )}
 
-                {formData.role === 'ROLE_ADMIN' && (
+                {formData.role === 'admin' && (
                   <>
                     <div className="form-group">
                       <label className="form-label">
