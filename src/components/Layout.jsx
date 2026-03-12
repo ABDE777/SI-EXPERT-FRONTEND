@@ -27,8 +27,6 @@ const LANGS = [
   { code: 'fr', label: 'Français', short: 'FR', flag: '🇫🇷' },
   { code: 'en', label: 'English', short: 'EN', flag: '🇬🇧' },
   { code: 'ar', label: 'العربية', short: 'AR', flag: '🇸🇦' },
-  { code: 'es', label: 'Español', short: 'ES', flag: '🇪🇸' },
-  { code: 'de', label: 'Deutsch', short: 'DE', flag: '🇩🇪' },
 ];
 
 export default function Layout() {
