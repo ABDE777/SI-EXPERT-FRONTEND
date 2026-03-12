@@ -104,6 +104,16 @@ export const notificationsAPI = {
   updatePreferences: (data) => api.put('/notifications/preferences', data),
 };
 
+// --- Dev / Tools ---
+export const devAPI = {
+  crypto: {
+    generate: (password, rounds = 12) =>
+      api.post('/dev/crypto/generate', null, { params: { password, rounds } }),
+    verify: (password, hash) =>
+      api.post('/dev/crypto/verify', null, { params: { password, hash } }),
+  },
+};
+
 // --- Notes Honoraires ---
 export const notesAPI = {
   getMesNotes: () => api.get('/dashboard/notes-honoraires'),

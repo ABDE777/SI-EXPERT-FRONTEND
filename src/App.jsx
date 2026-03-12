@@ -12,6 +12,7 @@ import NotificationsPage from './pages/NotificationsPage';
 import NotificationPreferencesPage from './pages/NotificationPreferencesPage';
 import GarageManagementPage from './pages/GarageManagementPage';
 import UserManagementPage from './pages/UserManagementPage';
+import SecurityToolsPage from './pages/SecurityToolsPage';
 import AccessDeniedPage from './pages/AccessDeniedPage';
 import Layout from './components/Layout';
 import './index.css';
@@ -34,53 +35,90 @@ function App() {
                 {/* Protected Routes with Role-Based Access */}
                 <Route index element={<Navigate to="/dashboard" replace />} />
 
-                <Route path="dashboard" element={
-                  <ProtectedRoute requiredRoles={PagePermissions.DASHBOARD}>
-                    <DashboardPage />
-                  </ProtectedRoute>
-                } />
+                <Route
+                  path="dashboard"
+                  element={
+                    <ProtectedRoute requiredRoles={PagePermissions.DASHBOARD}>
+                      <DashboardPage />
+                    </ProtectedRoute>
+                  }
+                />
 
-                <Route path="missions" element={
-                  <ProtectedRoute requiredRoles={PagePermissions.MISSIONS}>
-                    <MissionsPage />
-                  </ProtectedRoute>
-                } />
+                <Route
+                  path="missions"
+                  element={
+                    <ProtectedRoute requiredRoles={PagePermissions.MISSIONS}>
+                      <MissionsPage />
+                    </ProtectedRoute>
+                  }
+                />
 
-                <Route path="missions/:id" element={
-                  <ProtectedRoute requiredRoles={PagePermissions.MISSIONS}>
-                    <MissionDetailPage />
-                  </ProtectedRoute>
-                } />
+                <Route
+                  path="missions/:id"
+                  element={
+                    <ProtectedRoute requiredRoles={PagePermissions.MISSIONS}>
+                      <MissionDetailPage />
+                    </ProtectedRoute>
+                  }
+                />
 
-                <Route path="notes" element={
-                  <ProtectedRoute requiredRoles={PagePermissions.NOTES}>
-                    <NotesPage />
-                  </ProtectedRoute>
-                } />
+                <Route
+                  path="notes"
+                  element={
+                    <ProtectedRoute requiredRoles={PagePermissions.NOTES}>
+                      <NotesPage />
+                    </ProtectedRoute>
+                  }
+                />
 
-                <Route path="notifications" element={
-                  <ProtectedRoute requiredRoles={PagePermissions.NOTIFICATIONS}>
-                    <NotificationsPage />
-                  </ProtectedRoute>
-                } />
+                <Route
+                  path="notifications"
+                  element={
+                    <ProtectedRoute
+                      requiredRoles={PagePermissions.NOTIFICATIONS}
+                    >
+                      <NotificationsPage />
+                    </ProtectedRoute>
+                  }
+                />
 
-                <Route path="notifications/preferences" element={
-                  <ProtectedRoute requiredRoles={PagePermissions.NOTIFICATIONS}>
-                    <NotificationPreferencesPage />
-                  </ProtectedRoute>
-                } />
+                <Route
+                  path="notifications/preferences"
+                  element={
+                    <ProtectedRoute
+                      requiredRoles={PagePermissions.NOTIFICATIONS}
+                    >
+                      <NotificationPreferencesPage />
+                    </ProtectedRoute>
+                  }
+                />
 
-                <Route path="garages" element={
-                  <ProtectedRoute requiredRoles={PagePermissions.GARAGES}>
-                    <GarageManagementPage />
-                  </ProtectedRoute>
-                } />
+                <Route
+                  path="garages"
+                  element={
+                    <ProtectedRoute requiredRoles={PagePermissions.GARAGES}>
+                      <GarageManagementPage />
+                    </ProtectedRoute>
+                  }
+                />
 
-                <Route path="users" element={
-                  <ProtectedRoute requiredRoles={PagePermissions.USERS}>
-                    <UserManagementPage />
-                  </ProtectedRoute>
-                } />
+                <Route
+                  path="users"
+                  element={
+                    <ProtectedRoute requiredRoles={PagePermissions.USERS}>
+                      <UserManagementPage />
+                    </ProtectedRoute>
+                  }
+                />
+
+                <Route
+                  path="security-tools"
+                  element={
+                    <ProtectedRoute requiredRoles={['admin']}>
+                      <SecurityToolsPage />
+                    </ProtectedRoute>
+                  }
+                />
               </Route>
             </Routes>
           </BrowserRouter>

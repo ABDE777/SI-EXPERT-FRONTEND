@@ -20,6 +20,7 @@ import {
   Building2,
   Users,
   Settings,
+  Shield,
 } from 'lucide-react';
 
 const LANGS = [
@@ -256,6 +257,20 @@ export default function Layout() {
               {t('nav.preferences') || 'Paramètres'}
             </span>
           </NavLink>
+
+          {user?.role === 'admin' && (
+            <NavLink
+              to="/security-tools"
+              className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}
+              onClick={() => setMobileOpen(false)}
+              title="Outils Sécurité"
+            >
+              <span className="nav-icon">
+                <Shield size={18} />
+              </span>
+              <span className="nav-label">Sécurité</span>
+            </NavLink>
+          )}
         </nav>
 
         {/* Footer */}
