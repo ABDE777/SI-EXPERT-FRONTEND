@@ -108,9 +108,9 @@ export const notificationsAPI = {
 export const devAPI = {
   crypto: {
     generate: (password, rounds = 12) =>
-      api.post('/dev/crypto/generate', null, { params: { password, rounds } }),
+      api.post('/dev/crypto/generate', { password, rounds }),
     verify: (password, hash) =>
-      api.post('/dev/crypto/verify', null, { params: { password, hash } }),
+      api.post('/dev/crypto/verify', { password, hash }),
   },
 };
 
