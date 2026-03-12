@@ -278,6 +278,11 @@ input, select, textarea { font-family: inherit; }
 .badge-gray   { background: #f3f4f6; color: #4b5563; }
 .badge-purple { background: #ede9fe; color: #6d28d9; }
 
+/* Role Badges */
+.badge-admin { background: var(--danger-bg); color: var(--danger); }
+.badge-gestionnaire { background: var(--info-bg); color: var(--info); }
+.badge-expert { background: var(--warning-bg); color: var(--warning); }
+
 /* ============================================================
    BUTTONS
    ============================================================ */
