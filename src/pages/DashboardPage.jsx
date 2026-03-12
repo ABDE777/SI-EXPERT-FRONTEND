@@ -27,6 +27,13 @@ export default function DashboardPage() {
     refusees: 0,
     enCarence: 0,
   });
+  const [bucketData, setBucketData] = useState({
+    nouvelles: [],
+    nonCloturees: [],
+    refusees: [],
+    enCarence: [],
+  });
+  const [selectedBucket, setSelectedBucket] = useState('nouvelles');
   const [missions, setMissions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [notesStats, setNotesStats] = useState({
@@ -67,6 +74,12 @@ export default function DashboardPage() {
             refusees: refusees.data.length,
             enCarence: enCarence.data.length,
           });
+          setBucketData({
+            nouvelles: nouvelles.data,
+            nonCloturees: nonCloturees.data,
+            refusees: refusees.data,
+            enCarence: enCarence.data,
+          });
           setMissions(m.data.content.slice(0, 5));
 
           // Process notes stats
@@ -102,35 +115,35 @@ export default function DashboardPage() {
       value: corbeilles.nouvelles,
       Icon: Inbox,
       cls: 'blue',
-      stat: 'NOUVELLE',
+      bucket: 'nouvelles',
     },
     {
       label: t('dashboard.non_cloturees'),
       value: corbeilles.nonCloturees,
       Icon: Settings,
       cls: 'green',
-      stat: 'EN_COURS',
+      bucket: 'nonCloturees',
     },
     {
       label: t('dashboard.en_carence'),
       value: corbeilles.enCarence,
       Icon: AlertTriangle,
       cls: 'orange',
-      stat: null,
+      bucket: 'enCarence',
     },
     {
       label: t('dashboard.refusees'),
       value: corbeilles.refusees,
       Icon: Ban,
       cls: 'red',
-      stat: 'REFUSEE',
+      bucket: 'refusees',
     },
     {
       label: t('dashboard.notes_honoraires'),
       value: notesStats.total,
       Icon: Receipt,
       cls: 'purple',
-      stat: null,
+      bucket: null,
     },
   ];
 
@@ -155,8 +168,10 @@ export default function DashboardPage() {
           <div
             key={c.label}
             className={`stat-card ${c.cls}`}
-            onClick={() => c.stat && navigate(`/missions?statut=${c.stat}`)}
-            style={{ cursor: c.stat ? 'pointer' : 'default' }}
+            onClick={() =>
+              c.bucket ? setSelectedBucket(c.bucket) : navigate('/notes')
+            }
+            style={{ cursor: c.bucket ? 'pointer' : 'default' }}
           >
             <div className="stat-icon">
               <c.Icon size={22} strokeWidth={1.5} />
@@ -170,6 +185,111 @@ export default function DashboardPage() {
       {/* Additional Stats */}
       {!loading && (
         <>
+          {/* Buckets table */}
+          <div className="card" style={{ marginTop: 20 }}>
+            <div
+              className="card-header"
+              style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
+            >
+              <div style={{ display: 'flex', gap: 8 }}>
+                {[
+                  { key: 'nouvelles', label: t('dashboard.new_missions') },
+                  { key: 'nonCloturees', label: t('dashboard.non_cloturees') },
+                  { key: 'refusees', label: t('dashboard.refusees') },
+                  { key: 'enCarence', label: t('dashboard.en_carence') },
+                ].map((b) => (
+                  <button
+                    key={b.key}
+                    className="btn btn-sm"
+                    style={{
+                      background:
+                        selectedBucket === b.key ? 'var(--brand)' : 'transparent',
+                      color:
+                        selectedBucket === b.key
+                          ? 'white'
+                          : 'var(--text)',
+                      border:
+                        selectedBucket === b.key
+                          ? '1px solid var(--brand)'
+                          : '1px solid var(--border)',
+                    }}
+                    onClick={() => setSelectedBucket(b.key)}
+                  >
+                    {b.label}
+                  </button>
+                ))}
+              </div>
+              <button
+                className="btn btn-outline"
+                onClick={() => navigate('/missions')}
+              >
+                {t('dashboard.all_missions')}
+              </button>
+            </div>
+            <div className="card-body table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Réf Sinistre</th>
+                    <th>N° Mission</th>
+                    <th>Type mission</th>
+                    <th>Parcours</th>
+                    <th>Tel Assuré</th>
+                    <th>Créée le</th>
+                    <th>Affectée le</th>
+                    <th>État</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {(bucketData[selectedBucket] || []).length === 0 && (
+                    <tr>
+                      <td colSpan={9} style={{ textAlign: 'center', padding: 16 }}>
+                        {t('common.empty') || 'Aucune mission'}
+                      </td>
+                    </tr>
+                  )}
+                  {(bucketData[selectedBucket] || []).map((m) => (
+                    <tr key={m.id}>
+                      <td>{m.referenceSinistre || '—'}</td>
+                      <td>{m.numeroMission}</td>
+                      <td>{m.typeMission || m.parcours}</td>
+                      <td>{m.parcours}</td>
+                      <td>{m.telephoneAssure || '—'}</td>
+                      <td>
+                        {m.dateCreation
+                          ? new Date(m.dateCreation).toLocaleDateString()
+                          : '—'}
+                      </td>
+                      <td>
+                        {m.dateAffectation
+                          ? new Date(m.dateAffectation).toLocaleDateString()
+                          : '—'}
+                      </td>
+                      <td>
+                        <span
+                          className={`badge ${
+                            STATUS_BADGE[m.statut]?.cls || 'badge-gray'
+                          }`}
+                        >
+                          {STATUS_BADGE[m.statut]?.label || m.statut}
+                        </span>
+                      </td>
+                      <td>
+                        <button
+                          className="btn btn-sm btn-outline"
+                          onClick={() => navigate(`/missions/${m.id}`)}
+                        >
+                          {t('common.view') || 'Visualiser'}
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
           {/* Notes Honoraires Breakdown */}
           {notesStats.total > 0 && (
             <div
