@@ -27,6 +27,8 @@ const LANGS = [
   { code: 'fr', label: 'Français', short: 'FR', flag: '🇫🇷' },
   { code: 'en', label: 'English', short: 'EN', flag: '🇬🇧' },
   { code: 'ar', label: 'العربية', short: 'AR', flag: '🇸🇦' },
+  { code: 'es', label: 'Español', short: 'ES', flag: '🇪🇸' },
+  { code: 'de', label: 'Deutsch', short: 'DE', flag: '🇩🇪' },
 ];
 
 export default function Layout() {
@@ -203,7 +205,7 @@ export default function Layout() {
               <span className="nav-icon">
                 <Building2 size={18} />
               </span>
-              <span className="nav-label">{t('nav.garages') || 'Garages'}</span>
+              <span className="nav-label">{t('nav.garages')}</span>
             </NavLink>
           )}
 
@@ -219,9 +221,7 @@ export default function Layout() {
               <span className="nav-icon">
                 <Users size={18} />
               </span>
-              <span className="nav-label">
-                {t('nav.users') || 'Utilisateurs'}
-              </span>
+              <span className="nav-label">{t('nav.users')}</span>
             </NavLink>
           )}
 
@@ -233,6 +233,7 @@ export default function Layout() {
 
           <NavLink
             to="/notifications"
+            end
             className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}
             onClick={() => setMobileOpen(false)}
             title={t('nav.notifications')}
@@ -248,14 +249,12 @@ export default function Layout() {
             to="/notifications/preferences"
             className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}
             onClick={() => setMobileOpen(false)}
-            title={t('nav.preferences') || 'Préférences'}
+            title={t('nav.preferences')}
           >
             <span className="nav-icon">
               <Settings size={18} />
             </span>
-            <span className="nav-label">
-              {t('nav.preferences') || 'Paramètres'}
-            </span>
+            <span className="nav-label">{t('nav.preferences')}</span>
           </NavLink>
 
           {user?.role === 'admin' && (
@@ -265,14 +264,12 @@ export default function Layout() {
                 `nav-item${isActive ? ' active' : ''}`
               }
               onClick={() => setMobileOpen(false)}
-              title="Outils Sécurité"
+              title={t('nav.security')}
             >
               <span className="nav-icon">
                 <Shield size={18} />
               </span>
-              <span className="nav-label">
-                {t('nav.security') || 'Sécurité'}
-              </span>
+              <span className="nav-label">{t('nav.security')}</span>
             </NavLink>
           )}
         </nav>
@@ -287,7 +284,8 @@ export default function Layout() {
                   {user?.nom} {user?.prenom}
                 </div>
                 <div className="user-role">
-                  {user?.role?.replace('ROLE_', '')}
+                  {t(`roles.${user?.role?.toLowerCase()}`) ||
+                    user?.role?.replace('ROLE_', '')}
                 </div>
               </div>
             )}

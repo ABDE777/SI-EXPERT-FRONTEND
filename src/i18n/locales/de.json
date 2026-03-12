@@ -1,4 +1,26 @@
 {
+  "nav": {
+    "dashboard": "Dashboard",
+    "missions": "Missions",
+    "notes": "Honorarnoten",
+    "notifications": "Benachrichtigungen",
+    "principal": "Haupt",
+    "facturation": "Abrechnung",
+    "systeme": "System",
+    "garages": "Werkstätten",
+    "users": "Benutzer",
+    "security": "Sicherheit",
+    "preferences": "Einstellungen"
+  },
+  "topbar": {
+    "title": "Expertenbereich",
+    "subtitle": "Wafa Assurance"
+  },
+  "roles": {
+    "admin": "Administrator",
+    "gestionnaire": "Manager",
+    "expert": "Experte"
+  },
   "notifications": {
     "preferences": {
       "title": "Benachrichtigungseinstellungen",

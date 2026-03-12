@@ -9,7 +9,8 @@
     "systeme": "Système",
     "garages": "Garages",
     "users": "Utilisateurs",
-    "security": "Sécurité"
+    "security": "Sécurité",
+    "preferences": "Préférences"
   },
   "security_tools": {
     "title": "Outils de Sécurité & Cryptographie",

@@ -1,4 +1,26 @@
 {
+  "nav": {
+    "dashboard": "Panel de control",
+    "missions": "Misiones",
+    "notes": "Notas de honorarios",
+    "notifications": "Notificaciones",
+    "principal": "Principal",
+    "facturation": "Facturación",
+    "systeme": "Sistema",
+    "garages": "Talleres",
+    "users": "Usuarios",
+    "security": "Seguridad",
+    "preferences": "Configuración"
+  },
+  "topbar": {
+    "title": "Espacio del Perito",
+    "subtitle": "Wafa Assurance"
+  },
+  "roles": {
+    "admin": "Administrador",
+    "gestionnaire": "Gestor",
+    "expert": "Perito"
+  },
   "notifications": {
     "preferences": {
       "title": "Configuración de Notificaciones",

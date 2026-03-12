@@ -9,7 +9,8 @@
     "systeme": "النظام",
     "garages": "المرائب",
     "users": "المستخدمون",
-    "security": "الأمان"
+    "security": "الأمان",
+    "preferences": "الإعدادات"
   },
   "security_tools": {
     "title": "أدوات الأمان والتشفير",

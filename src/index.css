@@ -49,6 +49,36 @@
   --shadow-md:      0 4px 16px rgba(0,0,0,0.10);
 }
 
+[data-theme='dark'] {
+  /* Layout - Keep Dark Sidebar but darker */
+  --sidebar-bg-solid: #0f172a;
+  --sidebar-text:   #f8fafc;
+  --sidebar-text-muted: #64748b;
+  --sidebar-active-bg: rgba(245,158,11,0.2);
+
+  /* Content surfaces */
+  --bg:             #0a0a0a;
+  --surface:        #171717;
+  --border:         #262626;
+  --border-strong:  #404040;
+
+  /* Typography */
+  --text:           #f5f5f5;
+  --text-muted:     #a3a3a3;
+  --text-light:     #737373;
+
+  /* Semantic backgrounds */
+  --success-bg:     #052e16;
+  --warning-bg:     #451a03;
+  --danger-bg:      #450a0a;
+  --info-bg:        #082f49;
+
+  /* Shadows */
+  --shadow-sm:      0 1px 2px rgba(0,0,0,0.3);
+  --shadow:         0 1px 3px rgba(0,0,0,0.4), 0 2px 8px rgba(0,0,0,0.3);
+  --shadow-md:      0 4px 16px rgba(0,0,0,0.5);
+}
+
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); font-size: 14px; line-height: 1.6; min-height: 100vh; }
 a { color: inherit; text-decoration: none; }

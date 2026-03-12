@@ -8,7 +8,9 @@
     "facturation": "Billing",
     "systeme": "System",
     "garages": "Garages",
-    "users": "Users"
+    "users": "Users",
+    "security": "Security",
+    "preferences": "Settings"
   },
   "topbar": {
     "title": "Expert Space",
