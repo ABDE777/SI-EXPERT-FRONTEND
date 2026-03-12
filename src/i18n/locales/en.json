@@ -450,5 +450,12 @@
         "modified": "Unsaved changes"
       }
     }
+  },
+  "notfound": {
+    "title": "404 - Page Not Found",
+    "description": "Sorry, the page you are looking for seems to have vanished or never existed in the Expert Space.",
+    "back_btn": "Back",
+    "home_btn": "Dashboard",
+    "company": "Wafa Assurance"
   }
 }

@@ -489,5 +489,12 @@
     "service": "Service",
     "niveau_acces": "Niveau d'accès",
     "departement": "Département"
+  },
+  "notfound": {
+    "title": "404 - Page Introuvable",
+    "description": "Désolé, la page que vous recherchez semble avoir disparu ou n'a jamais existé dans l'Espace Expert.",
+    "back_btn": "Retour",
+    "home_btn": "Tableau de Bord",
+    "company": "Wafa Assurance"
   }
 }

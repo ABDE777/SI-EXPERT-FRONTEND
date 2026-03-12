@@ -108,7 +108,7 @@ export default function UserManagementPage() {
         nom: '',
         prenom: '',
         telephone: '',
-        role: 'ROLE_EXPERT',
+        role: 'expert',
         actif: true,
         numeroAgrement: '',
         zoneIntervention: '',
@@ -130,7 +130,7 @@ export default function UserManagementPage() {
       nom: '',
       prenom: '',
       telephone: '',
-      role: 'ROLE_EXPERT',
+      role: 'expert',
       actif: true,
       numeroAgrement: '',
       zoneIntervention: '',
@@ -674,7 +674,7 @@ export default function UserManagementPage() {
                 )}
 
                 {/* Role-specific fields */}
-                {formData.role === 'ROLE_EXPERT' && (
+                {formData.role === 'expert' && (
                   <>
                     <div className="form-group">
                       <label className="form-label">
