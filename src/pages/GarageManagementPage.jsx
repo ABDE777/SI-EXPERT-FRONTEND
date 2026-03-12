@@ -32,6 +32,7 @@ export default function GarageManagementPage() {
     nom: '',
     siret: '',
     adresse: '',
+    ville: '',
     telephone: '',
     email: '',
   });
@@ -67,6 +68,7 @@ export default function GarageManagementPage() {
         nom: garage.nom || '',
         siret: garage.siret || '',
         adresse: garage.adresse || '',
+        ville: garage.ville || '',
         telephone: garage.telephone || '',
         email: garage.email || '',
       });
@@ -76,6 +78,7 @@ export default function GarageManagementPage() {
         nom: '',
         siret: '',
         adresse: '',
+        ville: '',
         telephone: '',
         email: '',
       });
@@ -87,7 +90,14 @@ export default function GarageManagementPage() {
   const closeForm = () => {
     setIsFormOpen(false);
     setEditingGarage(null);
-    setFormData({ nom: '', siret: '', adresse: '', telephone: '', email: '' });
+    setFormData({
+      nom: '',
+      siret: '',
+      adresse: '',
+      ville: '',
+      telephone: '',
+      email: '',
+    });
     setError('');
   };
 
@@ -385,18 +395,39 @@ export default function GarageManagementPage() {
 
                 <div className="form-group">
                   <label className="form-label">
-                    {t('garages.form.adresse_label') || 'Adresse'}
+                    {t('garages.form.adresse_label') || 'Adresse'}{' '}
+                    <span style={{ color: 'var(--danger)' }}>*</span>
                   </label>
                   <textarea
                     className="form-control"
-                    rows={3}
+                    rows={2}
                     value={formData.adresse}
                     onChange={(e) =>
                       setFormData((p) => ({ ...p, adresse: e.target.value }))
                     }
+                    required
                     placeholder={
                       t('garages.form.adresse_placeholder') ||
                       'Adresse complète'
+                    }
+                  />
+                </div>
+
+                <div className="form-group">
+                  <label className="form-label">
+                    {t('garages.form.ville_label') || 'Ville'}{' '}
+                    <span style={{ color: 'var(--danger)' }}>*</span>
+                  </label>
+                  <input
+                    type="text"
+                    className="form-control"
+                    value={formData.ville}
+                    onChange={(e) =>
+                      setFormData((p) => ({ ...p, ville: e.target.value }))
+                    }
+                    required
+                    placeholder={
+                      t('garages.form.ville_placeholder') || 'Ex: Casablanca'
                     }
                   />
                 </div>
