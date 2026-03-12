@@ -25,7 +25,7 @@ export function NotificationProvider({ children }) {
       const res = await notificationsAPI.getAll();
       setNotifications(res.data?.content || []);
       const countRes = await notificationsAPI.getUnreadCount();
-      setUnreadCount(countRes.data || 0);
+      setUnreadCount(countRes.data?.count || 0);
     } catch (err) {
       console.error('Error loading notifications:', err);
     }
