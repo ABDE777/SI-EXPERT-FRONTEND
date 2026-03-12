@@ -261,14 +261,18 @@ export default function Layout() {
           {user?.role === 'admin' && (
             <NavLink
               to="/security-tools"
-              className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}
+              className={({ isActive }) =>
+                `nav-item${isActive ? ' active' : ''}`
+              }
               onClick={() => setMobileOpen(false)}
               title="Outils Sécurité"
             >
               <span className="nav-icon">
                 <Shield size={18} />
               </span>
-              <span className="nav-label">Sécurité</span>
+              <span className="nav-label">
+                {t('nav.security') || 'Sécurité'}
+              </span>
             </NavLink>
           )}
         </nav>

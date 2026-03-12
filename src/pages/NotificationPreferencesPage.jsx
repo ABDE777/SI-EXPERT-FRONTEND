@@ -11,14 +11,15 @@ export default function NotificationPreferencesPage() {
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    notificationsAPI.getPreferences()
-      .then(res => setPreferences(res.data))
-      .catch(err => showError('Erreur lors du chargement des préférences'))
+    notificationsAPI
+      .getPreferences()
+      .then((res) => setPreferences(res.data))
+      .catch((err) => showError(t('notifications.preferences.error_load')))
       .finally(() => setLoading(false));
-  }, []);
+  }, [t]);
 
   const handleToggle = (key) => {
-    setPreferences(prev => ({ ...prev, [key]: !prev[key] }));
+    setPreferences((prev) => ({ ...prev, [key]: !prev[key] }));
   };
 
   const handleSubmit = async (e) => {
@@ -26,22 +27,27 @@ export default function NotificationPreferencesPage() {
     setSaving(true);
     try {
       await notificationsAPI.updatePreferences(prefs);
-      showSuccess('Préférences enregistrées avec succès');
+      showSuccess(t('notifications.preferences.success'));
     } catch (err) {
-      showError('Erreur lors de l\'enregistrement des préférences');
+      showError(t('notifications.preferences.error_save'));
     } finally {
       setSaving(false);
     }
   };
 
-  if (loading) return <div className="page-loading"><span className="loading-spin dark" /></div>;
+  if (loading)
+    return (
+      <div className="page-loading">
+        <span className="loading-spin dark" />
+      </div>
+    );
 
   return (
     <div className="page">
       <div className="page-header">
         <div>
-          <h1>Configuration des Notifications</h1>
-          <p>Personnalisez comment vous souhaitez être alerté des événements critiques</p>
+          <h1>{t('notifications.preferences.title')}</h1>
+          <p>{t('notifications.preferences.subtitle')}</p>
         </div>
       </div>
 
@@ -51,15 +57,31 @@ export default function NotificationPreferencesPage() {
             <table className="table">
               <thead>
                 <tr>
-                  <th>Événement</th>
+                  <th>{t('notifications.preferences.table.event')}</th>
                   <th style={{ textAlign: 'center', width: 120 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-                      <Mail size={16} /> Email
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: 8,
+                      }}
+                    >
+                      <Mail size={16} />{' '}
+                      {t('notifications.preferences.table.email')}
                     </div>
                   </th>
                   <th style={{ textAlign: 'center', width: 120 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-                      <Smartphone size={16} /> Push / Web
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: 8,
+                      }}
+                    >
+                      <Smartphone size={16} />{' '}
+                      {t('notifications.preferences.table.push')}
                     </div>
                   </th>
                 </tr>
@@ -67,62 +89,119 @@ export default function NotificationPreferencesPage() {
               <tbody>
                 <tr>
                   <td>
-                    <div style={{ fontWeight: 500 }}>Nouvelle mission affectée</div>
-                    <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>Alerté dès qu'une nouvelle mission vous est attribuée</div>
+                    <div style={{ fontWeight: 500 }}>
+                      {t('notifications.preferences.events.new_mission.title')}
+                    </div>
+                    <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                      {t('notifications.preferences.events.new_mission.desc')}
+                    </div>
                   </td>
                   <td style={{ textAlign: 'center' }}>
-                    <input type="checkbox" checked={prefs.emailNouvelleMission} onChange={() => handleToggle('emailNouvelleMission')} />
+                    <input
+                      type="checkbox"
+                      checked={prefs.emailNouvelleMission}
+                      onChange={() => handleToggle('emailNouvelleMission')}
+                    />
                   </td>
                   <td style={{ textAlign: 'center' }}>
-                    <input type="checkbox" checked={prefs.pushNouvelleMission} onChange={() => handleToggle('pushNouvelleMission')} />
+                    <input
+                      type="checkbox"
+                      checked={prefs.pushNouvelleMission}
+                      onChange={() => handleToggle('pushNouvelleMission')}
+                    />
                   </td>
                 </tr>
                 <tr>
                   <td>
-                    <div style={{ fontWeight: 500 }}>Devis en attente d'accord</div>
-                    <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>Alerté lorsqu'un garage soumet un devis pour validation</div>
+                    <div style={{ fontWeight: 500 }}>
+                      {t(
+                        'notifications.preferences.events.devis_validation.title'
+                      )}
+                    </div>
+                    <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                      {t(
+                        'notifications.preferences.events.devis_validation.desc'
+                      )}
+                    </div>
                   </td>
                   <td style={{ textAlign: 'center' }}>
-                    <input type="checkbox" checked={prefs.emailDevisAValider} onChange={() => handleToggle('emailDevisAValider')} />
+                    <input
+                      type="checkbox"
+                      checked={prefs.emailDevisAValider}
+                      onChange={() => handleToggle('emailDevisAValider')}
+                    />
                   </td>
                   <td style={{ textAlign: 'center' }}>
-                    <input type="checkbox" checked={prefs.pushDevisAValider} onChange={() => handleToggle('pushDevisAValider')} />
+                    <input
+                      type="checkbox"
+                      checked={prefs.pushDevisAValider}
+                      onChange={() => handleToggle('pushDevisAValider')}
+                    />
                   </td>
                 </tr>
                 <tr>
                   <td>
-                    <div style={{ fontWeight: 500 }}>Changement d'expert</div>
-                    <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>Alerté si vous êtes réaffecté à une mission existante</div>
+                    <div style={{ fontWeight: 500 }}>
+                      {t(
+                        'notifications.preferences.events.expert_change.title'
+                      )}
+                    </div>
+                    <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                      {t('notifications.preferences.events.expert_change.desc')}
+                    </div>
                   </td>
                   <td style={{ textAlign: 'center' }}>
-                    <input type="checkbox" checked={prefs.emailChangementExpert} onChange={() => handleToggle('emailChangementExpert')} />
+                    <input
+                      type="checkbox"
+                      checked={prefs.emailChangementExpert}
+                      onChange={() => handleToggle('emailChangementExpert')}
+                    />
                   </td>
                   <td style={{ textAlign: 'center' }}>
-                    <input type="checkbox" checked={prefs.pushChangementExpert} onChange={() => handleToggle('pushChangementExpert')} />
+                    <input
+                      type="checkbox"
+                      checked={prefs.pushChangementExpert}
+                      onChange={() => handleToggle('pushChangementExpert')}
+                    />
                   </td>
                 </tr>
                 <tr>
                   <td>
-                    <div style={{ fontWeight: 500 }}>Passage en carence</div>
-                    <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>Alerté lorsqu'une mission dépasse les délais réglementaires</div>
+                    <div style={{ fontWeight: 500 }}>
+                      {t('notifications.preferences.events.carence.title')}
+                    </div>
+                    <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                      {t('notifications.preferences.events.carence.desc')}
+                    </div>
                   </td>
                   <td style={{ textAlign: 'center' }}>
-                    <input type="checkbox" checked={prefs.emailCarenceMission} onChange={() => handleToggle('emailCarenceMission')} />
+                    <input
+                      type="checkbox"
+                      checked={prefs.emailCarenceMission}
+                      onChange={() => handleToggle('emailCarenceMission')}
+                    />
                   </td>
                   <td style={{ textAlign: 'center' }}>
-                    <input type="checkbox" checked={prefs.pushCarenceMission} onChange={() => handleToggle('pushCarenceMission')} />
+                    <input
+                      type="checkbox"
+                      checked={prefs.pushCarenceMission}
+                      onChange={() => handleToggle('pushCarenceMission')}
+                    />
                   </td>
                 </tr>
               </tbody>
             </table>
           </div>
 
-          <div style={{ padding: 20, borderTop: '1px solid var(--border-color)', display: 'flex', justifyContent: 'flex-end', gap: 12 }}>
-            <div style={{ marginRight: 'auto', display: 'flex', alignItems: 'center', gap: 8, color: 'var(--text-muted)', fontSize: 13 }}>
-              <Shield size={14} /> Vos données sont protégées conformément à la RGPD
-            </div>
+          <div
+            className="card-footer"
+            style={{ justifyContent: 'flex-end', padding: '16px 0 0 0' }}
+          >
             <button type="submit" className="btn btn-primary" disabled={saving}>
-              {saving ? <span className="loading-spin" /> : <><Save size={16} /> Enregistrer les préférences</>}
+              <Save size={18} className="mr-2" />
+              {saving
+                ? t('notifications.preferences.loading')
+                : t('notifications.preferences.submit')}
             </button>
           </div>
         </form>

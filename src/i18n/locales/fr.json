@@ -8,7 +8,46 @@
     "facturation": "Facturation",
     "systeme": "Système",
     "garages": "Garages",
-    "users": "Utilisateurs"
+    "users": "Utilisateurs",
+    "security": "Sécurité"
+  },
+  "security_tools": {
+    "title": "Outils de Sécurité & Cryptographie",
+    "subtitle": "Générez et vérifiez des hashs BCrypt sécurisés selon les standards OWASP.",
+    "generate": {
+      "title": "Génération de Hash BCrypt",
+      "password_label": "Mot de passe en clair",
+      "password_placeholder": "Ex: password123",
+      "cost_factor": "Facteur de coût (Rounds)",
+      "fast": "Rapide (4)",
+      "secure": "Sécurisé (12+)",
+      "submit": "Générer le Hash",
+      "result": "Résultat :",
+      "security_level": "NIVEAU :",
+      "duration": "ms",
+      "rounds": "rounds",
+      "success": "Hash généré avec succès",
+      "error": "Erreur lors de la génération du hash"
+    },
+    "verify": {
+      "title": "Vérification de Hash",
+      "password_label": "Mot de passe à tester",
+      "password_placeholder": "Entrez le mot de passe original",
+      "hash_label": "Hash BCrypt ($2a$, $2b$, $2y$)",
+      "hash_placeholder": "Collez le hash complet ici...",
+      "submit": "Vérifier la Correspondance",
+      "match_success": "MATCH RÉUSSI",
+      "match_failure": "ÉCHEC DU MATCH",
+      "error": "Erreur lors de la vérification",
+      "invalid_format": "Format de hash invalide ou erreur serveur"
+    },
+    "best_practices": {
+      "title": "Bonnes pratiques de stockage de mots de passe",
+      "bcrypt": "Bcrypt : Utilise un algorithme de hachage adaptatif (Key Stretching) pour résister aux attaques par force brute.",
+      "salt": "Salage : Bcrypt génère automatiquement un sel unique pour chaque mot de passe, empêchant les attaques par tables arc-en-ciel (Rainbow Tables).",
+      "cost": "Facteur de coût : Un facteur de 12 est actuellement recommandé. Augmenter ce facteur ralentit la vérification pour les attaquants mais consomme plus de CPU sur le serveur.",
+      "versions": "Versions : Les versions $2a, $2b et $2y sont supportées et garantissent la compatibilité avec différents environnements de stockage."
+    }
   },
   "topbar": {
     "title": "Espace Expert",
@@ -232,7 +271,42 @@
     "mark_all": "Tout marquer comme lu",
     "none": "Aucune notification"
   },
+  "notifications": {
+    "preferences": {
+      "title": "Configuration des Notifications",
+      "subtitle": "Personnalisez comment vous souhaitez être alerté des événements critiques",
+      "table": {
+        "event": "Événement",
+        "email": "Email",
+        "push": "Push / Web"
+      },
+      "events": {
+        "new_mission": {
+          "title": "Nouvelle mission affectée",
+          "desc": "Alerté dès qu'une nouvelle mission vous est attribuée"
+        },
+        "devis_validation": {
+          "title": "Devis en attente d'accord",
+          "desc": "Alerté lorsqu'un garage soumet un devis pour validation"
+        },
+        "expert_change": {
+          "title": "Changement d'expert",
+          "desc": "Alerté si vous êtes réaffecté à une mission existante"
+        },
+        "carence": {
+          "title": "Carence mission",
+          "desc": "Alerté lorsqu'une mission dépasse les délais impartis"
+        }
+      },
+      "submit": "Enregistrer les préférences",
+      "loading": "Chargement des préférences...",
+      "success": "Préférences enregistrées avec succès",
+      "error_load": "Erreur lors du chargement des préférences",
+      "error_save": "Erreur lors de l'enregistrement des préférences"
+    }
+  },
   "common": {
+    "copied": "Copié dans le presse-papier",
     "save": "Enregistrer",
     "cancel": "Annuler",
     "confirm": "Confirmer",
