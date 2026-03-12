@@ -1,4 +1,10 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, {
+  createContext,
+  useContext,
+  useState,
+  useEffect,
+  useCallback,
+} from 'react';
 import { Client } from '@stomp/stompjs';
 import SockJS from 'sockjs-client';
 import { useAuth } from './AuthContext';
@@ -50,9 +56,17 @@ export function NotificationProvider({ children }) {
       console.log('Connected to WebSocket');
       client.subscribe(`/user/${user.id}/queue/notifications`, (message) => {
         const newNotif = JSON.parse(message.body);
-        setNotifications((prev) => [newNotif, ...prev]);
+
+        setNotifications((prev) => {
+          // Check for duplicate ID
+          if (prev.some((n) => n.id === newNotif.id)) {
+            return prev;
+          }
+          return [newNotif, ...prev];
+        });
+
         setUnreadCount((prev) => prev + 1);
-        
+
         // Show toast
         toast.success(newNotif.titre + ': ' + newNotif.message, {
           duration: 5000,
@@ -112,6 +126,9 @@ export function NotificationProvider({ children }) {
 
 export function useNotifications() {
   const ctx = useContext(NotificationContext);
-  if (!ctx) throw new Error('useNotifications must be used inside NotificationProvider');
+  if (!ctx)
+    throw new Error(
+      'useNotifications must be used inside NotificationProvider'
+    );
   return ctx;
 }
