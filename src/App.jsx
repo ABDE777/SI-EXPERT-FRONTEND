@@ -14,6 +14,7 @@ import GarageManagementPage from './pages/GarageManagementPage';
 import UserManagementPage from './pages/UserManagementPage';
 import SecurityToolsPage from './pages/SecurityToolsPage';
 import AccessDeniedPage from './pages/AccessDeniedPage';
+import NotFoundPage from './pages/NotFoundPage';
 import Layout from './components/Layout';
 import './index.css';
 
@@ -119,7 +120,13 @@ function App() {
                     </ProtectedRoute>
                   }
                 />
+
+                {/* 404 - Page Not Found for internal routes */}
+                <Route path="*" element={<NotFoundPage />} />
               </Route>
+
+              {/* Catch-all for any other top-level routes */}
+              <Route path="*" element={<NotFoundPage />} />
             </Routes>
           </BrowserRouter>
         </NotificationContainer>

@@ -260,7 +260,7 @@ export default function NotificationPreferencesPage() {
             </div>
             <div style={{ fontSize: 13, fontWeight: 500 }}>
               {lastSaved
-                ? lastSaved.toLocaleTimeString()
+                ? lastSaved.toLocaleString(i18n.language)
                 : t('notifications.preferences.stats.never')}
             </div>
           </div>
