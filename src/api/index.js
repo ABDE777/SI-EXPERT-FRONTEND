@@ -59,10 +59,14 @@ export const missionsAPI = {
   getMissions: (statut) => api.get('/missions', { params: { statut } }),
   getMission: (id) => api.get(`/missions/${id}`),
   rechercher: (params) => api.get('/missions', { params }),
-  accepter: (id) => api.post(`/missions/${id}/accepter`),
+  accepter: (id, signaler = false) => api.post(`/missions/${id}/accepter`, { signaler }),
   refuser: (id, motif) => api.post(`/missions/${id}/refuser`, { motif }),
   affecter: (id, expertId) =>
     api.post(`/missions/${id}/affecter`, { expertId }),
+};
+
+export const timelineAPI = {
+  getTimelines: (missionId) => api.get(`/missions/${missionId}/timelines`),
 };
 
 // --- Photos ---

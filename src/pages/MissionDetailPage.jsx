@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { missionsAPI, photosAPI, devisAPI, garagesAPI, rapportsAPI, expertiseAvantAPI, expertiseContradictoireAPI, arbitrageAPI } from '../api';
+import { missionsAPI, photosAPI, devisAPI, garagesAPI, rapportsAPI, expertiseAvantAPI, expertiseContradictoireAPI, arbitrageAPI, timelineAPI } from '../api';
 import api from '../api';
 import { showSuccess, showError, showWarning } from '../components/Notification';
 import {
@@ -23,6 +23,7 @@ export default function MissionDetailPage() {
   const [photos, setPhotos] = useState([]);
   const [devis, setDevis] = useState([]);
   const [rapports, setRapports] = useState([]);
+  const [timelines, setTimelines] = useState([]);
   const [tab, setTab] = useState('info');
   const [loading, setLoading] = useState(true);
 
@@ -64,8 +65,10 @@ export default function MissionDetailPage() {
       expertiseAvantAPI.getExpertise(id).catch(() => ({ data: null })),
       expertiseContradictoireAPI.getExpertise(id).catch(() => ({ data: null })),
       arbitrageAPI.getArbitrage(id).catch(() => ({ data: null })),
-    ]).then(([m, p, d, r, g, ea, ec, ar]) => {
+      timelineAPI.getTimelines(id),
+    ]).then(([m, p, d, r, g, ea, ec, ar, tl]) => {
       setMission(m.data); setPhotos(p.data); setDevis(d.data); setRapports(r.data); setGarages(g.data);
+      setTimelines(Array.isArray(tl.data) ? tl.data : []);
       
       const eaData = Array.isArray(ea.data) ? ea.data[0] : ea.data;
       setExpertiseAvant(eaData);
@@ -79,12 +82,12 @@ export default function MissionDetailPage() {
     }).finally(() => setLoading(false));
   }, [id]);
 
-  const accepter = async () => {
+  const accepter = async (signaler = false) => {
     setActionLoading(true); setActionError('');
     try {
-      const r = await missionsAPI.accepter(id);
+      const r = await missionsAPI.accepter(id, signaler);
       setMission(r.data);
-      showSuccess('Mission acceptée avec succès');
+      showSuccess(signaler ? 'Mission acceptée et signalée' : 'Mission acceptée avec succès');
     }
     catch (e) {
       setActionError(e.response?.data?.message || 'Erreur');
@@ -289,7 +292,9 @@ export default function MissionDetailPage() {
     { k: t('mission_detail.fields.statut'), v: t(`statuts.${mission.statut}`) || mission.statut },
     { k: t('mission_detail.fields.date_creation'), v: mission.dateCreation ? new Date(mission.dateCreation).toLocaleString() : '—' },
     { k: t('mission_detail.fields.date_affectation'), v: mission.dateAffectation ? new Date(mission.dateAffectation).toLocaleString() : '—' },
+    { k: t('mission_detail.fields.date_acceptation') || 'Date acceptation', v: mission.dateAcceptation ? new Date(mission.dateAcceptation).toLocaleString() : '—' },
     { k: t('mission_detail.fields.expert'), v: mission.expertNom || '—' },
+    { k: t('mission_detail.fields.signalee') || 'Signalée', v: mission.signalee ? t('common.yes') || 'Oui' : '—' },
     { k: t('mission_detail.fields.motif_refus'), v: mission.motifRefus },
   ];
 
@@ -299,6 +304,7 @@ export default function MissionDetailPage() {
     { key: 'expertise', icon: <CheckCircle size={15} />, label: t('mission_detail.tabs.expertise') || 'Expertise' },
     { key: 'devis', icon: <Briefcase size={15} />, label: `${t('mission_detail.tabs.devis')} (${devis.length})` },
     { key: 'rapports', icon: <FileText size={15} />, label: `${t('mission_detail.tabs.rapports') || 'Rapports'} (${rapports.length})` },
+    { key: 'timeline', icon: <ClipboardList size={15} />, label: t('mission_detail.tabs.timeline') || 'Timeline' },
   ];
 
   return (
@@ -322,8 +328,11 @@ export default function MissionDetailPage() {
         </div>
         {canAction && (
           <div style={{ display: 'flex', gap: 10 }}>
-            <button className="btn btn-success" onClick={accepter} disabled={actionLoading}>
+            <button className="btn btn-success" onClick={() => accepter(false)} disabled={actionLoading}>
               <CheckCircle size={15} /> {t('mission_detail.accept')}
+            </button>
+            <button className="btn btn-outline" onClick={() => accepter(true)} disabled={actionLoading}>
+              <CheckCircle size={15} /> {t('mission_detail.accept_and_flag') || 'Accepter et signaler'}
             </button>
             <button className="btn btn-danger" onClick={() => setRefuseOpen(true)} disabled={actionLoading}>
               <XCircle size={15} /> {t('mission_detail.refuse')}
@@ -544,6 +553,47 @@ export default function MissionDetailPage() {
                 <p>{t('mission_detail.expertise_tab.no_expertise') || 'Aucune expertise contradictoire ou arbitrage'}</p>
               </div>
             )}
+          </div>
+        </div>
+      )}
+
+      {/* Tab: Timeline */}
+      {tab === 'timeline' && (
+        <div className="card">
+          <div className="card-header">
+            <span className="card-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <ClipboardList size={16} /> {t('mission_detail.tabs.timeline') || 'Timeline'}
+            </span>
+          </div>
+          <div className="card-body" style={{ display: 'grid', gap: 12 }}>
+            {timelines.length === 0 && (
+              <div className="empty-state" style={{ padding: 20 }}>
+                {t('mission_detail.timeline.empty') || 'Aucune étape pour cette mission'}
+              </div>
+            )}
+            {timelines.map((tl) => (
+              <div key={tl.id} className="card" style={{ margin: 0 }}>
+                <div className="card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <span className="card-title">Timeline du {new Date(tl.createdAt).toLocaleDateString()}</span>
+                  <span className="text-muted" style={{ fontSize: 12 }}>{tl.etapes?.length || 0} étapes</span>
+                </div>
+                <div className="card-body" style={{ display: 'grid', gap: 8 }}>
+                  {(tl.etapes || []).sort((a, b) => (a.ordre || 0) - (b.ordre || 0)).map((etape) => (
+                    <div key={etape.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 0', borderBottom: '1px solid var(--border)' }}>
+                      <div>
+                        <div style={{ fontWeight: 600 }}>{etape.nomEtape}</div>
+                        <div className="text-muted" style={{ fontSize: 12 }}>
+                          {etape.dateRealisation ? new Date(etape.dateRealisation).toLocaleString() : '—'}
+                        </div>
+                      </div>
+                      <span className="badge badge-gray">
+                        {etape.statutEtape}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       )}
