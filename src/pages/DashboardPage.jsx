@@ -304,10 +304,10 @@ export default function DashboardPage() {
                     style={{
                       padding: '12px 0',
                       borderBottom: '1px solid var(--border)',
-                      background: !notif.estLue ? 'var(--bg)' : 'transparent',
-                      borderRadius: !notif.estLue ? 8 : 0,
-                      paddingLeft: !notif.estLue ? 8 : 0,
-                      paddingRight: !notif.estLue ? 8 : 0,
+                      background: !notif.lu ? 'var(--bg)' : 'transparent',
+                      borderRadius: !notif.lu ? 8 : 0,
+                      paddingLeft: !notif.lu ? 8 : 0,
+                      paddingRight: !notif.lu ? 8 : 0,
                     }}
                     onClick={() =>
                       navigate(notif.lienAction || '/notifications')
@@ -341,11 +341,11 @@ export default function DashboardPage() {
                           }}
                         >
                           <span>
-                            {new Date(notif.dateCreation).toLocaleDateString()}
+                            {new Date(notif.createdAt).toLocaleDateString()}
                           </span>
                           <span>•</span>
                           <span
-                            className={`badge ${!notif.estLue ? 'badge-red' : 'badge-gray'}`}
+                            className={`badge ${!notif.lu ? 'badge-red' : 'badge-gray'}`}
                             style={{ fontSize: 9, padding: '2px 6px' }}
                           >
                             {!notif.estLue

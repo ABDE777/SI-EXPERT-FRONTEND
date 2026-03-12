@@ -406,5 +406,45 @@
     "service": "Service",
     "niveau_acces": "Access level",
     "departement": "Department"
+  },
+  "notifications": {
+    "preferences": {
+      "title": "Notification Configuration",
+      "subtitle": "Customize how you want to be alerted for critical events",
+      "table": {
+        "event": "Event",
+        "email": "Email",
+        "push": "Push / Web"
+      },
+      "events": {
+        "new_mission": {
+          "title": "New mission assigned",
+          "desc": "Alerted as soon as a new mission is attributed to you"
+        },
+        "devis_validation": {
+          "title": "Quote pending approval",
+          "desc": "Alerted when a garage submits a quote for validation"
+        },
+        "expert_change": {
+          "title": "Expert change",
+          "desc": "Alerted if you are reassigned to an existing mission"
+        },
+        "carence": {
+          "title": "Mission in shortage",
+          "desc": "Alerted when the mission exceeds the set deadlines"
+        }
+      },
+      "submit": "Save settings",
+      "loading": "Saving...",
+      "success": "Settings saved successfully",
+      "error_load": "Error loading settings",
+      "error_save": "Error saving settings",
+      "stats": {
+        "active_channels": "Active channels",
+        "last_save": "Last saved",
+        "never": "Never",
+        "modified": "Unsaved changes"
+      }
+    }
   }
 }

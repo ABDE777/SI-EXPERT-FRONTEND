@@ -302,7 +302,13 @@
       "loading": "Chargement des préférences...",
       "success": "Préférences enregistrées avec succès",
       "error_load": "Erreur lors du chargement des préférences",
-      "error_save": "Erreur lors de l'enregistrement des préférences"
+      "error_save": "Erreur lors de l'enregistrement des préférences",
+      "stats": {
+        "active_channels": "Canaux actifs",
+        "last_save": "Dernière sauvegarde",
+        "never": "Jamais",
+        "modified": "Modifications non enregistrées"
+      }
     }
   },
   "common": {
