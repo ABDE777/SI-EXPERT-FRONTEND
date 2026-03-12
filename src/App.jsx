@@ -1,5 +1,6 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
+import { NotificationProvider } from './context/NotificationContext';
 import { NotificationContainer } from './components/Notification';
 import ProtectedRoute, { PagePermissions } from './components/ProtectedRoute';
 import LoginPage from './pages/LoginPage';
@@ -8,6 +9,7 @@ import MissionsPage from './pages/MissionsPage';
 import MissionDetailPage from './pages/MissionDetailPage';
 import NotesPage from './pages/NotesPage';
 import NotificationsPage from './pages/NotificationsPage';
+import NotificationPreferencesPage from './pages/NotificationPreferencesPage';
 import GarageManagementPage from './pages/GarageManagementPage';
 import UserManagementPage from './pages/UserManagementPage';
 import AccessDeniedPage from './pages/AccessDeniedPage';
@@ -22,60 +24,68 @@ function PrivateRoute({ children }) {
 function App() {
   return (
     <AuthProvider>
-      <NotificationContainer>
-        <BrowserRouter>
-          <Routes>
-            <Route path="/login" element={<LoginPage />} />
-            <Route path="/403" element={<AccessDeniedPage />} />
-            <Route path="/" element={<Layout />}>
-              {/* Protected Routes with Role-Based Access */}
-              <Route index element={<Navigate to="/dashboard" replace />} />
+      <NotificationProvider>
+        <NotificationContainer>
+          <BrowserRouter>
+            <Routes>
+              <Route path="/login" element={<LoginPage />} />
+              <Route path="/403" element={<AccessDeniedPage />} />
+              <Route path="/" element={<Layout />}>
+                {/* Protected Routes with Role-Based Access */}
+                <Route index element={<Navigate to="/dashboard" replace />} />
 
-              <Route path="dashboard" element={
-                <ProtectedRoute requiredRoles={PagePermissions.DASHBOARD}>
-                  <DashboardPage />
-                </ProtectedRoute>
-              } />
+                <Route path="dashboard" element={
+                  <ProtectedRoute requiredRoles={PagePermissions.DASHBOARD}>
+                    <DashboardPage />
+                  </ProtectedRoute>
+                } />
 
-              <Route path="missions" element={
-                <ProtectedRoute requiredRoles={PagePermissions.MISSIONS}>
-                  <MissionsPage />
-                </ProtectedRoute>
-              } />
+                <Route path="missions" element={
+                  <ProtectedRoute requiredRoles={PagePermissions.MISSIONS}>
+                    <MissionsPage />
+                  </ProtectedRoute>
+                } />
 
-              <Route path="missions/:id" element={
-                <ProtectedRoute requiredRoles={PagePermissions.MISSIONS}>
-                  <MissionDetailPage />
-                </ProtectedRoute>
-              } />
+                <Route path="missions/:id" element={
+                  <ProtectedRoute requiredRoles={PagePermissions.MISSIONS}>
+                    <MissionDetailPage />
+                  </ProtectedRoute>
+                } />
 
-              <Route path="notes" element={
-                <ProtectedRoute requiredRoles={PagePermissions.NOTES}>
-                  <NotesPage />
-                </ProtectedRoute>
-              } />
+                <Route path="notes" element={
+                  <ProtectedRoute requiredRoles={PagePermissions.NOTES}>
+                    <NotesPage />
+                  </ProtectedRoute>
+                } />
 
-              <Route path="notifications" element={
-                <ProtectedRoute requiredRoles={PagePermissions.NOTIFICATIONS}>
-                  <NotificationsPage />
-                </ProtectedRoute>
-              } />
+                <Route path="notifications" element={
+                  <ProtectedRoute requiredRoles={PagePermissions.NOTIFICATIONS}>
+                    <NotificationsPage />
+                  </ProtectedRoute>
+                } />
 
-              <Route path="garages" element={
-                <ProtectedRoute requiredRoles={PagePermissions.GARAGES}>
-                  <GarageManagementPage />
-                </ProtectedRoute>
-              } />
+                <Route path="notifications/preferences" element={
+                  <ProtectedRoute requiredRoles={PagePermissions.NOTIFICATIONS}>
+                    <NotificationPreferencesPage />
+                  </ProtectedRoute>
+                } />
 
-              <Route path="users" element={
-                <ProtectedRoute requiredRoles={PagePermissions.USERS}>
-                  <UserManagementPage />
-                </ProtectedRoute>
-              } />
-            </Route>
-          </Routes>
-        </BrowserRouter>
-      </NotificationContainer>
+                <Route path="garages" element={
+                  <ProtectedRoute requiredRoles={PagePermissions.GARAGES}>
+                    <GarageManagementPage />
+                  </ProtectedRoute>
+                } />
+
+                <Route path="users" element={
+                  <ProtectedRoute requiredRoles={PagePermissions.USERS}>
+                    <UserManagementPage />
+                  </ProtectedRoute>
+                } />
+              </Route>
+            </Routes>
+          </BrowserRouter>
+        </NotificationContainer>
+      </NotificationProvider>
     </AuthProvider>
   );
 }

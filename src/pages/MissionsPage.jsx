@@ -10,6 +10,9 @@ import {
   ArrowRight,
   Filter,
   X,
+  User,
+  Shield,
+  Tag,
 } from 'lucide-react';
 import { showError } from '../components/Notification';
 
@@ -21,6 +24,29 @@ const STATUS_BADGE = {
   EN_CARENCE: { cls: 'badge-orange' },
   CLOTUREE: { cls: 'badge-gray' },
 };
+
+function DetailItem({ label, value, subValue }) {
+  return (
+    <div>
+      <label
+        style={{
+          fontSize: 12,
+          color: 'var(--text-muted)',
+          marginBottom: 4,
+          display: 'block',
+        }}
+      >
+        {label}
+      </label>
+      <div style={{ fontWeight: 500, fontSize: 14 }}>{value || '—'}</div>
+      {subValue && (
+        <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+          {subValue}
+        </div>
+      )}
+    </div>
+  );
+}
 
 export default function MissionsPage() {
   const { t } = useTranslation();
@@ -410,7 +436,11 @@ export default function MissionsPage() {
                     const dateAffectation = m.dateAffectation
                       ? new Date(m.dateAffectation).toLocaleDateString('fr-FR')
                       : '—';
-                    const dateSinistre = '—'; // Not available in current DTO
+                    const dateSinistre = m.sinistre?.dateSinistre
+                      ? new Date(m.sinistre.dateSinistre).toLocaleDateString(
+                          'fr-FR'
+                        )
+                      : '—';
                     const isSelected = selectedMission?.id === m.id;
 
                     return (
@@ -470,191 +500,183 @@ export default function MissionsPage() {
               {/* Mission Detail Section */}
               {selectedMission && (
                 <div
+                  className="mission-detail-panel animate-fade-in"
                   style={{
-                    marginTop: 20,
-                    padding: 20,
-                    borderTop: '2px solid var(--border-color)',
+                    marginTop: 24,
+                    padding: '24px',
+                    borderTop: '3px solid var(--primary)',
                     backgroundColor: 'var(--card-bg)',
+                    borderRadius: '0 0 12px 12px',
+                    boxShadow: '0 -4px 20px rgba(0,0,0,0.05)',
                   }}
                 >
-                  <h3 style={{ marginBottom: 16, color: 'var(--primary)' }}>
-                    {t('missions.detail_mission') ||
-                      'Détail de la mission sélectionnée'}
-                  </h3>
+                  <div
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      marginBottom: 20,
+                    }}
+                  >
+                    <h3
+                      style={{
+                        margin: 0,
+                        color: 'var(--primary)',
+                        fontSize: 18,
+                      }}
+                    >
+                      {t('missions.detail_mission') || 'Détail de la mission'} :{' '}
+                      {selectedMission.numeroMission}
+                    </h3>
+                    <div style={{ display: 'flex', gap: 10 }}>
+                      <button
+                        className="btn btn-primary"
+                        onClick={() =>
+                          navigate(`/missions/${selectedMission.id}`)
+                        }
+                      >
+                        {t('missions.open_full') || 'Ouvrir la mission'}{' '}
+                        <ArrowRight size={16} />
+                      </button>
+                      <button
+                        className="btn btn-outline"
+                        onClick={() => setSelectedMission(null)}
+                      >
+                        <X size={16} />
+                      </button>
+                    </div>
+                  </div>
+
                   <div
                     style={{
                       display: 'grid',
-                      gridTemplateColumns: 'repeat(2, 1fr)',
-                      gap: 16,
+                      gridTemplateColumns:
+                        'repeat(auto-fit, minmax(250px, 1fr))',
+                      gap: 24,
                     }}
                   >
-                    <div>
-                      <label
+                    {/* Colonne 1 : Infos Sinistre */}
+                    <div className="detail-group">
+                      <h4
                         style={{
-                          fontSize: 12,
+                          fontSize: 14,
+                          textTransform: 'uppercase',
                           color: 'var(--text-muted)',
-                          marginBottom: 4,
+                          marginBottom: 12,
+                          borderBottom: '1px solid var(--border-color)',
+                          paddingBottom: 4,
                         }}
                       >
-                        Référence Sinistre
-                      </label>
-                      <div style={{ fontWeight: 500 }}>
-                        {selectedMission.referenceSinistre}
+                        Informations Sinistre
+                      </h4>
+                      <div style={{ display: 'grid', gap: 12 }}>
+                        <DetailItem
+                          label="Référence Sinistre"
+                          value={selectedMission.referenceSinistre}
+                        />
+                        <DetailItem
+                          label="Date du Sinistre"
+                          value={
+                            selectedMission.sinistre?.dateSinistre
+                              ? new Date(
+                                  selectedMission.sinistre.dateSinistre
+                                ).toLocaleDateString('fr-FR')
+                              : '—'
+                          }
+                        />
+                        <DetailItem
+                          label="Assuré"
+                          value={selectedMission.nomAssure}
+                          subValue={selectedMission.telephoneAssure}
+                        />
                       </div>
                     </div>
-                    <div>
-                      <label
+
+                    {/* Colonne 2 : Infos Véhicule */}
+                    <div className="detail-group">
+                      <h4
                         style={{
-                          fontSize: 12,
+                          fontSize: 14,
+                          textTransform: 'uppercase',
                           color: 'var(--text-muted)',
-                          marginBottom: 4,
-                        }}
-                      >
-                        Numéro de Mission
-                      </label>
-                      <div style={{ fontWeight: 500 }}>
-                        {selectedMission.numeroMission}
-                      </div>
-                    </div>
-                    <div>
-                      <label
-                        style={{
-                          fontSize: 12,
-                          color: 'var(--text-muted)',
-                          marginBottom: 4,
-                        }}
-                      >
-                        Assuré
-                      </label>
-                      <div style={{ fontWeight: 500 }}>
-                        {selectedMission.nomAssure}
-                      </div>
-                      <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>
-                        {selectedMission.telephoneAssure}
-                      </div>
-                    </div>
-                    <div>
-                      <label
-                        style={{
-                          fontSize: 12,
-                          color: 'var(--text-muted)',
-                          marginBottom: 4,
+                          marginBottom: 12,
+                          borderBottom: '1px solid var(--border-color)',
+                          paddingBottom: 4,
                         }}
                       >
                         Véhicule
-                      </label>
-                      <div style={{ fontWeight: 500 }}>
-                        {selectedMission.marqueVehicule}{' '}
-                        {selectedMission.modeleVehicule}
-                      </div>
-                      <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>
-                        {selectedMission.immatriculation}
+                      </h4>
+                      <div style={{ display: 'grid', gap: 12 }}>
+                        <DetailItem
+                          label="Marque & Modèle"
+                          value={`${selectedMission.marqueVehicule || ''} ${selectedMission.modeleVehicule || ''}`}
+                        />
+                        <DetailItem
+                          label="Immatriculation"
+                          value={selectedMission.immatriculation}
+                        />
+                        <DetailItem
+                          label="Année"
+                          value={selectedMission.anneeVehicule}
+                        />
                       </div>
                     </div>
-                    <div>
-                      <label
+
+                    {/* Colonne 3 : Statut & Parcours */}
+                    <div className="detail-group">
+                      <h4
                         style={{
-                          fontSize: 12,
+                          fontSize: 14,
+                          textTransform: 'uppercase',
                           color: 'var(--text-muted)',
-                          marginBottom: 4,
+                          marginBottom: 12,
+                          borderBottom: '1px solid var(--border-color)',
+                          paddingBottom: 4,
                         }}
                       >
-                        Type de Mission
-                      </label>
-                      <div>
-                        <span className="badge badge-purple">
-                          {t(`type_mission.${selectedMission.typeMission}`) ||
-                            selectedMission.typeMission?.replace(/_/g, ' ')}
-                        </span>
+                        Statut & Workflow
+                      </h4>
+                      <div style={{ display: 'grid', gap: 12 }}>
+                        <DetailItem
+                          label="Parcours"
+                          value={
+                            <span className="badge badge-purple">
+                              {t(`parcours.${selectedMission.parcours}`) ||
+                                selectedMission.parcours}
+                            </span>
+                          }
+                        />
+                        <DetailItem
+                          label="Type de Mission"
+                          value={selectedMission.typeMission}
+                        />
+                        <DetailItem
+                          label="Statut Actuel"
+                          value={
+                            <div style={{ display: 'flex', gap: 4 }}>
+                              <span
+                                className={`badge ${STATUS_BADGE[selectedMission.statut]?.cls || 'badge-gray'}`}
+                              >
+                                {t(`statuts.${selectedMission.statut}`) ||
+                                  selectedMission.statut}
+                              </span>
+                              {selectedMission.enCarence && (
+                                <span className="badge badge-orange">
+                                  <AlertTriangle size={10} />{' '}
+                                  {t('common.carence')}
+                                </span>
+                              )}
+                            </div>
+                          }
+                        />
+                        <DetailItem
+                          label="Date de Création"
+                          value={new Date(
+                            selectedMission.dateCreation
+                          ).toLocaleString('fr-FR')}
+                        />
                       </div>
                     </div>
-                    <div>
-                      <label
-                        style={{
-                          fontSize: 12,
-                          color: 'var(--text-muted)',
-                          marginBottom: 4,
-                        }}
-                      >
-                        Parcours
-                      </label>
-                      <div>
-                        <span className="badge badge-purple">
-                          {t(`parcours.${selectedMission.parcours}`) ||
-                            selectedMission.parcours}
-                        </span>
-                      </div>
-                    </div>
-                    <div>
-                      <label
-                        style={{
-                          fontSize: 12,
-                          color: 'var(--text-muted)',
-                          marginBottom: 4,
-                        }}
-                      >
-                        Statut
-                      </label>
-                      <div>
-                        <span
-                          className={`badge ${STATUS_BADGE[selectedMission.statut]?.cls || 'badge-gray'}`}
-                        >
-                          {t(`statuts.${selectedMission.statut}`) ||
-                            selectedMission.statut}
-                        </span>
-                        {selectedMission.enCarence && (
-                          <span
-                            className="badge badge-orange"
-                            style={{ marginLeft: 4 }}
-                          >
-                            <AlertTriangle size={10} /> {t('common.carence')}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                    <div>
-                      <label
-                        style={{
-                          fontSize: 12,
-                          color: 'var(--text-muted)',
-                          marginBottom: 4,
-                        }}
-                      >
-                        Date de Création
-                      </label>
-                      <div>
-                        {new Date(selectedMission.dateCreation).toLocaleString(
-                          'fr-FR'
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                  <div style={{ marginTop: 20, display: 'flex', gap: 8 }}>
-                    <button
-                      className="btn btn-primary"
-                      onClick={() =>
-                        navigate(`/missions/${selectedMission.id}`)
-                      }
-                    >
-                      {t('missions.open_detail') || 'Voir le détail'}{' '}
-                      <ArrowRight size={13} />
-                    </button>
-                    {selectedMission.statut === 'NOUVELLE' && (
-                      <>
-                        <button
-                          className="btn btn-success"
-                          onClick={() => handleAccepter(selectedMission.id)}
-                        >
-                          {t('missions.accepter') || 'Accepter'}
-                        </button>
-                        <button
-                          className="btn btn-danger"
-                          onClick={() => handleRefuser(selectedMission.id)}
-                        >
-                          {t('missions.refuser') || 'Refuser'}
-                        </button>
-                      </>
-                    )}
                   </div>
                 </div>
               )}
