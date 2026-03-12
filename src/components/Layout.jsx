@@ -27,9 +27,9 @@ export default function Layout() {
   const [langOpen, setLangOpen] = useState(false);
 
   // Role-based navigation items
-  const canAccessGarages = user?.role && ['ROLE_EXPERT', 'ROLE_GESTIONNAIRE', 'ROLE_ADMIN'].includes(user.role);
-  const canAccessUsers = user?.role === 'ROLE_ADMIN';
-  const canAccessNotes = user?.role && ['ROLE_EXPERT', 'ROLE_ADMIN'].includes(user.role);
+  const canAccessGarages = user?.role && ['expert', 'gestionnaire', 'admin'].includes(user.role);
+  const canAccessUsers = user?.role === 'admin';
+  const canAccessNotes = user?.role && ['expert', 'admin'].includes(user.role);
 
   const [collapsed, setCollapsed] = useState(() => {
     const saved = localStorage.getItem('sidebar-collapsed');

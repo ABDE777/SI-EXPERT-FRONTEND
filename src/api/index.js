@@ -17,14 +17,27 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
-// Gérer les erreurs 401 globalement
+// Gérer les réponses et erreurs 401 globalement
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    // Si la réponse a la structure ApiResponse, on renvoie directement le corps
+    if (
+      response.data &&
+      typeof response.data === 'object' &&
+      'success' in response.data
+    ) {
+      return response.data;
+    }
+    return response;
+  },
   (error) => {
     if (error.response?.status === 401) {
       localStorage.removeItem('token');
       localStorage.removeItem('user');
-      window.location.href = '/login';
+      // Éviter une boucle infinie de redirection si déjà sur login
+      if (window.location.pathname !== '/login') {
+        window.location.href = '/login';
+      }
     }
     return Promise.reject(error);
   }
@@ -39,13 +52,17 @@ export const authAPI = {
 
 // --- Missions ---
 export const missionsAPI = {
-  getCorbeilles: () => api.get('/missions/dashboard/corbeilles'),
+  getNouvelles: () => api.get('/missions/dashboard/nouvelles'),
+  getNonCloturees: () => api.get('/missions/dashboard/non-cloturees'),
+  getRefusees: () => api.get('/missions/dashboard/refusees'),
+  getEnCarence: () => api.get('/missions/dashboard/en-carence'),
   getMissions: (statut) => api.get('/missions', { params: { statut } }),
   getMission: (id) => api.get(`/missions/${id}`),
-  rechercher: (params) => api.get('/missions/recherche', { params }),
+  rechercher: (params) => api.get('/missions', { params }),
   accepter: (id) => api.post(`/missions/${id}/accepter`),
   refuser: (id, motif) => api.post(`/missions/${id}/refuser`, { motif }),
-  assigner: (id, expertId) => api.post(`/missions/${id}/assigner`, { expertId }),
+  affecter: (id, expertId) =>
+    api.post(`/missions/${id}/affecter`, { expertId }),
 };
 
 // --- Photos ---
@@ -60,42 +77,54 @@ export const photosAPI = {
 // --- Devis ---
 export const devisAPI = {
   getDevis: (missionId) => api.get(`/missions/${missionId}/devis`),
-  createDevis: (missionId, data) => api.post(`/missions/${missionId}/devis`, data),
-  accorder: (missionId, devisId) => api.post(`/missions/${missionId}/devis/${devisId}/accorder`),
+  createDevis: (missionId, data) =>
+    api.post(`/missions/${missionId}/devis`, data),
+  accorder: (missionId, devisId) =>
+    api.post(`/missions/${missionId}/devis/${devisId}/accorder`),
 };
 
 // --- Garages ---
 export const garagesAPI = {
   search: (q) => api.get('/garages/search', { params: { q } }),
-  getAll: () => api.get('/garages'),
+  getAll: (actifsOnly = false) =>
+    api.get('/garages', { params: { actifsOnly } }),
+  getById: (id) => api.get(`/garages/${id}`),
+  create: (data) => api.post('/garages', data),
+  update: (id, data) => api.put(`/garages/${id}`, data),
+  delete: (id) => api.delete(`/garages/${id}`),
 };
 
 // --- Notifications ---
 export const notificationsAPI = {
   getAll: () => api.get('/notifications'),
   getUnreadCount: () => api.get('/notifications/unread-count'),
-  markRead: (id) => api.put(`/notifications/${id}/lire`),
-  markAllRead: () => api.put('/notifications/lire-tout'),
+  markRead: (id) => api.post(`/notifications/${id}/read`),
+  markAllRead: () => api.post('/notifications/read-all'),
 };
 
 // --- Notes Honoraires ---
 export const notesAPI = {
-  getMesNotes: () => api.get('/notes-honoraires'),
-  create: (missionId) => api.post('/notes-honoraires', { missionId }),
+  getMesNotes: () => api.get('/dashboard/notes-honoraires'),
+  getByMission: (missionId) =>
+    api.get(`/missions/${missionId}/notes-honoraires`),
+  create: (missionId, data) =>
+    api.post(`/missions/${missionId}/notes-honoraires`, data),
 };
 
 // --- Frais ---
 export const fraisAPI = {
   getFrais: (noteId) => api.get(`/notes-honoraires/${noteId}/frais`),
   create: (noteId, data) => api.post(`/notes-honoraires/${noteId}/frais`, data),
-  update: (noteId, id, data) => api.put(`/notes-honoraires/${noteId}/frais/${id}`, data),
+  update: (noteId, id, data) =>
+    api.put(`/notes-honoraires/${noteId}/frais/${id}`, data),
   delete: (noteId, id) => api.delete(`/notes-honoraires/${noteId}/frais/${id}`),
 };
 
 // --- Rapports ---
 export const rapportsAPI = {
   getRapports: (missionId) => api.get(`/missions/${missionId}/rapports`),
-  getRapport: (missionId, id) => api.get(`/missions/${missionId}/rapports/${id}`),
+  getRapport: (missionId, id) =>
+    api.get(`/missions/${missionId}/rapports/${id}`),
   create: (missionId, formData) =>
     api.post(`/missions/${missionId}/rapports`, formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
@@ -104,33 +133,47 @@ export const rapportsAPI = {
     api.get(`/missions/${missionId}/rapports/${id}/download`, {
       responseType: 'blob',
     }),
-  delete: (missionId, id) => api.delete(`/missions/${missionId}/rapports/${id}`),
+  delete: (missionId, id) =>
+    api.delete(`/missions/${missionId}/rapports/${id}`),
 };
 
 // --- Expertise Workflows ---
 export const expertiseAvantAPI = {
-  getExpertise: (missionId) => api.get(`/missions/${missionId}/expertise-avant`),
-  createOrUpdate: (missionId, data) => api.post(`/missions/${missionId}/expertise-avant`, data),
+  getExpertise: (missionId) =>
+    api.get(`/missions/${missionId}/expertise-avant`),
+  createOrUpdate: (missionId, data) =>
+    api.post(`/missions/${missionId}/expertise-avant`, data),
 };
 
 export const expertiseContradictoireAPI = {
-  getExpertise: (missionId) => api.get(`/missions/${missionId}/expertise-contradictoire`),
-  initier: (missionId, expertAdverse) => api.post(`/missions/${missionId}/expertise-contradictoire/initier`, { expertAdverse }),
-  designer: (missionId, expertAdverse) => api.post(`/missions/${missionId}/expertise-contradictoire/designer`, { expertAdverse }),
-  completer: (missionId, data) => api.post(`/missions/${missionId}/expertise-contradictoire/completer`, data),
+  getExpertise: (missionId) =>
+    api.get(`/missions/${missionId}/expertise-contradictoire`),
+  initier: (missionId, expertAdverse) =>
+    api.post(`/missions/${missionId}/expertise-contradictoire/initier`, {
+      expertAdverse,
+    }),
+  designer: (missionId, expertAdverse) =>
+    api.post(`/missions/${missionId}/expertise-contradictoire/designer`, {
+      expertAdverse,
+    }),
+  completer: (missionId, data) =>
+    api.post(`/missions/${missionId}/expertise-contradictoire/completer`, data),
 };
 
 export const arbitrageAPI = {
   getArbitrage: (missionId) => api.get(`/missions/${missionId}/arbitrage`),
   initier: (missionId) => api.post(`/missions/${missionId}/arbitrage/initier`),
-  designer: (missionId, expertArbitre) => api.post(`/missions/${missionId}/arbitrage/designer`, { expertArbitre }),
-  completer: (missionId, data) => api.post(`/missions/${missionId}/arbitrage/completer`, data),
+  designer: (missionId, expertArbitre) =>
+    api.post(`/missions/${missionId}/arbitrage/designer`, { expertArbitre }),
+  completer: (missionId, data) =>
+    api.post(`/missions/${missionId}/arbitrage/completer`, data),
 };
 
 // --- Documents ---
 export const documentsAPI = {
   getDocuments: (missionId) => api.get(`/missions/${missionId}/documents`),
-  getByCategorie: (missionId, categorie) => api.get(`/missions/${missionId}/documents/categorie/${categorie}`),
+  getByCategorie: (missionId, categorie) =>
+    api.get(`/missions/${missionId}/documents/categorie/${categorie}`),
   upload: (missionId, formData) =>
     api.post(`/missions/${missionId}/documents`, formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
@@ -139,5 +182,17 @@ export const documentsAPI = {
     api.get(`/missions/${missionId}/documents/${id}/download`, {
       responseType: 'blob',
     }),
-  delete: (missionId, id) => api.delete(`/missions/${missionId}/documents/${id}`),
+  delete: (missionId, id) =>
+    api.delete(`/missions/${missionId}/documents/${id}`),
+};
+
+// --- Users ---
+export const usersAPI = {
+  getAll: () => api.get('/users'),
+  getExperts: () => api.get('/users/experts'),
+  getById: (id) => api.get(`/users/${id}`),
+  create: (data) => api.post('/users', data),
+  update: (id, data) => api.put(`/users/${id}`, data),
+  delete: (id) => api.delete(`/users/${id}`),
+  toggleActif: (id, actif) => api.patch(`/users/${id}/actif`, { actif }),
 };

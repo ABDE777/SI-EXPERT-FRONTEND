@@ -30,7 +30,8 @@ export default function NotesPage() {
     if (!missionId) { setError('Veuillez saisir un ID de mission'); return; }
     setCreating(true); setError('');
     try {
-      const r = await notesAPI.create(parseInt(missionId));
+      // missionId est un UUID (string)
+      const r = await notesAPI.create(missionId, { montant: 0 });
       setNotes(prev => [r.data, ...prev]);
       setMissionId('');
     } catch (err) {

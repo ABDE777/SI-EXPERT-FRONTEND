@@ -66,10 +66,16 @@ export default function MissionDetailPage() {
       arbitrageAPI.getArbitrage(id).catch(() => ({ data: null })),
     ]).then(([m, p, d, r, g, ea, ec, ar]) => {
       setMission(m.data); setPhotos(p.data); setDevis(d.data); setRapports(r.data); setGarages(g.data);
-      setExpertiseAvant(ea.data);
-      if (ea.data) setExpertiseAvantForm(ea.data);
-      setExpertiseContradictoire(ec.data);
-      setArbitrage(ar.data);
+      
+      const eaData = Array.isArray(ea.data) ? ea.data[0] : ea.data;
+      setExpertiseAvant(eaData);
+      if (eaData) setExpertiseAvantForm(eaData);
+      
+      const ecData = Array.isArray(ec.data) ? ec.data[0] : ec.data;
+      setExpertiseContradictoire(ecData);
+      
+      const arData = Array.isArray(ar.data) ? ar.data[0] : ar.data;
+      setArbitrage(arData);
     }).finally(() => setLoading(false));
   }, [id]);
 

@@ -24,7 +24,7 @@ export default function NotificationsPage() {
   const load = () => {
     setLoading(true);
     notificationsAPI.getAll()
-      .then(r => setNotifications(r.data))
+      .then(r => setNotifications(r.data?.content || []))
       .catch(console.error)
       .finally(() => setLoading(false));
   };

@@ -37,8 +37,8 @@ export const hasPermission = (userRole, requiredRoles) => {
 export const PagePermissions = {
     DASHBOARD: [], // All authenticated users
     MISSIONS: [], // All authenticated users
-    NOTES: ['ROLE_EXPERT', 'ROLE_ADMIN'],
-    GARAGES: ['ROLE_EXPERT', 'ROLE_GESTIONNAIRE', 'ROLE_ADMIN'],
-    USERS: ['ROLE_ADMIN'],
+    NOTES: ['expert', 'admin'],
+    GARAGES: ['expert', 'gestionnaire', 'admin'],
+    USERS: ['admin'],
     NOTIFICATIONS: [], // All authenticated users
 };
