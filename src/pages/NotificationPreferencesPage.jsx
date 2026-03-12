@@ -1,9 +1,18 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { notificationsAPI } from '../api';
-import { 
-  Bell, Mail, Smartphone, Save, Shield, CheckCircle, 
-  AlertCircle, Info, ArrowRight, RefreshCcw, Activity
+import {
+  Bell,
+  Mail,
+  Smartphone,
+  Save,
+  Shield,
+  CheckCircle,
+  AlertCircle,
+  Info,
+  ArrowRight,
+  RefreshCcw,
+  Activity,
 } from 'lucide-react';
 import { showSuccess, showError } from '../components/Notification';
 
@@ -49,7 +58,7 @@ export default function NotificationPreferencesPage() {
 
   const activeChannelsCount = useMemo(() => {
     if (!prefs) return 0;
-    return Object.values(prefs).filter(v => v === true).length;
+    return Object.values(prefs).filter((v) => v === true).length;
   }, [prefs]);
 
   const handleToggle = (key) => {
@@ -59,7 +68,7 @@ export default function NotificationPreferencesPage() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!isDirty) return;
-    
+
     setSaving(true);
     try {
       await notificationsAPI.updatePreferences(prefs);
@@ -75,7 +84,15 @@ export default function NotificationPreferencesPage() {
 
   if (loading)
     return (
-      <div className="page-loading" style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '60vh' }}>
+      <div
+        className="page-loading"
+        style={{
+          display: 'flex',
+          justifyContent: 'center',
+          alignItems: 'center',
+          height: '60vh',
+        }}
+      >
         <RefreshCcw className="loading-spin" size={32} />
       </div>
     );
@@ -84,7 +101,7 @@ export default function NotificationPreferencesPage() {
     { key: 'NouvelleMission', icon: <Bell size={18} /> },
     { key: 'DevisAValider', icon: <Shield size={18} /> },
     { key: 'ChangementExpert', icon: <Activity size={18} /> },
-    { key: 'CarenceMission', icon: <AlertCircle size={18} /> }
+    { key: 'CarenceMission', icon: <AlertCircle size={18} /> },
   ];
 
   return (
@@ -115,7 +132,7 @@ export default function NotificationPreferencesPage() {
           position: absolute;
           cursor: pointer;
           top: 0; left: 0; right: 0; bottom: 0;
-          background-color: #e2e8f0;
+          background-color: var(--border-strong);
           transition: .3s;
           border-radius: 22px;
         }
@@ -124,7 +141,7 @@ export default function NotificationPreferencesPage() {
           content: "";
           height: 16px; width: 16px;
           left: 3px; bottom: 3px;
-          background-color: white;
+          background-color: #fff;
           transition: .3s;
           border-radius: 50%;
           box-shadow: 0 1px 3px rgba(0,0,0,0.1);
@@ -133,19 +150,20 @@ export default function NotificationPreferencesPage() {
           background-color: var(--brand);
         }
         .switch-input:focus + .switch-slider {
-          box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.2);
+          box-shadow: 0 0 0 3px var(--brand-light);
         }
         .switch-input:checked + .switch-slider:before {
           transform: translateX(22px);
         }
         .pref-row {
           transition: background 0.2s;
+          border-bottom: 1px solid var(--border);
         }
         .pref-row:hover {
-          background: #fafaf9;
+          background: var(--brand-light);
         }
         .stat-card-mini {
-          background: white;
+          background: var(--surface);
           padding: 16px;
           border-radius: 12px;
           border: 1px solid var(--border);
@@ -168,41 +186,75 @@ export default function NotificationPreferencesPage() {
         {/* Sidebar Stats */}
         <aside style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           <div className="stat-card-mini">
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12, color: 'var(--text-muted)' }}>
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 10,
+                marginBottom: 12,
+                color: 'var(--text-muted)',
+              }}
+            >
               <Activity size={16} />
-              <span style={{ fontSize: 12, fontWeight: 600, textTransform: 'uppercase' }}>
+              <span
+                style={{
+                  fontSize: 12,
+                  fontWeight: 600,
+                  textTransform: 'uppercase',
+                }}
+              >
                 {t('notifications.preferences.stats.active_channels')}
               </span>
             </div>
-            <div style={{ fontSize: 24, fontWeight: 700, color: 'var(--brand)' }}>
+            <div
+              style={{ fontSize: 24, fontWeight: 700, color: 'var(--brand)' }}
+            >
               {activeChannelsCount}
             </div>
           </div>
 
           <div className="stat-card-mini">
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12, color: 'var(--text-muted)' }}>
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 10,
+                marginBottom: 12,
+                color: 'var(--text-muted)',
+              }}
+            >
               <RefreshCcw size={16} />
-              <span style={{ fontSize: 12, fontWeight: 600, textTransform: 'uppercase' }}>
+              <span
+                style={{
+                  fontSize: 12,
+                  fontWeight: 600,
+                  textTransform: 'uppercase',
+                }}
+              >
                 {t('notifications.preferences.stats.last_save')}
               </span>
             </div>
             <div style={{ fontSize: 13, fontWeight: 500 }}>
-              {lastSaved ? lastSaved.toLocaleTimeString() : t('notifications.preferences.stats.never')}
+              {lastSaved
+                ? lastSaved.toLocaleTimeString()
+                : t('notifications.preferences.stats.never')}
             </div>
           </div>
 
           {isDirty && (
-            <div style={{ 
-              background: 'var(--warning-bg)', 
-              color: 'var(--warning)', 
-              padding: 12, 
-              borderRadius: 8, 
-              fontSize: 12, 
-              fontWeight: 600,
-              display: 'flex',
-              alignItems: 'center',
-              gap: 8
-            }}>
+            <div
+              style={{
+                background: 'var(--warning-bg)',
+                color: 'var(--warning)',
+                padding: 12,
+                borderRadius: 8,
+                fontSize: 12,
+                fontWeight: 600,
+                display: 'flex',
+                alignItems: 'center',
+                gap: 8,
+              }}
+            >
               <Info size={14} />
               {t('notifications.preferences.stats.modified')}
             </div>
@@ -215,18 +267,57 @@ export default function NotificationPreferencesPage() {
             <div className="table-wrap">
               <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                 <thead>
-                  <tr style={{ background: '#fafafa', borderBottom: '2px solid var(--border)' }}>
-                    <th scope="col" style={{ textAlign: isRTL ? 'right' : 'left', padding: '16px 24px' }}>
+                  <tr
+                    style={{
+                      background: 'var(--bg)',
+                      borderBottom: '2px solid var(--border)',
+                    }}
+                  >
+                    <th
+                      scope="col"
+                      style={{
+                        textAlign: isRTL ? 'right' : 'left',
+                        padding: '16px 24px',
+                      }}
+                    >
                       {t('notifications.preferences.table.event')}
                     </th>
-                    <th scope="col" style={{ textAlign: 'center', width: 140, padding: '16px 12px' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+                    <th
+                      scope="col"
+                      style={{
+                        textAlign: 'center',
+                        width: 140,
+                        padding: '16px 12px',
+                      }}
+                    >
+                      <div
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: 8,
+                        }}
+                      >
                         <Mail size={16} color="var(--text-muted)" />
                         {t('notifications.preferences.table.email')}
                       </div>
                     </th>
-                    <th scope="col" style={{ textAlign: 'center', width: 140, padding: '16px 12px' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+                    <th
+                      scope="col"
+                      style={{
+                        textAlign: 'center',
+                        width: 140,
+                        padding: '16px 12px',
+                      }}
+                    >
+                      <div
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: 8,
+                        }}
+                      >
                         <Smartphone size={16} color="var(--text-muted)" />
                         {t('notifications.preferences.table.push')}
                       </div>
@@ -235,20 +326,50 @@ export default function NotificationPreferencesPage() {
                 </thead>
                 <tbody>
                   {eventRows.map(({ key, icon }) => (
-                    <tr key={key} className="pref-row" style={{ borderBottom: '1px solid var(--border)' }}>
+                    <tr key={key} className="pref-row">
                       <td style={{ padding: '20px 24px' }}>
                         <div style={{ display: 'flex', gap: 12 }}>
-                          <div style={{ color: 'var(--brand)', marginTop: 2 }}>{icon}</div>
+                          <div style={{ color: 'var(--brand)', marginTop: 2 }}>
+                            {icon}
+                          </div>
                           <div>
-                            <div style={{ fontWeight: 600, fontSize: 14, color: 'var(--text)' }}>
-                              {t(`notifications.preferences.events.${key === 'NouvelleMission' ? 'new_mission' : 
-                                  key === 'DevisAValider' ? 'devis_validation' : 
-                                  key === 'ChangementExpert' ? 'expert_change' : 'carence'}.title`)}
+                            <div
+                              style={{
+                                fontWeight: 600,
+                                fontSize: 14,
+                                color: 'var(--text)',
+                              }}
+                            >
+                              {t(
+                                `notifications.preferences.events.${
+                                  key === 'NouvelleMission'
+                                    ? 'new_mission'
+                                    : key === 'DevisAValider'
+                                      ? 'devis_validation'
+                                      : key === 'ChangementExpert'
+                                        ? 'expert_change'
+                                        : 'carence'
+                                }.title`
+                              )}
                             </div>
-                            <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>
-                              {t(`notifications.preferences.events.${key === 'NouvelleMission' ? 'new_mission' : 
-                                  key === 'DevisAValider' ? 'devis_validation' : 
-                                  key === 'ChangementExpert' ? 'expert_change' : 'carence'}.desc`)}
+                            <div
+                              style={{
+                                fontSize: 12,
+                                color: 'var(--text-muted)',
+                                marginTop: 2,
+                              }}
+                            >
+                              {t(
+                                `notifications.preferences.events.${
+                                  key === 'NouvelleMission'
+                                    ? 'new_mission'
+                                    : key === 'DevisAValider'
+                                      ? 'devis_validation'
+                                      : key === 'ChangementExpert'
+                                        ? 'expert_change'
+                                        : 'carence'
+                                }.desc`
+                              )}
                             </div>
                           </div>
                         </div>
@@ -283,25 +404,31 @@ export default function NotificationPreferencesPage() {
               </table>
             </div>
 
-            <div style={{ 
-              padding: '24px', 
-              background: '#fcfcfc', 
-              display: 'flex', 
-              justifyContent: 'flex-end',
-              borderTop: '1px solid var(--border)'
-            }}>
-              <button 
-                type="submit" 
-                className={`btn ${isDirty ? 'btn-primary' : 'btn-outline'}`} 
+            <div
+              style={{
+                padding: '24px',
+                background: 'var(--bg)',
+                display: 'flex',
+                justifyContent: 'flex-end',
+                borderTop: '1px solid var(--border)',
+              }}
+            >
+              <button
+                type="submit"
+                className={`btn ${isDirty ? 'btn-primary' : 'btn-outline'}`}
                 disabled={saving || !isDirty}
                 style={{ minWidth: 160, justifyContent: 'center', height: 42 }}
               >
                 {saving ? (
                   <RefreshCcw className="loading-spin" size={18} />
                 ) : lastSaved && !isDirty ? (
-                  <><CheckCircle size={18} /> {t('common.save')}</>
+                  <>
+                    <CheckCircle size={18} /> {t('common.save')}
+                  </>
                 ) : (
-                  <><Save size={18} /> {t('notifications.preferences.submit')}</>
+                  <>
+                    <Save size={18} /> {t('notifications.preferences.submit')}
+                  </>
                 )}
               </button>
             </div>

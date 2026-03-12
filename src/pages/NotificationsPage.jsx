@@ -95,10 +95,11 @@ export default function NotificationsPage() {
                 key={n.id}
                 className="notification-item"
                 style={{
-                  background: n.lu ? 'transparent' : 'rgba(245,158,11,0.05)',
+                  background: n.lu ? 'transparent' : 'var(--brand-light)',
                   margin: '0 -22px',
                   padding: '14px 22px',
                   cursor: !n.lu ? 'pointer' : 'default',
+                  borderBottom: '1px solid var(--border)',
                 }}
                 onClick={() => !n.lu && markRead(n.id)}
               >
