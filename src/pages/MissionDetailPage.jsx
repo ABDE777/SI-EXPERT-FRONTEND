@@ -18,7 +18,13 @@ const STATUT_BADGE = {
 export default function MissionDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const langIsAr = (i18n.language || '').toLowerCase().startsWith('ar');
+  const tf = (key, ar, fr) => {
+    const val = t(key);
+    if (val && val !== key) return val;
+    return langIsAr ? ar : fr;
+  };
   const [mission, setMission] = useState(null);
   const [photos, setPhotos] = useState([]);
   const [devis, setDevis] = useState([]);
@@ -299,12 +305,12 @@ export default function MissionDetailPage() {
   ];
 
   const tabs = [
-    { key: 'info', icon: <ClipboardList size={15} />, label: t('mission_detail.tabs.info') },
-    { key: 'photos', icon: <Camera size={15} />, label: `${t('mission_detail.tabs.photos')} (${photos.length})` },
-    { key: 'expertise', icon: <CheckCircle size={15} />, label: t('mission_detail.tabs.expertise') || 'Expertise' },
-    { key: 'devis', icon: <Briefcase size={15} />, label: `${t('mission_detail.tabs.devis')} (${devis.length})` },
-    { key: 'rapports', icon: <FileText size={15} />, label: `${t('mission_detail.tabs.rapports') || 'Rapports'} (${rapports.length})` },
-    { key: 'timeline', icon: <ClipboardList size={15} />, label: t('mission_detail.tabs.timeline') || 'Timeline' },
+    { key: 'info', icon: <ClipboardList size={15} />, label: tf('mission_detail.tabs.info', 'معلومات', 'Informations') },
+    { key: 'photos', icon: <Camera size={15} />, label: `${tf('mission_detail.tabs.photos', 'صور', 'Photos')} (${photos.length})` },
+    { key: 'expertise', icon: <CheckCircle size={15} />, label: tf('mission_detail.tabs.expertise', 'ملف الخبير', 'Dossier expert') },
+    { key: 'devis', icon: <Briefcase size={15} />, label: `${tf('mission_detail.tabs.devis', 'عروض الأسعار والتبادلات', 'Devis & échanges')} (${devis.length})` },
+    { key: 'rapports', icon: <FileText size={15} />, label: `${tf('mission_detail.tabs.rapports', 'تقارير', 'Rapports')} (${rapports.length})` },
+    { key: 'timeline', icon: <ClipboardList size={15} />, label: tf('mission_detail.tabs.timeline', 'الجدول الزمني', 'Timeline') },
   ];
 
   return (
@@ -364,11 +370,37 @@ export default function MissionDetailPage() {
 
       {/* Tab: Info */}
       {tab === 'info' && (
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 16 }}>
+          {canAction && (
+            <div className="card" style={{ border: '1px solid var(--brand-soft)' }}>
+              <div className="card-header">
+                <span className="card-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <CheckCircle size={16} /> {tf('mission_detail.accept_block.title', 'قبول أو رفض المهمة', 'Acceptation / Refus')}
+                </span>
+              </div>
+              <div className="card-body" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                <p style={{ margin: 0, fontSize: 13, color: 'var(--text-muted)' }}>
+                  {tf('mission_detail.accept_block.desc', 'هذه الخيارات تظهر فقط للمهمات الجديدة.', 'Visible uniquement pour les nouvelles missions.')}
+                </p>
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                  <button className="btn btn-success" onClick={() => accepter(false)} disabled={actionLoading}>
+                    <CheckCircle size={15} /> {t('mission_detail.accept')}
+                  </button>
+                  <button className="btn btn-outline" onClick={() => accepter(true)} disabled={actionLoading}>
+                    <CheckCircle size={15} /> {t('mission_detail.accept_and_flag') || 'Accepter et signaler'}
+                  </button>
+                  <button className="btn btn-danger" onClick={() => setRefuseOpen(true)} disabled={actionLoading}>
+                    <XCircle size={15} /> {t('mission_detail.refuse')}
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
           <div className="card">
             <div className="card-header">
               <span className="card-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <Car size={16} /> {t('mission_detail.cards.vehicle')}
+                <ClipboardList size={16} /> {tf('mission_detail.cards.sinistre', 'معلومات الحادث', 'Informations sinistre')}
               </span>
             </div>
             <div className="card-body">
@@ -380,10 +412,11 @@ export default function MissionDetailPage() {
               ))}
             </div>
           </div>
+
           <div className="card">
             <div className="card-header">
               <span className="card-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <ClipboardList size={16} /> {t('mission_detail.cards.mission_info')}
+                <Car size={16} /> {tf('mission_detail.cards.vehicle', 'المركبة', 'Véhicule')}
               </span>
             </div>
             <div className="card-body">

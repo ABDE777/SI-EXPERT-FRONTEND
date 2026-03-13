@@ -107,6 +107,9 @@ export default function MissionsPage() {
     );
   };
 
+  const detailTextAlign = langIsAr ? 'right' : 'left';
+  const detailDir = langIsAr ? 'rtl' : 'ltr';
+
   const renderCell = (col, m, locale) => {
     const s = STATUS_BADGE[m.statut] || { cls: 'badge-gray' };
     const fmtDateTime = (d) =>
@@ -126,11 +129,11 @@ export default function MissionsPage() {
       case 'ref':
         return (
           <td key="ref">
-            <strong>{m.referenceSinistre || '—'}</strong>
+            <strong>{m.sinistre?.referenceSinistre || m.referenceSinistre || '—'}</strong>
           </td>
         );
       case 'immatriculation':
-        return <td key="immatriculation">{m.immatriculation || '—'}</td>;
+        return <td key="immatriculation">{m.sinistre?.immatriculation || m.immatriculation || '—'}</td>;
       case 'dateSinistre':
         return (
           <td key="dateSinistre">
@@ -150,16 +153,16 @@ export default function MissionsPage() {
       case 'dateCreation':
         return (
           <td key="dateCreation">
-            {m.dateCreation
-              ? new Date(m.dateCreation).toLocaleDateString(locale)
+            {m.dateCreation || m.date_creation
+              ? new Date(m.dateCreation || m.date_creation).toLocaleDateString(locale)
               : '—'}
           </td>
         );
       case 'dateAffectation':
         return (
           <td key="dateAffectation">
-            {m.dateAffectation
-              ? new Date(m.dateAffectation).toLocaleDateString(locale)
+            {m.dateAffectation || m.date_affectation
+              ? new Date(m.dateAffectation || m.date_affectation).toLocaleDateString(locale)
               : '—'}
           </td>
         );
@@ -221,6 +224,8 @@ export default function MissionsPage() {
       numeroPolice: filters.numeroPolice || undefined,
       parcours: filters.parcours || undefined,
       statut: filters.statut || undefined,
+      page: 0,
+      size: 200,
     };
 
     missionsAPI
@@ -323,6 +328,7 @@ export default function MissionsPage() {
         const matchesSearch =
           !search ||
           m.referenceSinistre?.toLowerCase().includes(search.toLowerCase()) ||
+          m.sinistre?.referenceSinistre?.toLowerCase().includes(search.toLowerCase()) ||
           m.numeroMission?.toLowerCase().includes(search.toLowerCase());
 
         const matchesDates =
@@ -336,6 +342,9 @@ export default function MissionsPage() {
         const matchesRef =
           !filters.referenceSinistre ||
           m.referenceSinistre
+            ?.toLowerCase()
+            .includes(filters.referenceSinistre.toLowerCase()) ||
+          m.sinistre?.referenceSinistre
             ?.toLowerCase()
             .includes(filters.referenceSinistre.toLowerCase());
 
@@ -612,6 +621,7 @@ export default function MissionsPage() {
                     backgroundColor: 'var(--card-bg)',
                     borderRadius: '0 0 12px 12px',
                     boxShadow: '0 -4px 20px rgba(0,0,0,0.05)',
+                    direction: detailDir,
                   }}
                 >
                   <div
@@ -629,7 +639,7 @@ export default function MissionsPage() {
                         fontSize: 18,
                       }}
                     >
-                      {t('missions.detail_mission') || 'Détail de la mission'} :{' '}
+                      {tf('missions.detail_mission', 'تفاصيل المهمة', 'Détail de la mission')} :{' '}
                       {selectedMission.numeroMission}
                     </h3>
                     <div style={{ display: 'flex', gap: 10 }}>
@@ -639,7 +649,7 @@ export default function MissionsPage() {
                           navigate(`/missions/${selectedMission.id}`)
                         }
                       >
-                        {t('missions.open_full') || 'Ouvrir la mission'}{' '}
+                        {tf('missions.open_full', 'فتح المهمة', 'Ouvrir la mission')}{' '}
                         <ArrowRight size={16} />
                       </button>
                       <button
@@ -657,6 +667,7 @@ export default function MissionsPage() {
                       gridTemplateColumns:
                         'repeat(auto-fit, minmax(250px, 1fr))',
                       gap: 24,
+                      textAlign: detailTextAlign,
                     }}
                   >
                     {/* Colonne 1 : Infos Sinistre */}
@@ -675,21 +686,25 @@ export default function MissionsPage() {
                       </h4>
                       <div style={{ display: 'grid', gap: 12 }}>
                         <DetailItem
-                          label="Référence Sinistre"
-                          value={selectedMission.referenceSinistre}
+                          label={tf('missions.num_mission', 'رقم المهمة', 'N° Mission')}
+                          value={selectedMission.numeroMission}
                         />
                         <DetailItem
-                          label="Date du Sinistre"
+                          label={tf('missions.ref_sinistre', 'مرجع الحادث', 'Référence Sinistre')}
+                          value={selectedMission.sinistre?.referenceSinistre || selectedMission.referenceSinistre}
+                        />
+                        <DetailItem
+                          label={tf('missions.date_sinistre', 'تاريخ الحادث', 'Date du sinistre')}
                           value={
                             selectedMission.sinistre?.dateSinistre
-                              ? new Date(
-                                  selectedMission.sinistre.dateSinistre
-                                ).toLocaleDateString('fr-FR')
+                              ? new Date(selectedMission.sinistre.dateSinistre).toLocaleDateString(langIsAr ? 'ar' : 'fr-FR')
+                              : selectedMission.dateSinistre
+                              ? new Date(selectedMission.dateSinistre).toLocaleDateString(langIsAr ? 'ar' : 'fr-FR')
                               : '—'
                           }
                         />
                         <DetailItem
-                          label="Assuré"
+                          label={tf('missions.assure', 'المؤمَّن', 'Assuré')}
                           value={selectedMission.nomAssure}
                           subValue={selectedMission.telephoneAssure}
                         />
@@ -708,19 +723,19 @@ export default function MissionsPage() {
                           paddingBottom: 4,
                         }}
                       >
-                        Véhicule
+                        {tf('missions.detail.vehicle', 'المركبة', 'Véhicule')}
                       </h4>
                       <div style={{ display: 'grid', gap: 12 }}>
                         <DetailItem
-                          label="Marque & Modèle"
+                          label={tf('missions.detail.marque_modele', 'الطراز والماركة', 'Marque & Modèle')}
                           value={`${selectedMission.marqueVehicule || ''} ${selectedMission.modeleVehicule || ''}`}
                         />
                         <DetailItem
-                          label="Immatriculation"
+                          label={tf('missions.immatriculation', 'الترقيم', 'Immatriculation')}
                           value={selectedMission.immatriculation}
                         />
                         <DetailItem
-                          label="Année"
+                          label={tf('missions.detail.annee', 'السنة', 'Année')}
                           value={selectedMission.anneeVehicule}
                         />
                       </div>
@@ -738,11 +753,11 @@ export default function MissionsPage() {
                           paddingBottom: 4,
                         }}
                       >
-                        Statut & Workflow
+                        {tf('missions.detail.status_workflow', 'الحالة ومسار العمل', 'Statut & Workflow')}
                       </h4>
                       <div style={{ display: 'grid', gap: 12 }}>
                         <DetailItem
-                          label="Parcours"
+                          label={tf('missions.parcours', 'المسار', 'Parcours')}
                           value={
                             <span className="badge badge-purple">
                               {t(`parcours.${selectedMission.parcours}`) ||
@@ -751,11 +766,11 @@ export default function MissionsPage() {
                           }
                         />
                         <DetailItem
-                          label="Type de Mission"
+                          label={tf('missions.type_mission', 'نوع المهمة', 'Type de mission')}
                           value={selectedMission.typeMission}
                         />
                         <DetailItem
-                          label="Statut Actuel"
+                          label={tf('missions.detail.statut_actuel', 'الحالة الحالية', 'Statut actuel')}
                           value={
                             <div style={{ display: 'flex', gap: 4 }}>
                               <span
@@ -774,10 +789,120 @@ export default function MissionsPage() {
                           }
                         />
                         <DetailItem
-                          label="Date de Création"
-                          value={new Date(
-                            selectedMission.dateCreation
-                          ).toLocaleString('fr-FR')}
+                          label={tf('missions.detail.signalee', 'مُبلَّغ عنها', 'Signalée')}
+                          value={selectedMission.signalee ? tf('common.yes', 'نعم', 'Oui') : tf('common.no', 'لا', 'Non')}
+                        />
+                        <DetailItem
+                          label={tf('missions.detail.en_carence', 'في حالة عجز', 'En carence')}
+                          value={selectedMission.enCarence ? tf('common.yes', 'نعم', 'Oui') : tf('common.no', 'لا', 'Non')}
+                        />
+                        <DetailItem
+                          label={tf('missions.date_creation', 'تاريخ الإنشاء', 'Date de création')}
+                          value={
+                            selectedMission.dateCreation || selectedMission.date_creation
+                              ? new Date(selectedMission.dateCreation || selectedMission.date_creation).toLocaleString(langIsAr ? 'ar' : 'fr-FR')
+                              : '—'
+                          }
+                        />
+                        <DetailItem
+                          label={tf('missions.date_affectation', 'تاريخ الإسناد', "Date d'affectation")}
+                          value={
+                            selectedMission.dateAffectation || selectedMission.date_affectation
+                              ? new Date(selectedMission.dateAffectation || selectedMission.date_affectation).toLocaleString(langIsAr ? 'ar' : 'fr-FR')
+                              : '—'
+                          }
+                        />
+                        <DetailItem
+                          label={tf('missions.detail.date_acceptation', 'تاريخ القبول', "Date d'acceptation")}
+                          value={
+                            selectedMission.dateAcceptation || selectedMission.date_acceptation
+                              ? new Date(selectedMission.dateAcceptation || selectedMission.date_acceptation).toLocaleString(langIsAr ? 'ar' : 'fr-FR')
+                              : '—'
+                          }
+                        />
+                        <DetailItem
+                          label={tf('missions.detail.date_cloture', 'تاريخ الإقفال', 'Date de clôture')}
+                          value={
+                            selectedMission.dateCloture || selectedMission.date_cloture
+                              ? new Date(selectedMission.dateCloture || selectedMission.date_cloture).toLocaleString(langIsAr ? 'ar' : 'fr-FR')
+                              : '—'
+                          }
+                        />
+                        <DetailItem
+                          label={tf('missions.detail.updated_at', 'آخر تعديل', 'Dernière mise à jour')}
+                          value={
+                            selectedMission.updatedAt || selectedMission.updated_at
+                              ? new Date(selectedMission.updatedAt || selectedMission.updated_at).toLocaleString(langIsAr ? 'ar' : 'fr-FR')
+                              : '—'
+                          }
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Colonne 4 : Liens & motifs */}
+                  <div
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns:
+                        'repeat(auto-fit, minmax(250px, 1fr))',
+                      gap: 24,
+                      marginTop: 16,
+                    }}
+                  >
+                    <div className="detail-group">
+                      <h4
+                        style={{
+                          fontSize: 14,
+                          textTransform: 'uppercase',
+                          color: 'var(--text-muted)',
+                          marginBottom: 12,
+                          borderBottom: '1px solid var(--border-color)',
+                          paddingBottom: 4,
+                        }}
+                      >
+                        {tf('missions.detail.links', 'معرّفات الربط', 'Liens techniques')}
+                      </h4>
+                      <div style={{ display: 'grid', gap: 12 }}>
+                        <DetailItem
+                          label={tf('missions.detail.expert_id', 'معرّف الخبير', 'Expert ID')}
+                          value={selectedMission.expertId || selectedMission.expert_id}
+                        />
+                        <DetailItem
+                          label={tf('missions.detail.garage_id', 'معرّف المرآب', 'Garage ID')}
+                          value={selectedMission.garageId || selectedMission.garage_id}
+                        />
+                        <DetailItem
+                          label={tf('missions.detail.sinistre_id', 'معرّف الحادث', 'Sinistre ID')}
+                          value={selectedMission.sinistreId || selectedMission.sinistre_id}
+                        />
+                      </div>
+                    </div>
+                    <div className="detail-group">
+                      <h4
+                        style={{
+                          fontSize: 14,
+                          textTransform: 'uppercase',
+                          color: 'var(--text-muted)',
+                          marginBottom: 12,
+                          borderBottom: '1px solid var(--border-color)',
+                          paddingBottom: 4,
+                        }}
+                      >
+                        {tf('missions.detail.motifs', 'الدوافع والملاحظات', 'Motifs & remarques')}
+                      </h4>
+                      <div style={{ display: 'grid', gap: 12 }}>
+                        <DetailItem
+                          label={tf('missions.detail.motif_refus', 'سبب الرفض', 'Motif de refus')}
+                          value={selectedMission.motifRefus || '—'}
+                        />
+                        <DetailItem
+                          label={tf('missions.type_mission', 'نوع المهمة', 'Type mission')}
+                          value={selectedMission.typeMission || '—'}
+                        />
+                        <DetailItem
+                          label={tf('missions.parcours', 'المسار', 'Parcours')}
+                          value={selectedMission.parcours || '—'}
                         />
                       </div>
                     </div>
