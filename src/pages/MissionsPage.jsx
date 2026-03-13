@@ -137,8 +137,16 @@ export default function MissionsPage() {
       case 'dateSinistre':
         return (
           <td key="dateSinistre">
-            {m.dateSinistre
-              ? new Date(m.dateSinistre).toLocaleDateString(locale)
+            {m.dateSinistre ||
+            m.date_sinistre ||
+            m.sinistre?.dateSinistre ||
+            m.sinistre?.date_sinistre
+              ? new Date(
+                  m.dateSinistre ||
+                    m.date_sinistre ||
+                    m.sinistre?.dateSinistre ||
+                    m.sinistre?.date_sinistre
+                ).toLocaleDateString(locale)
               : '—'}
           </td>
         );
@@ -696,8 +704,16 @@ export default function MissionsPage() {
                         <DetailItem
                           label={tf('missions.date_sinistre', 'تاريخ الحادث', 'Date du sinistre')}
                           value={
-                            selectedMission.dateSinistre
-                              ? new Date(selectedMission.dateSinistre).toLocaleDateString(langIsAr ? 'ar' : 'fr-FR')
+                            selectedMission.dateSinistre ||
+                            selectedMission.date_sinistre ||
+                            selectedMission.sinistre?.dateSinistre ||
+                            selectedMission.sinistre?.date_sinistre
+                              ? new Date(
+                                  selectedMission.dateSinistre ||
+                                    selectedMission.date_sinistre ||
+                                    selectedMission.sinistre?.dateSinistre ||
+                                    selectedMission.sinistre?.date_sinistre
+                                ).toLocaleDateString(langIsAr ? 'ar' : 'fr-FR')
                               : '—'
                           }
                         />
