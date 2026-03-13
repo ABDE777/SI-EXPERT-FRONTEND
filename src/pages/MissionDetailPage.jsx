@@ -5,6 +5,9 @@ import { useState, useEffect, useRef } from 'react';
 import { missionsAPI, photosAPI, devisAPI, garagesAPI, rapportsAPI, expertiseAvantAPI, expertiseContradictoireAPI, arbitrageAPI, timelineAPI, documentsAPI } from '../api';
     import api from '../api';
     import { showSuccess, showError, showWarning } from '../components/Notification';
+    import ExpertiseAvantForm from '../components/ExpertiseAvantForm';
+    import ExpertiseContradictoireForm from '../components/ExpertiseContradictoireForm';
+    import TimelineVisualization from '../components/TimelineVisualization';
     import {
       ArrowLeft, AlertTriangle, CheckCircle, XCircle,
       Car, ClipboardList, Camera, UploadCloud, Image,

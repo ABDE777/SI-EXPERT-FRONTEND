@@ -1,0 +1,284 @@
+import { useTranslation } from 'react-i18next';
+import { CheckCircle, Circle, Clock, AlertTriangle, Calendar } from 'lucide-react';
+
+export default function TimelineVisualization({ timelines }) {
+  const { t, i18n } = useTranslation();
+  const langIsAr = (i18n.language || '').toLowerCase().startsWith('ar');
+  const tf = (key, ar, fr) => {
+    const val = t(key);
+    return (val && val !== key) ? val : (langIsAr ? ar : fr);
+  };
+
+  if (!timelines || timelines.length === 0) {
+    return (
+      <div className="card">
+        <div className="card-body" style={{ textAlign: 'center', padding: '40px' }}>
+          <Clock size={48} style={{ color: 'var(--text-secondary)', opacity: 0.5 }} />
+          <p style={{ marginTop: '16px', color: 'var(--text-secondary)' }}>
+            {tf('mission_detail.timeline_tab.no_data', 'لا توجد بيانات الجدول الزمني', 'Aucune donnée de timeline')}
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  // Use the most recent timeline
+  const timeline = timelines[0];
+  const etapes = timeline.etapes || [];
+
+  const getStatusIcon = (statut) => {
+    switch (statut) {
+      case 'TERMINEE':
+        return <CheckCircle size={20} className="text-success" />;
+      case 'EN_COURS':
+        return <Clock size={20} className="text-warning" />;
+      default:
+        return <Circle size={20} className="text-secondary" />;
+    }
+  };
+
+  const getStatusBadge = (statut) => {
+    switch (statut) {
+      case 'TERMINEE':
+        return 'badge-green';
+      case 'EN_COURS':
+        return 'badge-orange';
+      default:
+        return 'badge-gray';
+    }
+  };
+
+  const formatDate = (dateString) => {
+    if (!dateString) return '—';
+    const date = new Date(dateString);
+    return date.toLocaleDateString(langIsAr ? 'ar-MA' : 'fr-FR', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+  };
+
+  const getDeadlineStatus = (etape) => {
+    if (!etape.dateRealisation || !etape.delaiPrevuJours) return null;
+    
+    const dateCreation = new Date(timeline.createdAt);
+    const datePrevu = new Date(dateCreation.getTime() + (etape.delaiPrevuJours * 24 * 60 * 60 * 1000));
+    const dateReelle = new Date(etape.dateRealisation);
+    
+    const estRespecte = etape.respectDelai !== false;
+    
+    return {
+      estRespecte,
+      datePrevu,
+      dateReelle,
+      retard: !estRespecte
+    };
+  };
+
+  return (
+    <div className="card">
+      <div className="card-header">
+        <h3 style={{ margin: 0, fontSize: '16px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <Calendar size={16} />
+          {tf('mission_detail.timeline_tab.title', 'الجدول الزمني', 'Timeline de la mission')}
+          <span className="badge badge-blue" style={{ marginLeft: 'auto' }}>
+            {etapes.filter(e => e.statutEtape === 'TERMINEE').length} / {etapes.length} {tf('mission_detail.timeline_tab.completed', 'مكتملة', 'complétées')}
+          </span>
+        </h3>
+      </div>
+      <div className="card-body">
+        {/* Progress bar */}
+        <div style={{ marginBottom: '24px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px', fontSize: '13px' }}>
+            <span style={{ color: 'var(--text-secondary)' }}>{tf('mission_detail.timeline_tab.progress', 'التقدم', 'Progression')}</span>
+            <span style={{ fontWeight: '600' }}>
+              {Math.round((etapes.filter(e => e.statutEtape === 'TERMINEE').length / etapes.length) * 100)}%
+            </span>
+          </div>
+          <div style={{ 
+            height: '8px', 
+            background: 'var(--bg-secondary)', 
+            borderRadius: '4px',
+            overflow: 'hidden'
+          }}>
+            <div style={{
+              height: '100%',
+              width: `${(etapes.filter(e => e.statutEtape === 'TERMINEE').length / etapes.length) * 100}%`,
+              background: 'linear-gradient(90deg, var(--primary) 0%, var(--success) 100%)',
+              borderRadius: '4px',
+              transition: 'width 0.5s ease'
+            }} />
+          </div>
+        </div>
+
+        {/* Timeline steps */}
+        <div style={{ position: 'relative' }}>
+          {/* Vertical line */}
+          <div style={{
+            position: 'absolute',
+            left: '24px',
+            top: '0',
+            bottom: '0',
+            width: '2px',
+            background: 'var(--border-color)'
+          }} />
+
+          {etapes.map((etape, index) => {
+            const deadlineStatus = getDeadlineStatus(etape);
+            const isCompleted = etape.statutEtape === 'TERMINEE';
+            
+            return (
+              <div
+                key={etape.id}
+                style={{
+                  display: 'flex',
+                  gap: '16px',
+                  marginBottom: '20px',
+                  position: 'relative',
+                  opacity: isCompleted ? 1 : 0.7
+                }}
+              >
+                {/* Icon */}
+                <div style={{
+                  width: '48px',
+                  height: '48px',
+                  borderRadius: '50%',
+                  background: isCompleted ? 'var(--success)' : 'var(--bg-secondary)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: isCompleted ? '#fff' : 'var(--text-secondary)',
+                  flexShrink: 0,
+                  zIndex: 1,
+                  transition: 'all 0.3s ease'
+                }}>
+                  {getStatusIcon(etape.statutEtape)}
+                </div>
+
+                {/* Content */}
+                <div style={{ flex: 1, paddingTop: '4px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
+                    <span style={{ 
+                      fontWeight: '600',
+                      fontSize: '14px',
+                      color: isCompleted ? 'var(--text-color)' : 'var(--text-secondary)'
+                    }}>
+                      {etape.nomEtape}
+                    </span>
+                    <span className={`badge ${getStatusBadge(etape.statutEtape)}`} style={{ fontSize: '11px' }}>
+                      {tf(`timeline.status.${etape.statutEtape?.toLowerCase()}`, etape.statutEtape || 'NON_DEBUTE')}
+                    </span>
+                    
+                    {/* Deadline indicator */}
+                    {deadlineStatus && (
+                      <span 
+                        className={`badge ${deadlineStatus.estRespecte ? 'badge-green' : 'badge-red'}`}
+                        style={{ fontSize: '11px' }}
+                        title={deadlineStatus.estRespecte ? 'Délai respecté' : 'Délai dépassé'}
+                      >
+                        {deadlineStatus.estRespecte ? (
+                          <><CheckCircle size={10} /> {tf('mission_detail.timeline_tab.on_time', 'في الوقت', 'À temps')}</>
+                        ) : (
+                          <><AlertTriangle size={10} /> {tf('mission_detail.timeline_tab.delayed', 'متأخر', 'Retard')}</>
+                        )}
+                      </span>
+                    )}
+                  </div>
+
+                  <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
+                    {isCompleted ? (
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <Calendar size={12} />
+                        {formatDate(etape.dateRealisation)}
+                        {deadlineStatus && !deadlineStatus.estRespecte && (
+                          <span style={{ color: 'var(--error)', marginLeft: '8px' }}>
+                            (Prévu: {deadlineStatus.datePrevu.toLocaleDateString()})
+                          </span>
+                        )}
+                      </div>
+                    ) : (
+                      <span>{tf('mission_detail.timeline_tab.not_started', 'لم يبدأ', 'Non commencé')}</span>
+                    )}
+                  </div>
+
+                  {/* Deadline info for completed steps */}
+                  {deadlineStatus && isCompleted && (
+                    <div style={{ 
+                      fontSize: '11px', 
+                      marginTop: '6px',
+                      padding: '4px 8px',
+                      borderRadius: '4px',
+                      background: deadlineStatus.estRespecte ? 'rgba(76, 175, 80, 0.1)' : 'rgba(244, 67, 54, 0.1)',
+                      color: deadlineStatus.estRespecte ? 'var(--success)' : 'var(--error)',
+                      display: 'inline-block'
+                    }}>
+                      {deadlineStatus.estRespecte 
+                        ? tf('mission_detail.timeline_tab.deadline_respected', 'الموعد محترم', 'Délai respecté')
+                        : tf('mission_detail.timeline_tab.deadline_exceeded', 'تجاوز الموعد', 'Délai dépassé')}
+                    </div>
+                  )}
+                </div>
+
+                {/* Order number */}
+                <div style={{
+                  fontSize: '11px',
+                  color: 'var(--text-secondary)',
+                  fontWeight: '600',
+                  paddingTop: '4px'
+                }}>
+                  #{etape.ordre}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Summary stats */}
+        <div style={{ 
+          marginTop: '24px', 
+          padding: '16px', 
+          background: 'var(--bg-secondary)', 
+          borderRadius: '8px',
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))',
+          gap: '12px'
+        }}>
+          <div style={{ textAlign: 'center' }}>
+            <div style={{ fontSize: '24px', fontWeight: 'bold', color: 'var(--success)' }}>
+              {etapes.filter(e => e.statutEtape === 'TERMINEE').length}
+            </div>
+            <div style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
+              {tf('mission_detail.timeline_tab.completed', 'مكتملة', 'Complétées')}
+            </div>
+          </div>
+          <div style={{ textAlign: 'center' }}>
+            <div style={{ fontSize: '24px', fontWeight: 'bold', color: 'var(--warning)' }}>
+              {etapes.filter(e => e.statutEtape === 'EN_COURS').length}
+            </div>
+            <div style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
+              {tf('mission_detail.timeline_tab.in_progress', 'جارية', 'En cours')}
+            </div>
+          </div>
+          <div style={{ textAlign: 'center' }}>
+            <div style={{ fontSize: '24px', fontWeight: 'bold', color: 'var(--text-secondary)' }}>
+              {etapes.filter(e => e.statutEtape === 'NON_DEBUTE').length}
+            </div>
+            <div style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
+              {tf('mission_detail.timeline_tab.pending', 'قيد الانتظار', 'À faire')}
+            </div>
+          </div>
+          <div style={{ textAlign: 'center' }}>
+            <div style={{ fontSize: '24px', fontWeight: 'bold', color: 'var(--error)' }}>
+              {etapes.filter(e => e.respectDelai === false).length}
+            </div>
+            <div style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
+              {tf('mission_detail.timeline_tab.delayed', 'متأخرة', 'Retards')}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -163,11 +163,19 @@ export const expertiseAvantAPI = {
     api.get(`/missions/${missionId}/expertise-avant`),
   createOrUpdate: (missionId, data) =>
     api.post(`/missions/${missionId}/expertise-avant`, data),
+  uploadCarnetEntretien: (missionId, formData) =>
+    api.post(`/missions/${missionId}/expertise-avant/carnet-entretien`, formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    }),
+  calculerVVADE: (missionId, data) =>
+    api.post(`/missions/${missionId}/expertise-avant/calculer-vvade`, data),
 };
 
 export const expertiseContradictoireAPI = {
   getExpertise: (missionId) =>
     api.get(`/missions/${missionId}/expertise-contradictoire`),
+  createOrUpdate: (missionId, data) =>
+    api.post(`/missions/${missionId}/expertise-contradictoire`, data),
   initier: (missionId, expertAdverse) =>
     api.post(`/missions/${missionId}/expertise-contradictoire/initier`, {
       expertAdverse,
