@@ -83,8 +83,12 @@ export const devisAPI = {
   getDevis: (missionId) => api.get(`/missions/${missionId}/devis`),
   createDevis: (missionId, data) =>
     api.post(`/missions/${missionId}/devis`, data),
-  accorder: (missionId, devisId) =>
-    api.post(`/missions/${missionId}/devis/${devisId}/accorder`),
+  createDevisWithFile: (missionId, formData) =>
+    api.post(`/missions/${missionId}/devis/upload`, formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    }),
+  accorder: (missionId, devisId, data) =>
+    api.post(`/missions/${missionId}/devis/${devisId}/accorder`, data || {}),
 };
 
 // --- Garages ---

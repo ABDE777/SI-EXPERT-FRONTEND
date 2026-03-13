@@ -966,7 +966,7 @@ tbody tr:hover { background: #fafaf9; }
   margin-left: 0;
   margin-right: var(--sidebar-width);
 }
-[dir="rtl"].layout.sidebar-collapsed .main-content {
+[dir="rtl"] .layout.sidebar-collapsed .main-content {
   margin-left: 0;
   margin-right: var(--sidebar-collapsed-width);
 }

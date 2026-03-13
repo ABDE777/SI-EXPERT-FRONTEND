@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react';
     import { useParams, useNavigate } from 'react-router-dom';
     import { useTranslation } from 'react-i18next';
     import { useAuth } from '../context/AuthContext';
-    import { missionsAPI, photosAPI, devisAPI, garagesAPI, rapportsAPI, expertiseAvantAPI, expertiseContradictoireAPI, arbitrageAPI, timelineAPI } from '../api';
+import { missionsAPI, photosAPI, devisAPI, garagesAPI, rapportsAPI, expertiseAvantAPI, expertiseContradictoireAPI, arbitrageAPI, timelineAPI, documentsAPI } from '../api';
     import api from '../api';
     import { showSuccess, showError, showWarning } from '../components/Notification';
     import {
@@ -73,10 +73,25 @@ export default function MissionDetailPage() {
       const [arbitrage, setArbitrage] = useState(null);
 
       const [devisForm, setDevisForm] = useState({
-        montantPieces: '', montantPeinture: '', montantMainOeuvre: '',
-        observations: '', typeOperation: 'REPARATION', garageId: null,
+        typeDevis: 'principal',
+        montantPieces: '',
+        montantPeinture: '',
+        montantMainOeuvre: '',
+        typeOperation: 'REPARATION',
+        garageId: '',
+        observation: '',
+        demanderExpertiseContradictoire: false,
       });
       const [devisLoading, setDevisLoading] = useState(false);
+      const [selectedDevisId, setSelectedDevisId] = useState('');
+      const [accordForm, setAccordForm] = useState({
+        montantPieces: '',
+        montantPeinture: '',
+        montantMainOeuvre: '',
+        typeOperation: 'REPARATION',
+        observation: '',
+      });
+      const [devisFile, setDevisFile] = useState(null);
       const [garages, setGarages] = useState([]);
       const [dataError, setDataError] = useState(null);
 
@@ -228,27 +243,71 @@ export default function MissionDetailPage() {
       };
 
       const createDevis = async (e) => {
-        e.preventDefault(); setDevisLoading(true);
+        e.preventDefault();
+        setDevisLoading(true);
         try {
-          const r = await devisAPI.createDevis(id, {
-            ...devisForm,
+          const payload = {
+            typeDevis: devisForm.typeDevis,
+            garage: devisForm.garageId ? { id: devisForm.garageId } : null,
+            typeOperation: devisForm.typeOperation,
             montantPieces: parseFloat(devisForm.montantPieces) || 0,
             montantPeinture: parseFloat(devisForm.montantPeinture) || 0,
             montantMainOeuvre: parseFloat(devisForm.montantMainOeuvre) || 0,
+            observation: devisForm.observation || '',
+          };
+          // 1) Créer le devis (JSON simple)
+          const r = await devisAPI.createDevis(id, payload);
+          const created = r.data;
+          setDevis(prev => [...prev, created]);
+
+          // 2) Si un fichier est sélectionné, l'uploader comme document DEVIS_IMAGE
+          if (devisFile) {
+            const fd = new FormData();
+            fd.append('file', devisFile);
+            fd.append('nomDocument', created?.id ? `Devis-${created.id}` : devisFile.name);
+            fd.append('categorie', 'DEVIS_IMAGE');
+            try {
+              await documentsAPI.upload(id, fd);
+            } catch (err) {
+              console.warn('Upload devis image failed', err);
+            }
+          }
+
+          setDevisForm({
+            typeDevis: 'principal',
+            montantPieces: '',
+            montantPeinture: '',
+            montantMainOeuvre: '',
+            typeOperation: 'REPARATION',
+            garageId: '',
+            observation: '',
+            demanderExpertiseContradictoire: false,
           });
-          setDevis(prev => [...prev, r.data]);
-          setDevisForm({ montantPieces: '', montantPeinture: '', montantMainOeuvre: '', observations: '', typeOperation: 'REPARATION', garageId: null });
+          setDevisFile(null);
           showSuccess('Devis créé avec succès');
         } catch (e) {
           showError(e.response?.data?.message || 'Erreur lors de la création du devis');
+        } finally {
+          setDevisLoading(false);
         }
-        finally { setDevisLoading(false); }
       };
 
-      const accorderDevis = async (devisId) => {
+      const accorderDevis = async (e) => {
+        e.preventDefault();
+        if (!selectedDevisId) {
+          showWarning('Veuillez sélectionner un devis à accorder');
+          return;
+        }
         try {
-          const r = await devisAPI.accorder(id, devisId);
-          setDevis(prev => prev.map(d => d.id === devisId ? r.data : d));
+          const body = {
+            typeOperation: accordForm.typeOperation,
+            montantPieces: accordForm.montantPieces ? parseFloat(accordForm.montantPieces) : undefined,
+            montantPeinture: accordForm.montantPeinture ? parseFloat(accordForm.montantPeinture) : undefined,
+            montantMainOeuvre: accordForm.montantMainOeuvre ? parseFloat(accordForm.montantMainOeuvre) : undefined,
+            observation: accordForm.observation || undefined,
+          };
+          const r = await devisAPI.accorder(id, selectedDevisId, body);
+          setDevis(prev => prev.map(d => d.id === selectedDevisId ? r.data : d));
           showSuccess('Devis accordé avec succès');
         } catch (e) {
           showError(e.response?.data?.message || 'Erreur lors de l\'accord du devis');
@@ -1266,7 +1325,8 @@ export default function MissionDetailPage() {
 
           {/* Tab: Devis */}
           {tab === 'devis' && (
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.1fr) minmax(0, 0.9fr)', gap: 20 }}>
+              {/* Section Ajouter devis */}
               <div className="card">
                 <div className="card-header">
                   <span className="card-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -1276,80 +1336,352 @@ export default function MissionDetailPage() {
                 <div className="card-body">
                   <form onSubmit={createDevis}>
                     <div className="form-group">
+                      <label className="form-label">{tf('mission_detail.devis_tab.type_devis', 'نوع العرض', 'Type de devis')}</label>
+                      <select
+                        className="form-control"
+                        value={devisForm.typeDevis}
+                        onChange={e => setDevisForm(p => ({ ...p, typeDevis: e.target.value }))}
+                        disabled={!canEdit}
+                      >
+                        <option value="principal">{tf('mission_detail.devis_tab.type_devis_principal', 'عرض رئيسي', 'Principal')}</option>
+                        <option value="additionnel">{tf('mission_detail.devis_tab.type_devis_additionnel', 'عرض إضافي', 'Additionnel')}</option>
+                      </select>
+                    </div>
+
+                    {/* Upload image du devis */}
+                    <div className="form-group">
+                      <label className="form-label">{tf('mission_detail.devis_tab.upload_image', 'تحميل صورة العرض', 'Uploader le devis (image)')}</label>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="form-control"
+                        onChange={e => setDevisFile(e.target.files[0] || null)}
+                        disabled={!canEdit}
+                      />
+                      <small className="text-muted">
+                        {tf('mission_detail.devis_tab.upload_image_hint', 'سيتم حفظ الصورة كوثيقة من نوع DEVIS_IMAGE', 'Lʼimage sera enregistrée comme document de type DEVIS_IMAGE')}
+                      </small>
+                    </div>
+
+                    {/* Garage avec sélection simple (liste existante) */}
+                    <div className="form-group">
+                      <label className="form-label">{t('mission_detail.devis_tab.garage')}</label>
+                      <select
+                        className="form-control"
+                        value={devisForm.garageId}
+                        onChange={e => setDevisForm(p => ({ ...p, garageId: e.target.value }))}
+                        disabled={!canEdit}
+                      >
+                        <option value="">{t('mission_detail.devis_tab.select_garage')}</option>
+                        {garages.map(g => (
+                          <option key={g.id} value={g.id}>{g.nom}</option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div className="form-group">
                       <label className="form-label">{t('mission_detail.devis_tab.type_op')}</label>
-                      <select className="form-control" value={devisForm.typeOperation}
-                        onChange={e => setDevisForm(p => ({ ...p, typeOperation: e.target.value }))}>
+                      <select
+                        className="form-control"
+                        value={devisForm.typeOperation}
+                        onChange={e => setDevisForm(p => ({ ...p, typeOperation: e.target.value }))}
+                        disabled={!canEdit}
+                      >
                         <option value="REPARATION">{t('mission_detail.devis_tab.type_reparation')}</option>
                         <option value="PIECES_ORIGINE">{t('mission_detail.devis_tab.type_pieces_origine')}</option>
                         <option value="PIECES_ADAPTABLES">{t('mission_detail.devis_tab.type_pieces_adaptables')}</option>
                         <option value="PIECES_OCCASION">{t('mission_detail.devis_tab.type_pieces_occasion')}</option>
                       </select>
                     </div>
-                    <div className="form-group">
-                      <label className="form-label">{t('mission_detail.devis_tab.garage')}</label>
-                      <select className="form-control" value={devisForm.garageId || ''}
-                        onChange={e => setDevisForm(p => ({ ...p, garageId: e.target.value || null }))}>
-                        <option value="">{t('mission_detail.devis_tab.select_garage')}</option>
-                        {garages.map(g => <option key={g.id} value={g.id}>{g.nom}</option>)}
-                      </select>
-                    </div>
+
                     {[
                       ['montantPieces', t('mission_detail.devis_tab.pieces')],
                       ['montantPeinture', t('mission_detail.devis_tab.peinture')],
                       ['montantMainOeuvre', t('mission_detail.devis_tab.mo')],
-                    ].map(([k, l]) => (
+                    ].map(([k, label]) => (
                       <div className="form-group" key={k}>
-                        <label className="form-label">{l}</label>
-                        <input type="number" step="0.01" min="0" className="form-control"
-                          value={devisForm[k]} onChange={e => setDevisForm(p => ({ ...p, [k]: e.target.value }))} />
+                        <label className="form-label">{label}</label>
+                        <input
+                          type="number"
+                          step="0.01"
+                          min="0"
+                          className="form-control"
+                          value={devisForm[k]}
+                          onChange={e => setDevisForm(p => ({ ...p, [k]: e.target.value }))}
+                          disabled={!canEdit}
+                        />
                       </div>
                     ))}
-                  <div className="form-group">
-                    <label className="form-label">{t('mission_detail.devis_tab.observations')}</label>
-                    <textarea className="form-control" rows={2} value={devisForm.observations}
-                      onChange={e => setDevisForm(p => ({ ...p, observations: e.target.value }))} disabled={!canEdit} />
-                  </div>
-                    <button type="submit" className="btn btn-primary" disabled={!canEdit || devisLoading} style={{ width: '100%', justifyContent: 'center' }}>
-                      {devisLoading
-                        ? <span className="loading-spin" style={{ width: 16, height: 16 }} />
-                        : <><Save size={14} /> {t('mission_detail.devis_tab.create_btn')}</>}
+
+                    {/* Montant total calculé (lecture seule) */}
+                    <div className="form-group">
+                      <label className="form-label">{tf('mission_detail.devis_tab.montant_total', 'المبلغ الإجمالي للعرض', 'Montant total du devis')}</label>
+                      <input
+                        type="text"
+                        className="form-control"
+                        disabled
+                        value={['montantPieces', 'montantPeinture', 'montantMainOeuvre']
+                          .map(k => parseFloat(devisForm[k]) || 0)
+                          .reduce((a, b) => a + b, 0)
+                          .toFixed(2) + ' DH'}
+                      />
+                    </div>
+
+                    {/* Demander expertise contradictoire */}
+                    <div className="form-group">
+                      <label className="form-label">{tf('mission_detail.devis_tab.demander_contradictoire', 'طلب خبرة تناقضية', 'Demander expertise contradictoire')}</label>
+                      <div style={{ display: 'flex', gap: 16, fontSize: 13 }}>
+                        <label style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                          <input
+                            type="radio"
+                            name="demanderContradictoire"
+                            checked={!!devisForm.demanderExpertiseContradictoire}
+                            onChange={() => setDevisForm(p => ({ ...p, demanderExpertiseContradictoire: true }))}
+                            disabled={!canEdit}
+                          />
+                          {t('common.yes') || 'Oui'}
+                        </label>
+                        <label style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                          <input
+                            type="radio"
+                            name="demanderContradictoire"
+                            checked={!devisForm.demanderExpertiseContradictoire}
+                            onChange={() => setDevisForm(p => ({ ...p, demanderExpertiseContradictoire: false }))}
+                            disabled={!canEdit}
+                          />
+                          {t('common.no') || 'Non'}
+                        </label>
+                      </div>
+                    </div>
+
+                    <div className="form-group">
+                      <label className="form-label">{t('mission_detail.devis_tab.observations')}</label>
+                      <textarea
+                        className="form-control"
+                        rows={2}
+                        value={devisForm.observation}
+                        onChange={e => setDevisForm(p => ({ ...p, observation: e.target.value }))}
+                        disabled={!canEdit}
+                      />
+                    </div>
+
+                    <button
+                      type="submit"
+                      className="btn btn-primary"
+                      disabled={!canEdit || devisLoading}
+                      style={{ width: '100%', justifyContent: 'center' }}
+                    >
+                      {devisLoading ? (
+                        <span className="loading-spin" style={{ width: 16, height: 16 }} />
+                      ) : (
+                        <>
+                          <Save size={14} /> {t('mission_detail.devis_tab.create_btn')}
+                        </>
+                      )}
                     </button>
                   </form>
                 </div>
               </div>
 
-              <div className="card">
-                <div className="card-header">
-                  <span className="card-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <Briefcase size={16} /> {t('mission_detail.devis_tab.existing')}
-                  </span>
-                </div>
-                {devis.length === 0 ? (
-                  <div className="empty-state"><div className="empty-icon"><Briefcase size={40} strokeWidth={1} /></div><p>{t('mission_detail.devis_tab.no_devis')}</p></div>
-                ) : (
-                  <div style={{ padding: '0 16px' }}>
-                    {devis.map(d => (
-                      <div key={d.id} style={{ padding: '16px 0', borderBottom: '1px solid var(--border)' }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
-                          <span style={{ fontWeight: 700, fontSize: 16 }}>{parseFloat(d.montantTotal).toFixed(2)} DH</span>
-                          {d.estAccorde
-                            ? <span className="badge badge-green" style={{ gap: 4 }}><Check size={11} /> {t('mission_detail.devis_tab.accorded')}</span>
-                            : canEdit && <button className="btn btn-sm btn-success" onClick={() => accorderDevis(d.id)}>{t('mission_detail.devis_tab.accord_btn')}</button>
-                          }
-                        </div>
-                        <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-                          {t('mission_detail.devis_tab.pieces')}: {d.montantPieces} · {t('mission_detail.devis_tab.peinture')}: {d.montantPeinture} · {t('mission_detail.devis_tab.mo')}: {d.montantMainOeuvre}
-                        </div>
-                        {d.garageNom && (
-                          <div style={{ fontSize: 12, marginTop: 4, display: 'flex', alignItems: 'center', gap: 5 }}>
-                            <Building2 size={12} /> {d.garageNom}
-                          </div>
-                        )}
-                        {d.observations && <div style={{ fontSize: 12, marginTop: 4, fontStyle: 'italic' }}>{d.observations}</div>}
-                      </div>
-                    ))}
+              {/* Colonne droite : Accorder devis + Liste devis */}
+              <div style={{ display: 'grid', gap: 16 }}>
+                {/* Accorder devis */}
+                <div className="card">
+                  <div className="card-header">
+                    <span className="card-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <CheckCircle size={16} /> {tf('mission_detail.devis_tab.accorder_title', 'الموافقة على عرض', 'Accorder un devis')}
+                    </span>
                   </div>
-                )}
+                  <div className="card-body">
+                    {devis.length === 0 ? (
+                      <div className="empty-state" style={{ padding: 10 }}>
+                        {t('mission_detail.devis_tab.no_devis')}
+                      </div>
+                    ) : (
+                      <form onSubmit={accorderDevis}>
+                        <div className="form-group">
+                          <label className="form-label">
+                            {tf('mission_detail.devis_tab.select_devis', 'اختر العرض للموافقة', 'Sélectionner le devis à accorder')}
+                          </label>
+                          <select
+                            className="form-control"
+                            value={selectedDevisId}
+                            onChange={e => {
+                              const idVal = e.target.value;
+                              setSelectedDevisId(idVal);
+                              const d = devis.find(x => x.id === idVal);
+                              if (d) {
+                                setAccordForm({
+                                  montantPieces: d.montantPieces || '',
+                                  montantPeinture: d.montantPeinture || '',
+                                  montantMainOeuvre: d.montantMainOeuvre || '',
+                                  typeOperation: d.typeOperation || 'REPARATION',
+                                  observation: d.observation || '',
+                                });
+                              }
+                            }}
+                            disabled={!canEdit}
+                          >
+                            <option value="">{tf('mission_detail.devis_tab.select_devis_placeholder', 'اختر عرضاً', '--- Choisir un devis ---')}</option>
+                            {devis.map(d => (
+                              <option key={d.id} value={d.id}>
+                                {(d.typeDevis || '').toUpperCase()} · {(d.garage && d.garage.nom) || d.garageNom || t('mission_detail.devis_tab.garage')}{' '}
+                                · {(d.montantTotal != null ? parseFloat(d.montantTotal).toFixed(2) : '0.00')} DH
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+
+                        {/* Garage affiché */}
+                        {selectedDevisId && (() => {
+                          const d = devis.find(x => x.id === selectedDevisId);
+                          if (!d) return null;
+                          const garageName = (d.garage && d.garage.nom) || d.garageNom;
+                          return garageName ? (
+                            <div className="form-group">
+                              <label className="form-label">{t('mission_detail.devis_tab.garage')}</label>
+                              <div style={{ fontSize: 13, display: 'flex', alignItems: 'center', gap: 6 }}>
+                                <Building2 size={14} /> {garageName}
+                              </div>
+                            </div>
+                          ) : null;
+                        })()}
+
+                        <div className="form-group">
+                          <label className="form-label">{t('mission_detail.devis_tab.type_op')}</label>
+                          <select
+                            className="form-control"
+                            value={accordForm.typeOperation}
+                            onChange={e => setAccordForm(p => ({ ...p, typeOperation: e.target.value }))}
+                            disabled={!canEdit}
+                          >
+                            <option value="REPARATION">{t('mission_detail.devis_tab.type_reparation')}</option>
+                            <option value="PIECES_ORIGINE">{t('mission_detail.devis_tab.type_pieces_origine')}</option>
+                            <option value="PIECES_ADAPTABLES">{t('mission_detail.devis_tab.type_pieces_adaptables')}</option>
+                            <option value="PIECES_OCCASION">{t('mission_detail.devis_tab.type_pieces_occasion')}</option>
+                          </select>
+                        </div>
+
+                        {[
+                          ['montantPieces', t('mission_detail.devis_tab.pieces')],
+                          ['montantPeinture', t('mission_detail.devis_tab.peinture')],
+                          ['montantMainOeuvre', t('mission_detail.devis_tab.mo')],
+                        ].map(([k, label]) => (
+                          <div className="form-group" key={k}>
+                            <label className="form-label">{label}</label>
+                            <input
+                              type="number"
+                              step="0.01"
+                              min="0"
+                              className="form-control"
+                              value={accordForm[k]}
+                              onChange={e => setAccordForm(p => ({ ...p, [k]: e.target.value }))}
+                              disabled={!canEdit}
+                            />
+                          </div>
+                        ))}
+
+                        <div className="form-group">
+                          <label className="form-label">{tf('mission_detail.devis_tab.montant_total_accorde', 'المبلغ الإجمالي الموافق عليه', 'Montant total du devis accordé')}</label>
+                          <input
+                            type="text"
+                            className="form-control"
+                            disabled
+                            value={['montantPieces', 'montantPeinture', 'montantMainOeuvre']
+                              .map(k => parseFloat(accordForm[k]) || 0)
+                              .reduce((a, b) => a + b, 0)
+                              .toFixed(2) + ' DH'}
+                          />
+                        </div>
+
+                        <div className="form-group">
+                          <label className="form-label">{t('mission_detail.devis_tab.observations')}</label>
+                          <textarea
+                            className="form-control"
+                            rows={2}
+                            value={accordForm.observation}
+                            onChange={e => setAccordForm(p => ({ ...p, observation: e.target.value }))}
+                            disabled={!canEdit}
+                          />
+                        </div>
+
+                        <button
+                          type="submit"
+                          className="btn btn-success"
+                          disabled={!canEdit || !selectedDevisId}
+                          style={{ width: '100%', justifyContent: 'center' }}
+                        >
+                          <Check size={14} /> {t('mission_detail.devis_tab.accord_btn')}
+                        </button>
+                      </form>
+                    )}
+                  </div>
+                </div>
+
+                {/* Liste devis */}
+                <div className="card">
+                  <div className="card-header">
+                    <span className="card-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <Briefcase size={16} /> {t('mission_detail.devis_tab.existing')}
+                    </span>
+                  </div>
+                  {devis.length === 0 ? (
+                    <div className="empty-state">
+                      <div className="empty-icon">
+                        <Briefcase size={40} strokeWidth={1} />
+                      </div>
+                      <p>{t('mission_detail.devis_tab.no_devis')}</p>
+                    </div>
+                  ) : (
+                    <div style={{ padding: '0 16px' }}>
+                      {devis.map(d => (
+                        <div key={d.id} style={{ padding: '12px 0', borderBottom: '1px solid var(--border)', fontSize: 13 }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                              <span style={{ fontWeight: 700, fontSize: 14 }}>
+                                {(d.montantTotal != null ? parseFloat(d.montantTotal).toFixed(2) : '0.00')} DH
+                              </span>
+                              <span className="text-muted" style={{ fontSize: 11 }}>
+                                {d.montantPieces} / {d.montantPeinture} / {d.montantMainOeuvre}
+                              </span>
+                            </div>
+                            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4 }}>
+                              {d.estAccorde || d.accorde ? (
+                                <span className="badge badge-green" style={{ gap: 4 }}>
+                                  <Check size={11} /> {t('mission_detail.devis_tab.accorded')}
+                                </span>
+                              ) : (
+                                <span className="badge badge-gray" style={{ fontSize: 11 }}>
+                                  {tf('mission_detail.devis_tab.a_valider', 'في انتظار الموافقة', 'À valider')}
+                                </span>
+                              )}
+                              {d.typeDevis && (
+                                <span className="badge badge-blue" style={{ fontSize: 10 }}>
+                                  {(d.typeDevis || '').toUpperCase()}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                          {((d.garage && d.garage.nom) || d.garageNom) && (
+                            <div style={{ fontSize: 12, marginTop: 2, display: 'flex', alignItems: 'center', gap: 5 }}>
+                              <Building2 size={12} /> {(d.garage && d.garage.nom) || d.garageNom}
+                            </div>
+                          )}
+                          {d.typeOperation && (
+                            <div style={{ fontSize: 11, marginTop: 2 }} className="text-muted">
+                              {tf('mission_detail.devis_tab.type_op', 'نوع العملية', "Type d'opération")}: {d.typeOperation}
+                            </div>
+                          )}
+                          {d.observation && (
+                            <div style={{ fontSize: 11, marginTop: 4, fontStyle: 'italic' }}>
+                              {d.observation}
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
           )}

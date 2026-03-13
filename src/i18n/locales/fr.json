@@ -200,7 +200,19 @@
       "type_reparation": "Réparation",
       "type_pieces_origine": "Pièces d'origine",
       "type_pieces_adaptables": "Pièces adaptables",
-      "type_pieces_occasion": "Pièces d'occasion"
+      "type_pieces_occasion": "Pièces d'occasion",
+      "type_devis": "Type de devis",
+      "type_devis_principal": "Principal",
+      "type_devis_additionnel": "Additionnel",
+      "upload_image": "Uploader le devis (image)",
+      "upload_image_hint": "L'image sera enregistrée comme document de type DEVIS_IMAGE",
+      "montant_total": "Montant total du devis",
+      "demander_contradictoire": "Demander expertise contradictoire",
+      "montant_total_accorde": "Montant total du devis accordé",
+      "accorder_title": "Accorder un devis",
+      "select_devis": "Sélectionner le devis à accorder",
+      "select_devis_placeholder": "--- Choisir un devis ---",
+      "a_valider": "À valider"
     },
     "modal_refus": {
       "title": "Refuser la mission",
@@ -332,7 +344,9 @@
     "inactive": "Inactif",
     "error": "Une erreur est survenue",
     "create": "Créer",
-    "update": "Mettre à jour"
+    "update": "Mettre à jour",
+    "yes": "Oui",
+    "no": "Non"
   },
   "table": {
     "ref": "Référence",

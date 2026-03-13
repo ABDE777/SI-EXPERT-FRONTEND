@@ -200,7 +200,19 @@
       "type_reparation": "إصلاح",
       "type_pieces_origine": "قطع أصلية",
       "type_pieces_adaptables": "قطع قابلة للتكيف",
-      "type_pieces_occasion": "قطع مستعملة"
+      "type_pieces_occasion": "قطع مستعملة",
+      "type_devis": "نوع العرض",
+      "type_devis_principal": "رئيسي",
+      "type_devis_additionnel": "إضافي",
+      "upload_image": "تحميل صورة العرض",
+      "upload_image_hint": "سيتم حفظ الصورة كوثيقة من نوع DEVIS_IMAGE",
+      "montant_total": "المبلغ الإجمالي للعرض",
+      "demander_contradictoire": "طلب خبرة تناقضية",
+      "montant_total_accorde": "المبلغ الإجمالي الموافق عليه",
+      "accorder_title": "الموافقة على عرض",
+      "select_devis": "اختر العرض للموافقة",
+      "select_devis_placeholder": "--- اختر عرضاً ---",
+      "a_valider": "في انتظار الموافقة"
     },
     "modal_refus": {
       "title": "رفض المهمة",
@@ -332,7 +344,9 @@
     "error": "حدث خطأ",
     "create": "إنشاء",
     "update": "تحديث",
-    "copied": "تم النسخ إلى الحافظة"
+    "copied": "تم النسخ إلى الحافظة",
+    "yes": "نعم",
+    "no": "لا"
   },
   "table": {
     "ref": "المرجع",
