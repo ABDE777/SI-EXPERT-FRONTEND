@@ -94,6 +94,26 @@ export default function MissionDetailPage() {
       const [accordModalDevis, setAccordModalDevis] = useState(null);
       const [accordModalObservation, setAccordModalObservation] = useState('');
       const [accordSaving, setAccordSaving] = useState(false);
+      const [accordModalForm, setAccordModalForm] = useState({
+        montantPieces: 0,
+        montantPeinture: 0,
+        montantMainOeuvre: 0,
+        typeOperation: 'REPARATION',
+      });
+      const [garageSearchQuery, setGarageSearchQuery] = useState('');
+      const [garageDropdownOpen, setGarageDropdownOpen] = useState(false);
+      const garageInputRef = useRef(null);
+
+      // Close garage dropdown when clicking outside
+      useEffect(() => {
+        const handleClickOutside = (event) => {
+          if (garageInputRef.current && !garageInputRef.current.contains(event.target)) {
+            setGarageDropdownOpen(false);
+          }
+        };
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => document.removeEventListener('mousedown', handleClickOutside);
+      }, []);
 
       useEffect(() => {
         // reset pagination when devis list changes
@@ -311,6 +331,13 @@ export default function MissionDetailPage() {
       const openAccordModal = (devisItem) => {
         setAccordModalDevis(devisItem);
         setAccordModalObservation('');
+        // Initialize form with current devis values
+        setAccordModalForm({
+          montantPieces: parseFloat(devisItem.montantPieces) || 0,
+          montantPeinture: parseFloat(devisItem.montantPeinture) || 0,
+          montantMainOeuvre: parseFloat(devisItem.montantMainOeuvre) || 0,
+          typeOperation: devisItem.typeOperation || 'REPARATION',
+        });
         setAccordModalOpen(true);
       };
 
@@ -320,6 +347,10 @@ export default function MissionDetailPage() {
         try {
           const body = {
             observation: accordModalObservation || undefined,
+            montantPieces: accordModalForm.montantPieces,
+            montantPeinture: accordModalForm.montantPeinture,
+            montantMainOeuvre: accordModalForm.montantMainOeuvre,
+            typeOperation: accordModalForm.typeOperation,
           };
           const r = await devisAPI.accorder(id, accordModalDevis.id, body);
           // recharger la liste complète pour refléter montantTotal / statut
@@ -1432,20 +1463,95 @@ export default function MissionDetailPage() {
                       </small>
                     </div>
 
-                    {/* Garage avec sélection simple (liste existante) */}
-                    <div className="form-group">
+                    {/* Garage avec recherche prédictive (autocomplete) */}
+                    <div className="form-group" ref={garageInputRef}>
                       <label className="form-label">{t('mission_detail.devis_tab.garage')}</label>
-                      <select
-                        className="form-control"
-                        value={devisForm.garageId}
-                        onChange={e => setDevisForm(p => ({ ...p, garageId: e.target.value }))}
-                        disabled={!canEdit}
-                      >
-                        <option value="">{t('mission_detail.devis_tab.select_garage')}</option>
-                        {garages.map(g => (
-                          <option key={g.id} value={g.id}>{g.nom}</option>
-                        ))}
-                      </select>
+                      <div style={{ position: 'relative' }}>
+                        <input
+                          type="text"
+                          className="form-control"
+                          value={devisForm.garageId ? (garages.find(g => g.id === devisForm.garageId)?.nom || '') : garageSearchQuery}
+                          onChange={e => {
+                            setGarageSearchQuery(e.target.value);
+                            setDevisForm(p => ({ ...p, garageId: '' }));
+                            setGarageDropdownOpen(true);
+                          }}
+                          onFocus={() => setGarageDropdownOpen(true)}
+                          placeholder={t('mission_detail.devis_tab.select_garage')}
+                          disabled={!canEdit}
+                          autoComplete="off"
+                        />
+                        {garageDropdownOpen && canEdit && (
+                          <div style={{
+                            position: 'absolute',
+                            top: '100%',
+                            left: 0,
+                            right: 0,
+                            zIndex: 1000,
+                            border: '1px solid var(--border)',
+                            borderRadius: 8,
+                            background: 'var(--card-bg)',
+                            boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
+                            maxHeight: 200,
+                            overflowY: 'auto',
+                            marginTop: 4,
+                          }}>
+                            {/* Option: Garage personnalisé (si recherche ne correspond à rien) */}
+                            {garageSearchQuery.trim() && !garages.some(g => 
+                              g.nom.toLowerCase().includes(garageSearchQuery.toLowerCase())
+                            ) && (
+                              <div
+                                style={{
+                                  padding: '10px 12px',
+                                  cursor: 'pointer',
+                                  borderBottom: '1px solid var(--border)',
+                                  fontSize: 13,
+                                }}
+                                onClick={() => {
+                                  // Garage personnalisé - on garde le nom mais pas d'ID
+                                  setDevisForm(p => ({ ...p, garageId: '', garageName: garageSearchQuery }));
+                                  setGarageDropdownOpen(false);
+                                }}
+                              >
+                                <strong>+ {t('mission_detail.devis_tab.add_custom_garage') || 'Ajouter le garage personnalisé:'} {garageSearchQuery}</strong>
+                              </div>
+                            )}
+                            {/* Liste des garages filtrés */}
+                            {garages
+                              .filter(g => g.nom.toLowerCase().includes(garageSearchQuery.toLowerCase()))
+                              .slice(0, 10)
+                              .map(g => (
+                                <div
+                                  key={g.id}
+                                  style={{
+                                    padding: '10px 12px',
+                                    cursor: 'pointer',
+                                    borderBottom: '1px solid var(--border)',
+                                    fontSize: 13,
+                                    background: devisForm.garageId === g.id ? 'var(--brand-light)' : 'transparent',
+                                  }}
+                                  onClick={() => {
+                                    setDevisForm(p => ({ ...p, garageId: g.id }));
+                                    setGarageSearchQuery(g.nom);
+                                    setGarageDropdownOpen(false);
+                                  }}
+                                >
+                                  {g.nom}
+                                  {g.ville && <span className="text-muted" style={{ marginLeft: 8 }}>— {g.ville}</span>}
+                                </div>
+                              ))
+                            }
+                            {garages.filter(g => g.nom.toLowerCase().includes(garageSearchQuery.toLowerCase())).length === 0 && !garageSearchQuery && (
+                              <div style={{ padding: '10px 12px', fontSize: 13, color: 'var(--text-muted)' }}>
+                                {t('mission_detail.devis_tab.no_garages') || 'Aucun garage disponible'}
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                      <small className="text-muted">
+                        {t('mission_detail.devis_tab.garage_hint') || 'Recherchez un garage ou saisissez un nom personnalisé'}
+                      </small>
                     </div>
 
                     <div className="form-group">
@@ -1795,17 +1901,120 @@ export default function MissionDetailPage() {
             </div>
           )}
 
-        {/* Modal accord devis (observations) */}
+        {/* Modal accord devis (avec modification des montants) */}
         {accordModalOpen && accordModalDevis && (
           <div className="modal-overlay" onClick={() => !accordSaving && setAccordModalOpen(false)}>
             <div className="modal" onClick={e => e.stopPropagation()}>
               <div className="modal-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <CheckCircle size={18} color="var(--success)" /> {tf('mission_detail.devis_tab.accorder_title', 'الموافقة على عرض', 'Accorder un devis')}
               </div>
-              <div style={{ fontSize: 13, marginBottom: 8 }}>
-                <strong>{(accordModalDevis.montantTotal != null ? parseFloat(accordModalDevis.montantTotal).toFixed(2) : '0.00')} DH</strong>{' '}
-                · {(accordModalDevis.garage && accordModalDevis.garage.nom) || accordModalDevis.garageNom || t('mission_detail.devis_tab.garage')}
+              
+              {/* Info: Garage et montant actuel */}
+              <div style={{ 
+                background: 'var(--bg-secondary)', 
+                padding: 12, 
+                borderRadius: 8, 
+                marginBottom: 16,
+                fontSize: 13 
+              }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
+                  <span style={{ color: 'var(--text-muted)' }}>
+                    {(accordModalDevis.garage && accordModalDevis.garage.nom) || accordModalDevis.garageNom || t('mission_detail.devis_tab.garage')}
+                  </span>
+                  <strong style={{ color: 'var(--brand)' }}>
+                    {(accordModalDevis.montantTotal != null ? parseFloat(accordModalDevis.montantTotal).toFixed(2) : '0.00')} DH
+                  </strong>
+                </div>
+                <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                  {tf('mission_detail.devis_tab.current_amount', 'المبلغ الحالي', 'Montant actuel')}: 
+                  {parseFloat(accordModalDevis.montantPieces || 0).toFixed(2)} / 
+                  {parseFloat(accordModalDevis.montantPeinture || 0).toFixed(2)} / 
+                  {parseFloat(accordModalDevis.montantMainOeuvre || 0).toFixed(2)} DH
+                </div>
               </div>
+
+              {/* Champs de saisie des montants accordés */}
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 12 }}>
+                <div className="form-group" style={{ marginBottom: 0 }}>
+                  <label className="form-label" style={{ fontSize: 12 }}>
+                    {tf('mission_detail.devis_tab.pieces_accordees', 'قطع المتفق عليها', 'Pièces accordées')} (DH)
+                  </label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    className="form-control"
+                    value={accordModalForm.montantPieces}
+                    onChange={e => setAccordModalForm(p => ({ ...p, montantPieces: parseFloat(e.target.value) || 0 }))}
+                    disabled={accordSaving}
+                  />
+                </div>
+                <div className="form-group" style={{ marginBottom: 0 }}>
+                  <label className="form-label" style={{ fontSize: 12 }}>
+                    {tf('mission_detail.devis_tab.peinture_accordee', 'الدهان المتفق عليه', 'Peinture accordée')} (DH)
+                  </label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    className="form-control"
+                    value={accordModalForm.montantPeinture}
+                    onChange={e => setAccordModalForm(p => ({ ...p, montantPeinture: parseFloat(e.target.value) || 0 }))}
+                    disabled={accordSaving}
+                  />
+                </div>
+              </div>
+
+              <div className="form-group" style={{ marginBottom: 12 }}>
+                <label className="form-label" style={{ fontSize: 12 }}>
+                  {tf('mission_detail.devis_tab.mo_accordee', 'العمالة المتفق عليها', 'Main dʼœuvre accordée')} (DH)
+                </label>
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  className="form-control"
+                  value={accordModalForm.montantMainOeuvre}
+                  onChange={e => setAccordModalForm(p => ({ ...p, montantMainOeuvre: parseFloat(e.target.value) || 0 }))}
+                  disabled={accordSaving}
+                />
+              </div>
+
+              {/* Type d'opération */}
+              <div className="form-group" style={{ marginBottom: 12 }}>
+                <label className="form-label" style={{ fontSize: 12 }}>
+                  {tf('mission_detail.devis_tab.type_op', 'نوع العملية', "Type d'opération")}
+                </label>
+                <select
+                  className="form-control"
+                  value={accordModalForm.typeOperation}
+                  onChange={e => setAccordModalForm(p => ({ ...p, typeOperation: e.target.value }))}
+                  disabled={accordSaving}
+                >
+                  <option value="REPARATION">{t('mission_detail.devis_tab.type_reparation')}</option>
+                  <option value="PIECES_ORIGINE">{t('mission_detail.devis_tab.type_pieces_origine')}</option>
+                  <option value="PIECES_ADAPTABLES">{t('mission_detail.devis_tab.type_pieces_adaptables')}</option>
+                  <option value="PIECES_OCCASION">{t('mission_detail.devis_tab.type_pieces_occasion')}</option>
+                </select>
+              </div>
+
+              {/* Montant total accordé (calculé) */}
+              <div style={{ 
+                background: 'var(--brand-light)', 
+                padding: 12, 
+                borderRadius: 8, 
+                marginBottom: 16,
+                textAlign: 'center'
+              }}>
+                <div style={{ fontSize: 11, color: 'var(--brand)', marginBottom: 4 }}>
+                  {tf('mission_detail.devis_tab.montant_total_accorde', 'المبلغ الإجمالي المتفق عليه', 'Montant total accordé')}
+                </div>
+                <div style={{ fontSize: 20, fontWeight: 700, color: 'var(--brand)' }}>
+                  {(accordModalForm.montantPieces + accordModalForm.montantPeinture + accordModalForm.montantMainOeuvre).toFixed(2)} DH
+                </div>
+              </div>
+
+              {/* Observations */}
               <div className="form-group">
                 <label className="form-label">
                   {t('mission_detail.devis_tab.observations')}
@@ -1819,6 +2028,7 @@ export default function MissionDetailPage() {
                   disabled={accordSaving}
                 />
               </div>
+
               <div className="modal-footer">
                 <button
                   className="btn btn-outline"

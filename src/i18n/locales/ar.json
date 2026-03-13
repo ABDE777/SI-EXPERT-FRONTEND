@@ -216,7 +216,14 @@
       "sub_add": "إضافة عرض",
       "sub_list": "قائمة العروض",
       "docs_title": "وثائق العرض",
-      "observations_placeholder": "أضف ملاحظاتك حول الموافقة على هذا العرض هنا"
+      "observations_placeholder": "أضف ملاحظاتك حول الموافقة على هذا العرض هنا",
+      "garage_hint": "ابحث عن مرآب أو أدخل اسماً مخصصاً",
+      "add_custom_garage": "إضافة مرآب مخصص:",
+      "no_garages": "لا توجد مرآب متاحة",
+      "current_amount": "المبلغ الحالي",
+      "pieces_accordees": "القطع المتفق عليها",
+      "peinture_accordee": "الدهان المتفق عليه",
+      "mo_accordee": "اليد العاملة المتفق عليها"
     },
     "modal_refus": {
       "title": "رفض المهمة",

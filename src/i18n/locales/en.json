@@ -240,7 +240,14 @@
       "sub_add": "Add quote",
       "sub_list": "Quote list",
       "docs_title": "Quote documents",
-      "observations_placeholder": "Add your observations about approving this quote here"
+      "observations_placeholder": "Add your observations about approving this quote here",
+      "garage_hint": "Search for a garage or enter a custom name",
+      "add_custom_garage": "Add custom garage:",
+      "no_garages": "No garages available",
+      "current_amount": "Current amount",
+      "pieces_accordees": "Approved parts",
+      "peinture_accordee": "Approved paint",
+      "mo_accordee": "Approved labour"
     }
   },
   "notes": {

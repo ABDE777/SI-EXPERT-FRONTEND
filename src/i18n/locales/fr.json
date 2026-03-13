@@ -216,7 +216,14 @@
       "sub_add": "Ajouter devis",
       "sub_list": "Liste devis",
       "docs_title": "Documents du devis",
-      "observations_placeholder": "Ajoutez ici vos observations sur l'accord de ce devis"
+      "observations_placeholder": "Ajoutez ici vos observations sur l'accord de ce devis",
+      "garage_hint": "Recherchez un garage ou saisissez un nom personnalisé",
+      "add_custom_garage": "Ajouter le garage personnalisé:",
+      "no_garages": "Aucun garage disponible",
+      "current_amount": "Montant actuel",
+      "pieces_accordees": "Pièces accordées",
+      "peinture_accordee": "Peinture accordée",
+      "mo_accordee": "Main d'œuvre accordée"
     },
     "modal_refus": {
       "title": "Refuser la mission",
