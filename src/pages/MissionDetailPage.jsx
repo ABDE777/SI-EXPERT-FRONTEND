@@ -776,69 +776,94 @@
             </div>
           )}
 
-          {/* Fullscreen viewer */}
-          {lightbox.open && photos[lightbox.index] && (
-            <div
-              onClick={() => setLightbox({ open: false, index: 0 })}
-              style={{
-                position: 'fixed',
-                inset: 0,
-                background: 'rgba(0,0,0,0.9)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                zIndex: 9999,
-                padding: 20,
-                boxSizing: 'border-box',
-              }}
-            >
-              <button
-                className="btn btn-sm btn-outline"
-                style={{ position: 'absolute', top: 20, right: 20 }}
-                onClick={(e) => { e.stopPropagation(); setLightbox({ open: false, index: 0 }); }}>
-                ✕
-              </button>
-              <button
-                className="btn btn-sm btn-outline"
-                style={{ position: 'absolute', top: 20, left: 20 }}
-                onClick={(e) => { e.stopPropagation(); viewPhoto(photos[lightbox.index].id, photos[lightbox.index].nomFichier); }}>
-                {t('common.download') || 'Télécharger'}
-              </button>
-              <button
-                className="btn btn-sm btn-outline"
-                style={{ position: 'absolute', left: 20, top: '50%', transform: 'translateY(-50%)' }}
-                disabled={lightbox.index === 0}
-                onClick={(e) => { e.stopPropagation(); setLightbox((lb) => ({ open: true, index: Math.max(0, lb.index - 1) })); }}>
-                ‹
-              </button>
+          {/* Modal viewer (non fullscreen) */}
+          {lightbox.open && photos[lightbox.index] && (() => {
+            const current = photos[lightbox.index];
+            const stageLabel = t(`mission_detail.photos_tab.etapes.${current.stage || current.etape}`) || (current.stage || current.etape || '').replace(/_/g, ' ');
+            const catLabel = CATEGORY_LABEL[current.categorie] || (current.categorie || '').replace(/_/g, ' ');
+            return (
               <div
-                onClick={(e) => e.stopPropagation()}
+                onClick={() => setLightbox({ open: false, index: 0 })}
                 style={{
-                  maxWidth: '95vw',
-                  maxHeight: '90vh',
-                  width: '100%',
-                  height: '100%',
+                  position: 'fixed',
+                  inset: 0,
+                  background: 'rgba(0,0,0,0.65)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  overflow: 'hidden',
+                  zIndex: 9999,
+                  padding: '24px',
+                  boxSizing: 'border-box',
                 }}
               >
-                <img
-                  src={photoUrls[photos[lightbox.index].id] || undefined}
-                  alt={photos[lightbox.index].nomFichier}
-                  style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain', display: 'block' }}
-                />
+                <div
+                  onClick={(e) => e.stopPropagation()}
+                  style={{
+                    width: '82vw',
+                    maxWidth: 1100,
+                    maxHeight: '88vh',
+                    background: 'linear-gradient(145deg, #0f111d, #0b0d17)',
+                    borderRadius: 14,
+                    boxShadow: '0 18px 55px rgba(0,0,0,0.45)',
+                    padding: '16px 16px 20px',
+                    display: 'grid',
+                    gridTemplateRows: 'auto 1fr auto',
+                    gap: 12,
+                    color: 'var(--text)',
+                  }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                    <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+                      <Image size={18} /> <span style={{ fontWeight: 600 }}>{current.nomFichier}</span>
+                      <span className="badge badge-blue" style={{ fontSize: 11 }}>{stageLabel}</span>
+                      <span className="badge badge-gray" style={{ fontSize: 11 }}>{catLabel}</span>
+                    </div>
+                    <div style={{ display: 'flex', gap: 8 }}>
+                      <button
+                        className="btn btn-sm"
+                        style={{ background: '#ffb703', color: '#0b0d17', fontWeight: 700, border: 'none' }}
+                        onClick={() => viewPhoto(current.id, current.nomFichier)}>
+                        <Download size={14} style={{ marginRight: 6 }} />
+                        {tf('common.download', 'تحميل', 'Télécharger')}
+                      </button>
+                      <button className="btn btn-sm btn-outline" onClick={() => setLightbox({ open: false, index: 0 })}>✕</button>
+                    </div>
+                  </div>
+
+                  <div style={{ position: 'relative', background: '#0b0d17', borderRadius: 10, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+                    <img
+                      src={photoUrls[current.id] || undefined}
+                      alt={current.nomFichier}
+                      style={{ maxWidth: '100%', maxHeight: '70vh', objectFit: 'contain', display: 'block' }}
+                    />
+                    <button
+                      className="btn btn-sm btn-outline"
+                      style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)' }}
+                      disabled={lightbox.index === 0}
+                      onClick={(e) => { e.stopPropagation(); setLightbox((lb) => ({ open: true, index: Math.max(0, lb.index - 1) })); }}>
+                      ‹
+                    </button>
+                    <button
+                      className="btn btn-sm btn-outline"
+                      style={{ position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)' }}
+                      disabled={lightbox.index === photos.length - 1}
+                      onClick={(e) => { e.stopPropagation(); setLightbox((lb) => ({ open: true, index: Math.min(photos.length - 1, lb.index + 1) })); }}>
+                      ›
+                    </button>
+                  </div>
+
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12 }}>
+                    <div className="text-muted">
+                      {stageLabel} · {catLabel}
+                    </div>
+                    <div className="text-muted">
+                      {lightbox.index + 1} / {photos.length}
+                    </div>
+                  </div>
+                </div>
               </div>
-              <button
-                className="btn btn-sm btn-outline"
-                style={{ position: 'absolute', right: 20, top: '50%', transform: 'translateY(-50%)' }}
-                disabled={lightbox.index === photos.length - 1}
-                onClick={(e) => { e.stopPropagation(); setLightbox((lb) => ({ open: true, index: Math.min(photos.length - 1, lb.index + 1) })); }}>
-                ›
-              </button>
-            </div>
-          )}
+            );
+          })()}
 
           {/* Tab: Devis */}
           {tab === 'devis' && (
