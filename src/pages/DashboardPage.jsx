@@ -306,15 +306,12 @@ export default function DashboardPage() {
       {/* Additional Stats */}
       {!loading && (
         <>
-          {/* Tableau des corbeilles */}
-          <div className="card" style={{ marginTop: 20 }}>
-            <div className="card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span className="card-title">
-              {tf('dashboard.bucket_table', 'المهام حسب السلة', 'Missions par corbeille')} · {cards.find((c) => c.bucket === selectedBucket)?.label || selectedBucket}
-            </span>
-            <button className="btn btn-outline" onClick={() => navigate('/missions')}>
-              {tf('dashboard.all_missions', 'جميع المهام', 'Toutes les missions')}
-            </button>
+      {/* Tableau des corbeilles */}
+      <div className="card" style={{ marginTop: 20 }}>
+        <div className="card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <span className="card-title">
+          {tf('dashboard.bucket_table', 'المهام حسب السلة', 'Missions par corbeille')} · {cards.find((c) => c.bucket === selectedBucket)?.label || selectedBucket}
+        </span>
           </div>
             <div className="card-body table-wrap">
               {selectedBucket === 'notes' ? (

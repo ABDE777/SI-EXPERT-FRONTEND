@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { useAuth } from '../context/AuthContext';
 import { missionsAPI, photosAPI, devisAPI, garagesAPI, rapportsAPI, expertiseAvantAPI, expertiseContradictoireAPI, arbitrageAPI, timelineAPI } from '../api';
 import api from '../api';
 import { showSuccess, showError, showWarning } from '../components/Notification';
@@ -19,6 +20,7 @@ export default function MissionDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { t, i18n } = useTranslation();
+  const { user } = useAuth();
   const langIsAr = (i18n.language || '').toLowerCase().startsWith('ar');
   const tf = (key, ar, fr) => {
     const val = t(key);
@@ -41,6 +43,24 @@ export default function MissionDetailPage() {
   const [uploadFiles, setUploadFiles] = useState([]);
   const [etape, setEtape] = useState('AVANT_REPARATION');
   const [categorie, setCategorie] = useState('VUE_GENERALE');
+  const CATEGORY_LABEL = {
+    DOCUMENT_BASE: tf('mission_detail.photos_tab.categories.DOCUMENT_BASE', 'وثيقة أساسية', 'Document de base'),
+    CONSTAT: tf('mission_detail.photos_tab.categories.CONSTAT', 'محضر', 'Constat'),
+    VUE_GENERALE_VEHICULE: tf('mission_detail.photos_tab.categories.VUE_GENERALE_VEHICULE', 'عرض عام للمركبة', 'Vue Générale du Véhicule'),
+    DOMMAGES_AVANT: tf('mission_detail.photos_tab.categories.DAMAGES_FRONT', 'أضرار الأمام', 'Dommages Avant'),
+    DOMMAGES_ARRIERE: tf('mission_detail.photos_tab.categories.DAMAGES_REAR', 'أضرار الخلف', 'Dommages Arrière'),
+    DOMMAGES_LATERAUX: tf('mission_detail.photos_tab.categories.DAMAGES_SIDE', 'أضرار جانبية', 'Dommages Latéraux'),
+    DOMMAGES_INTERIEUR: tf('mission_detail.photos_tab.categories.DAMAGES_INTERIOR', 'أضرار داخلية', 'Dommages Intérieur'),
+    SOUS_CAPOT: tf('mission_detail.photos_tab.categories.SOUS_CAPOT', 'تحت الغطاء', 'Sous le Capot'),
+    PLAQUE_IMMATRICULATION: tf('mission_detail.photos_tab.categories.PLAQUE_IMM', "لوحة التسجيل", "Plaque d'Immatriculation"),
+    NUMERO_VIN: tf('mission_detail.photos_tab.categories.NUMERO_VIN', 'رقم VIN', 'Numéro VIN'),
+    COMPTEUR_KILOMETRIQUE: tf('mission_detail.photos_tab.categories.COMPTEUR_KM', 'عداد الكيلومترات', 'Compteur Kilométrique'),
+    VUE_GENERALE: tf('mission_detail.photos_tab.categories.VUE_GENERALE', 'عرض عام', 'Vue Générale'),
+    CARROSSERIE: tf('mission_detail.photos_tab.categories.CARROSSERIE', 'هيكل', 'Carrosserie'),
+    MECANIQUE: tf('mission_detail.photos_tab.categories.MECANIQUE', 'ميكانيك', 'Mécanique'),
+    INTERIEUR: tf('mission_detail.photos_tab.categories.INTERIEUR', 'الداخل', 'Intérieur'),
+    AUTRE: tf('mission_detail.photos_tab.categories.AUTRE', 'أخرى', 'Autre'),
+  };
   const [uploading, setUploading] = useState(false);
 
   const [rapportFile, setRapportFile] = useState(null);
@@ -60,32 +80,43 @@ export default function MissionDetailPage() {
   });
   const [devisLoading, setDevisLoading] = useState(false);
   const [garages, setGarages] = useState([]);
+  const [dataError, setDataError] = useState(null);
 
   useEffect(() => {
     Promise.all([
       missionsAPI.getMission(id),
-      photosAPI.getPhotos(id),
-      devisAPI.getDevis(id),
-      rapportsAPI.getRapports(id),
-      garagesAPI.getAll(),
+      photosAPI.getPhotos(id).catch(() => ({ data: [] })),
+      devisAPI.getDevis(id).catch(() => ({ data: [] })),
+      rapportsAPI.getRapports(id).catch(() => ({ data: [] })),
+      garagesAPI.getAll().catch(() => ({ data: [] })),
       expertiseAvantAPI.getExpertise(id).catch(() => ({ data: null })),
       expertiseContradictoireAPI.getExpertise(id).catch(() => ({ data: null })),
       arbitrageAPI.getArbitrage(id).catch(() => ({ data: null })),
-      timelineAPI.getTimelines(id),
-    ]).then(([m, p, d, r, g, ea, ec, ar, tl]) => {
-      setMission(m.data); setPhotos(p.data); setDevis(d.data); setRapports(r.data); setGarages(g.data);
-      setTimelines(Array.isArray(tl.data) ? tl.data : []);
-      
-      const eaData = Array.isArray(ea.data) ? ea.data[0] : ea.data;
-      setExpertiseAvant(eaData);
-      if (eaData) setExpertiseAvantForm(eaData);
-      
-      const ecData = Array.isArray(ec.data) ? ec.data[0] : ec.data;
-      setExpertiseContradictoire(ecData);
-      
-      const arData = Array.isArray(ar.data) ? ar.data[0] : ar.data;
-      setArbitrage(arData);
-    }).finally(() => setLoading(false));
+      timelineAPI.getTimelines(id).catch(() => ({ data: [] })),
+    ])
+      .then(([m, p, d, r, g, ea, ec, ar, tl]) => {
+        setMission(m.data);
+        setPhotos(p.data || []);
+        setDevis(d.data || []);
+        setRapports(r.data || []);
+        setGarages(g.data || []);
+        setTimelines(Array.isArray(tl.data) ? tl.data : []);
+
+        const eaData = Array.isArray(ea.data) ? ea.data[0] : ea.data;
+        setExpertiseAvant(eaData);
+        if (eaData) setExpertiseAvantForm(eaData);
+
+        const ecData = Array.isArray(ec.data) ? ec.data[0] : ec.data;
+        setExpertiseContradictoire(ecData);
+
+        const arData = Array.isArray(ar.data) ? ar.data[0] : ar.data;
+        setArbitrage(arData);
+      })
+      .catch((e) => {
+        console.error('Load mission detail failed', e);
+        setDataError(t('common.error') || 'Erreur de chargement');
+      })
+      .finally(() => setLoading(false));
   }, [id]);
 
   const accepter = async (signaler = false) => {
@@ -275,11 +306,16 @@ export default function MissionDetailPage() {
     }
   };
 
-  if (loading) return <div style={{ padding: 80, textAlign: 'center' }}><span className="loading-spin dark" /></div>;
-  if (!mission) return <div className="page"><div className="empty-state">{t('common.not_found')}</div></div>;
+  const pageDir = langIsAr ? 'rtl' : 'ltr';
+  const pageAlign = langIsAr ? 'right' : 'left';
+
+  if (loading) return <div style={{ padding: 80, textAlign: 'center', direction: pageDir }}><span className="loading-spin dark" /></div>;
+  if (!mission) return <div className="page" style={{ direction: pageDir, textAlign: pageAlign }}><div className="empty-state">{t('common.not_found')}</div></div>;
 
   const badgeCls = STATUT_BADGE[mission.statut] || 'badge-gray';
-  const canAction = mission.statut === 'NOUVELLE';
+  const isExpert = (user?.role || '').toLowerCase() === 'expert';
+  const isAssignedExpert = isExpert && mission.expertId && user?.id === mission.expertId;
+  const canAction = isAssignedExpert && mission.statut === 'NOUVELLE';
 
   const infoRows = [
     { k: t('mission_detail.fields.assure'), v: mission.nomAssure },
@@ -298,9 +334,9 @@ export default function MissionDetailPage() {
     { k: t('mission_detail.fields.statut'), v: t(`statuts.${mission.statut}`) || mission.statut },
     { k: t('mission_detail.fields.date_creation'), v: mission.dateCreation ? new Date(mission.dateCreation).toLocaleString() : '—' },
     { k: t('mission_detail.fields.date_affectation'), v: mission.dateAffectation ? new Date(mission.dateAffectation).toLocaleString() : '—' },
-    { k: t('mission_detail.fields.date_acceptation') || 'Date acceptation', v: mission.dateAcceptation ? new Date(mission.dateAcceptation).toLocaleString() : '—' },
+    { k: tf('mission_detail.fields.date_acceptation', 'تاريخ القبول', "Date d'acceptation"), v: mission.dateAcceptation ? new Date(mission.dateAcceptation).toLocaleString() : '—' },
     { k: t('mission_detail.fields.expert'), v: mission.expertNom || '—' },
-    { k: t('mission_detail.fields.signalee') || 'Signalée', v: mission.signalee ? t('common.yes') || 'Oui' : '—' },
+    { k: tf('mission_detail.fields.signalee', 'مبلّغ', 'Signalée'), v: mission.signalee ? (t('common.yes') || 'Oui') : '—' },
     { k: t('mission_detail.fields.motif_refus'), v: mission.motifRefus },
   ];
 
@@ -314,7 +350,7 @@ export default function MissionDetailPage() {
   ];
 
   return (
-    <div className="page">
+    <div className="page" style={{ direction: pageDir, textAlign: pageAlign }}>
       {/* Header */}
       <div className="page-header">
         <div>
@@ -332,22 +368,27 @@ export default function MissionDetailPage() {
           <h1>{mission.referenceSinistre}</h1>
           <p>{mission.numeroMission} · {mission.typeMission?.replace(/_/g, ' ')}</p>
         </div>
-        {canAction && (
+       {canAction && (
           <div style={{ display: 'flex', gap: 10 }}>
             <button className="btn btn-success" onClick={() => accepter(false)} disabled={actionLoading}>
-              <CheckCircle size={15} /> {t('mission_detail.accept')}
+              <CheckCircle size={15} /> {tf('mission_detail.accept', 'قبول المهمة', 'Accepter')}
             </button>
             <button className="btn btn-outline" onClick={() => accepter(true)} disabled={actionLoading}>
-              <CheckCircle size={15} /> {t('mission_detail.accept_and_flag') || 'Accepter et signaler'}
+              <CheckCircle size={15} /> {tf('mission_detail.accept_and_flag', 'قبول مع إبلاغ', 'Accepter et signaler')}
             </button>
             <button className="btn btn-danger" onClick={() => setRefuseOpen(true)} disabled={actionLoading}>
-              <XCircle size={15} /> {t('mission_detail.refuse')}
+              <XCircle size={15} /> {tf('mission_detail.refuse', 'رفض', 'Refuser')}
             </button>
           </div>
         )}
       </div>
 
       {actionError && <div className="error-msg"><AlertTriangle size={14} /> {actionError}</div>}
+      {!canAction && isExpert && mission.statut === 'NOUVELLE' && (
+        <div className="info-banner" style={{ marginBottom: 12 }}>
+          {tf('mission_detail.accept_block.not_assigned', 'لا يمكنك traiter هذه المهمة car elle n’est pas affectée à vous.', 'Vous ne pouvez pas traiter cette mission car elle n’est pas affectée à vous.')}
+        </div>
+      )}
 
       {/* Tabs */}
       <div style={{ display: 'flex', gap: 0, marginBottom: 20, borderBottom: '1px solid var(--border)' }}>
@@ -371,31 +412,7 @@ export default function MissionDetailPage() {
       {/* Tab: Info */}
       {tab === 'info' && (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 16 }}>
-          {canAction && (
-            <div className="card" style={{ border: '1px solid var(--brand-soft)' }}>
-              <div className="card-header">
-                <span className="card-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <CheckCircle size={16} /> {tf('mission_detail.accept_block.title', 'قبول أو رفض المهمة', 'Acceptation / Refus')}
-                </span>
-              </div>
-              <div className="card-body" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                <p style={{ margin: 0, fontSize: 13, color: 'var(--text-muted)' }}>
-                  {tf('mission_detail.accept_block.desc', 'هذه الخيارات تظهر فقط للمهمات الجديدة.', 'Visible uniquement pour les nouvelles missions.')}
-                </p>
-                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                  <button className="btn btn-success" onClick={() => accepter(false)} disabled={actionLoading}>
-                    <CheckCircle size={15} /> {t('mission_detail.accept')}
-                  </button>
-                  <button className="btn btn-outline" onClick={() => accepter(true)} disabled={actionLoading}>
-                    <CheckCircle size={15} /> {t('mission_detail.accept_and_flag') || 'Accepter et signaler'}
-                  </button>
-                  <button className="btn btn-danger" onClick={() => setRefuseOpen(true)} disabled={actionLoading}>
-                    <XCircle size={15} /> {t('mission_detail.refuse')}
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
+          {/* Actions already in header for CAN action; avoid duplicate */}
 
           <div className="card">
             <div className="card-header">
@@ -434,55 +451,55 @@ export default function MissionDetailPage() {
       {/* Tab: Expertise */}
       {tab === 'expertise' && (
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20 }}>
-          {/* Expertise Avant Form */}
-          <div className="card">
-            <div className="card-header">
-              <span className="card-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <CheckCircle size={16} /> {t('mission_detail.expertise_tab.avant') || 'Expertise Avant'}
-              </span>
-            </div>
+            {/* Expertise Avant Form */}
+            <div className="card">
+              <div className="card-header">
+                <span className="card-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <CheckCircle size={16} /> {tf('mission_detail.expertise_tab.avant', 'خبرة قبل الإصلاح', 'Expertise Avant')}
+                </span>
+              </div>
             <div className="card-body">
               <form onSubmit={saveExpertiseAvant}>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 12 }}>
                   <div className="form-group">
-                    <label className="form-label">{t('mission_detail.expertise_tab.date_expertise') || 'Date expertise'}</label>
+                  <label className="form-label">{tf('mission_detail.expertise_tab.date_expertise', 'تاريخ الخبرة', 'Date expertise')}</label>
                     <input type="date" className="form-control"
                       value={expertiseAvantForm.dateExpertise ? new Date(expertiseAvantForm.dateExpertise).toISOString().split('T')[0] : ''}
                       onChange={e => setExpertiseAvantForm(p => ({ ...p, dateExpertise: e.target.value }))} />
                   </div>
                   <div className="form-group">
-                    <label className="form-label">{t('mission_detail.expertise_tab.kilometrage') || 'Kilométrage'}</label>
+                  <label className="form-label">{tf('mission_detail.expertise_tab.kilometrage', 'عدد الكيلومètres', 'Kilométrage')}</label>
                     <input type="number" className="form-control"
                       value={expertiseAvantForm.kilometrage || ''}
                       onChange={e => setExpertiseAvantForm(p => ({ ...p, kilometrage: e.target.value }))} />
                   </div>
                 </div>
                 <div className="form-group">
-                  <label className="form-label">{t('mission_detail.expertise_tab.ville') || 'Ville'}</label>
+                <label className="form-label">{tf('mission_detail.expertise_tab.ville', 'المدينة', 'Ville')}</label>
                   <input type="text" className="form-control"
                     value={expertiseAvantForm.ville || ''}
                     onChange={e => setExpertiseAvantForm(p => ({ ...p, ville: e.target.value }))} />
                 </div>
                 <div className="form-group">
-                  <label className="form-label">{t('mission_detail.expertise_tab.adresse') || 'Adresse'}</label>
+                <label className="form-label">{tf('mission_detail.expertise_tab.adresse', 'العنوان', 'Adresse')}</label>
                   <input type="text" className="form-control"
                     value={expertiseAvantForm.adresse || ''}
                     onChange={e => setExpertiseAvantForm(p => ({ ...p, adresse: e.target.value }))} />
                 </div>
                 <div className="form-group">
-                  <label className="form-label">{t('mission_detail.expertise_tab.etat_vehicule') || 'État véhicule'}</label>
+                  <label className="form-label">{tf('mission_detail.expertise_tab.etat_vehicule', 'حالة المركبة', 'État véhicule')}</label>
                   <textarea className="form-control" rows={3}
                     value={expertiseAvantForm.etatVehicule || ''}
                     onChange={e => setExpertiseAvantForm(p => ({ ...p, etatVehicule: e.target.value }))} />
                 </div>
                 <div className="form-group">
-                  <label className="form-label">{t('mission_detail.expertise_tab.estimation') || 'Estimation initiale'}</label>
+                  <label className="form-label">{tf('mission_detail.expertise_tab.estimation', 'تقدير أولي', 'Estimation initiale')}</label>
                   <textarea className="form-control" rows={2}
                     value={expertiseAvantForm.estimationInitiale || ''}
                     onChange={e => setExpertiseAvantForm(p => ({ ...p, estimationInitiale: e.target.value }))} />
                 </div>
                 <div className="form-group">
-                  <label className="form-label">{t('mission_detail.expertise_tab.entretien') || 'Entretien'}</label>
+                  <label className="form-label">{tf('mission_detail.expertise_tab.entretien', 'الصيانة', 'Entretien')}</label>
                   <textarea className="form-control" rows={2}
                     value={expertiseAvantForm.entretien || ''}
                     onChange={e => setExpertiseAvantForm(p => ({ ...p, entretien: e.target.value }))} />
@@ -492,23 +509,23 @@ export default function MissionDetailPage() {
                     <input type="checkbox"
                       checked={expertiseAvantForm.carnetFourni || false}
                       onChange={e => setExpertiseAvantForm(p => ({ ...p, carnetFourni: e.target.checked }))} />
-                    {t('mission_detail.expertise_tab.carnet_fourni') || 'Carnet fourni'}
+                    {tf('mission_detail.expertise_tab.carnet_fourni', 'دفتر الصيانة متوفر', 'Carnet fourni')}
                   </label>
                   <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13 }}>
                     <input type="checkbox"
                       checked={expertiseAvantForm.reforme || false}
                       onChange={e => setExpertiseAvantForm(p => ({ ...p, reforme: e.target.checked }))} />
-                    {t('mission_detail.expertise_tab.reforme') || 'Réforme'}
+                    {tf('mission_detail.expertise_tab.reforme', 'مركبة للإصلاح الشامل', 'Réforme')}
                   </label>
                 </div>
                 <div className="form-group">
-                  <label className="form-label">{t('mission_detail.expertise_tab.vvade') || 'VVADE calculée'}</label>
+                  <label className="form-label">{tf('mission_detail.expertise_tab.vvade', 'قيمة VVADE محسوبة', 'VVADE calculée')}</label>
                   <input type="number" step="0.01" className="form-control"
                     value={expertiseAvantForm.vvadeCalculee || ''}
                     onChange={e => setExpertiseAvantForm(p => ({ ...p, vvadeCalculee: e.target.value }))} />
                 </div>
                 <div className="form-group">
-                  <label className="form-label">{t('mission_detail.expertise_tab.observations') || 'Observations'}</label>
+                  <label className="form-label">{tf('mission_detail.expertise_tab.observations', 'ملاحظات', 'Observations')}</label>
                   <textarea className="form-control" rows={3}
                     value={expertiseAvantForm.observations || ''}
                     onChange={e => setExpertiseAvantForm(p => ({ ...p, observations: e.target.value }))} />
@@ -529,20 +546,20 @@ export default function MissionDetailPage() {
               <div className="card">
                 <div className="card-header">
                   <span className="card-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <AlertTriangle size={16} /> {t('mission_detail.expertise_tab.contradictoire') || 'Expertise Contradictoire'}
+                    <AlertTriangle size={16} /> {tf('mission_detail.expertise_tab.contradictoire', 'خبرة تناقضية', 'Expertise Contradictoire')}
                   </span>
                 </div>
                 <div className="card-body">
                   <div style={{ padding: '8px 0', borderBottom: '1px solid var(--border)', fontSize: 13 }}>
-                    <span className="text-muted">{t('mission_detail.expertise_tab.expert_adverse') || 'Expert adverse'}: </span>
+                    <span className="text-muted">{tf('mission_detail.expertise_tab.expert_adverse', 'خبير الطرف الآخر', 'Expert adverse')}: </span>
                     <strong>{expertiseContradictoire.expertAdverse || '—'}</strong>
                   </div>
                   <div style={{ padding: '8px 0', borderBottom: '1px solid var(--border)', fontSize: 13 }}>
-                    <span className="text-muted">{t('mission_detail.expertise_tab.date_designation') || 'Date désignation'}: </span>
+                    <span className="text-muted">{tf('mission_detail.expertise_tab.date_designation', 'تاريخ التعيين', 'Date désignation')}: </span>
                     <strong>{expertiseContradictoire.dateDesignationAdverse ? new Date(expertiseContradictoire.dateDesignationAdverse).toLocaleDateString() : '—'}</strong>
                   </div>
                   <div style={{ padding: '8px 0', borderBottom: '1px solid var(--border)', fontSize: 13 }}>
-                    <span className="text-muted">{t('mission_detail.expertise_tab.accord_experts') || 'Accord experts'}: </span>
+                    <span className="text-muted">{tf('mission_detail.expertise_tab.accord_experts', 'اتفاق الخبراء', 'Accord experts')}: </span>
                     <strong>{expertiseContradictoire.accordExperts !== null ? (expertiseContradictoire.accordExperts ? 'Oui' : 'Non') : '—'}</strong>
                   </div>
                   {expertiseContradictoire.observations && (
@@ -559,16 +576,16 @@ export default function MissionDetailPage() {
               <div className="card">
                 <div className="card-header">
                   <span className="card-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <Briefcase size={16} /> {t('mission_detail.expertise_tab.arbitrage') || 'Arbitrage'}
+                    <Briefcase size={16} /> {tf('mission_detail.expertise_tab.arbitrage', 'تحكيم', 'Arbitrage')}
                   </span>
                 </div>
                 <div className="card-body">
                   <div style={{ padding: '8px 0', borderBottom: '1px solid var(--border)', fontSize: 13 }}>
-                    <span className="text-muted">{t('mission_detail.expertise_tab.expert_arbitre') || 'Expert arbitre'}: </span>
+                    <span className="text-muted">{tf('mission_detail.expertise_tab.expert_arbitre', 'خبير التحكيم', 'Expert arbitre')}: </span>
                     <strong>{arbitrage.expertArbitre || '—'}</strong>
                   </div>
                   <div style={{ padding: '8px 0', borderBottom: '1px solid var(--border)', fontSize: 13 }}>
-                    <span className="text-muted">{t('mission_detail.expertise_tab.date_designation') || 'Date désignation'}: </span>
+                    <span className="text-muted">{tf('mission_detail.expertise_tab.date_designation', 'تاريخ التعيين', 'Date désignation')}: </span>
                     <strong>{arbitrage.dateDesignation ? new Date(arbitrage.dateDesignation).toLocaleDateString() : '—'}</strong>
                   </div>
                   {arbitrage.observations && (
@@ -583,7 +600,7 @@ export default function MissionDetailPage() {
             {!expertiseContradictoire && !arbitrage && (
               <div className="empty-state">
                 <div className="empty-icon"><CheckCircle size={40} strokeWidth={1} /></div>
-                <p>{t('mission_detail.expertise_tab.no_expertise') || 'Aucune expertise contradictoire ou arbitrage'}</p>
+                <p>{tf('mission_detail.expertise_tab.no_expertise', 'لا توجد خبرة تناقضية أو تحكيم', 'Aucune expertise contradictoire ou arbitrage')}</p>
               </div>
             )}
           </div>
@@ -595,13 +612,13 @@ export default function MissionDetailPage() {
         <div className="card">
           <div className="card-header">
             <span className="card-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <ClipboardList size={16} /> {t('mission_detail.tabs.timeline') || 'Timeline'}
+              <ClipboardList size={16} /> {tf('mission_detail.tabs.timeline', 'الجدول الزمني', 'Timeline')}
             </span>
           </div>
           <div className="card-body" style={{ display: 'grid', gap: 12 }}>
             {timelines.length === 0 && (
               <div className="empty-state" style={{ padding: 20 }}>
-                {t('mission_detail.timeline.empty') || 'Aucune étape pour cette mission'}
+                {tf('mission_detail.timeline.empty', 'لا توجد مراحل لهذه المهمة', 'Aucune étape pour cette mission')}
               </div>
             )}
             {timelines.map((tl) => (
@@ -650,16 +667,33 @@ export default function MissionDetailPage() {
                   <option value="AUTRE">{t('mission_detail.photos_tab.etapes.AUTRE')}</option>
                 </select>
               </div>
-              <div className="form-group" style={{ margin: 0, flex: '0 0 auto' }}>
-                <label className="form-label">{t('mission_detail.photos_tab.categorie_label')}</label>
-                <select className="form-control" value={categorie} onChange={e => setCategorie(e.target.value)}>
-                  <option value="VUE_GENERALE">{t('mission_detail.photos_tab.categories.VUE_GENERALE')}</option>
-                  <option value="CARROSSERIE">{t('mission_detail.photos_tab.categories.CARROSSERIE')}</option>
-                  <option value="MECANIQUE">{t('mission_detail.photos_tab.categories.MECANIQUE')}</option>
-                  <option value="INTERIEUR">{t('mission_detail.photos_tab.categories.INTERIEUR')}</option>
-                  <option value="AUTRE">{t('mission_detail.photos_tab.categories.AUTRE')}</option>
-                </select>
-              </div>
+            <div className="form-group" style={{ margin: 0, flex: '0 0 auto' }}>
+              <label className="form-label">{tf('mission_detail.photos_tab.categorie_label', 'الفئة', 'Catégorie')}</label>
+              <select className="form-control" value={categorie} onChange={e => setCategorie(e.target.value)}>
+                <option value="DOCUMENT_BASE">{CATEGORY_LABEL.DOCUMENT_BASE}</option>
+                <option value="CONSTAT">{CATEGORY_LABEL.CONSTAT}</option>
+                <option value="VUE_GENERALE_VEHICULE">{CATEGORY_LABEL.VUE_GENERALE_VEHICULE}</option>
+                <optgroup label={tf('mission_detail.photos_tab.categories.damages', 'الأضرار', 'Dommages')}>
+                  <option value="DOMMAGES_AVANT">{CATEGORY_LABEL.DOMMAGES_AVANT}</option>
+                  <option value="DOMMAGES_ARRIERE">{CATEGORY_LABEL.DOMMAGES_ARRIERE}</option>
+                  <option value="DOMMAGES_LATERAUX">{CATEGORY_LABEL.DOMMAGES_LATERAUX}</option>
+                  <option value="DOMMAGES_INTERIEUR">{CATEGORY_LABEL.DOMMAGES_INTERIEUR}</option>
+                </optgroup>
+                <optgroup label={tf('mission_detail.photos_tab.categories.tech', 'تجهيزات', 'Éléments techniques')}>
+                  <option value="SOUS_CAPOT">{CATEGORY_LABEL.SOUS_CAPOT}</option>
+                  <option value="PLAQUE_IMMATRICULATION">{CATEGORY_LABEL.PLAQUE_IMMATRICULATION}</option>
+                  <option value="NUMERO_VIN">{CATEGORY_LABEL.NUMERO_VIN}</option>
+                  <option value="COMPTEUR_KILOMETRIQUE">{CATEGORY_LABEL.COMPTEUR_KILOMETRIQUE}</option>
+                </optgroup>
+                <optgroup label={tf('common.other', 'أخرى', 'Autres')}>
+                  <option value="VUE_GENERALE">{CATEGORY_LABEL.VUE_GENERALE}</option>
+                  <option value="CARROSSERIE">{CATEGORY_LABEL.CARROSSERIE}</option>
+                  <option value="MECANIQUE">{CATEGORY_LABEL.MECANIQUE}</option>
+                  <option value="INTERIEUR">{CATEGORY_LABEL.INTERIEUR}</option>
+                  <option value="AUTRE">{CATEGORY_LABEL.AUTRE}</option>
+                </optgroup>
+              </select>
+            </div>
               <div className="form-group" style={{ margin: 0, flex: 1 }}>
                 <label className="form-label">{t('mission_detail.photos_tab.files_label')}</label>
                 <input type="file" multiple accept="image/*" className="form-control" onChange={e => setUploadFiles(e.target.files)} />

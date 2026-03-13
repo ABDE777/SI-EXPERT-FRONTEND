@@ -13,7 +13,13 @@ import {
 import { showSuccess, showError } from '../components/Notification';
 
 export default function SecurityToolsPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const langIsAr = (i18n.language || '').toLowerCase().startsWith('ar');
+  const tf = (key, ar, fr) => {
+    const val = t(key);
+    if (val && val !== key) return val;
+    return langIsAr ? ar : fr;
+  };
 
   // Hashing state
   const [plainPassword, setPlainPassword] = useState('');
@@ -82,16 +88,59 @@ export default function SecurityToolsPage() {
 
   return (
     <div className="page-container">
-      <div className="page-header">
-        <h1 className="page-title">
-          <Shield className="mr-2" /> {t('security_tools.title')}
-        </h1>
-        <p className="text-muted">{t('security_tools.subtitle')}</p>
+      <div
+        style={{
+          padding: '18px 20px',
+          borderRadius: 14,
+          background: 'linear-gradient(135deg, var(--brand) 0%, var(--brand-strong, #2b3bcf) 50%, var(--bg) 100%)',
+          color: 'white',
+          marginBottom: 18,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 16,
+          flexWrap: 'wrap',
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <div
+            style={{
+              width: 44,
+              height: 44,
+              borderRadius: 12,
+              background: 'rgba(255,255,255,0.15)',
+              display: 'grid',
+              placeItems: 'center',
+            }}
+          >
+            <Shield size={22} />
+          </div>
+          <div>
+            <h1 style={{ margin: 0, fontSize: 22 }}>{tf('security_tools.title', 'أدوات الأمان', 'Outils de sécurité')}</h1>
+            <p style={{ margin: 0, opacity: 0.9, fontSize: 13 }}>
+              {tf('security_tools.subtitle', 'توليد والتحقق من التجزئة بسرعة وأمان.', 'Générez et vérifiez des hashes en toute sécurité.')}
+            </p>
+          </div>
+        </div>
+        <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+          <span className="badge badge-blue" style={{ background: 'rgba(255,255,255,0.2)', color: 'white' }}>
+            {tf('security_tools.info.bcrypt', 'Bcrypt sécurisé', 'Bcrypt sécurisé')}
+          </span>
+          <span className="badge badge-purple" style={{ background: 'rgba(255,255,255,0.2)', color: 'white' }}>
+            {tf('security_tools.info.copy_hint', 'انقر للنسخ', 'Clique pour copier')}
+          </span>
+        </div>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 24 }}>
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
+          gap: 24,
+        }}
+      >
         {/* Section Génération */}
-        <div className="card shadow-sm p-4">
+        <div className="card shadow-sm" style={{ padding: 20, background: 'var(--card-bg)', color: 'var(--text)' }}>
           <h2
             style={{
               fontSize: 18,
@@ -107,21 +156,22 @@ export default function SecurityToolsPage() {
           <form onSubmit={handleGenerate}>
             <div className="form-group mb-4">
               <label className="form-label">
-                {t('security_tools.generate.password_label')}
+                {tf('security_tools.generate.password_label', 'كلمة السر الأصلية', 'Mot de passe en clair')}
               </label>
               <input
-                type="text"
+                type="password"
                 className="form-control"
                 value={plainPassword}
                 onChange={(e) => setPlainPassword(e.target.value)}
-                placeholder={t('security_tools.generate.password_placeholder')}
+                placeholder={tf('security_tools.generate.password_placeholder', 'أدخل كلمة السر', 'Entrez le mot de passe')}
                 required
+                autoComplete="off"
               />
             </div>
 
             <div className="form-group mb-4">
               <label className="form-label d-flex justify-content-between">
-                {t('security_tools.generate.cost_factor')}
+                {tf('security_tools.generate.cost_factor', 'عامل التكلفة (rounds)', 'Facteur de coût (rounds)')}
                 <span className="badge badge-blue">{rounds}</span>
               </label>
               <input
@@ -135,10 +185,10 @@ export default function SecurityToolsPage() {
               />
               <div className="d-flex justify-content-between mt-1">
                 <small className="text-muted">
-                  {t('security_tools.generate.fast')}
+                  {tf('security_tools.generate.fast', 'أسرع', 'Plus rapide')}
                 </small>
                 <small className="text-muted">
-                  {t('security_tools.generate.secure')}
+                  {tf('security_tools.generate.secure', 'أكثر أماناً', 'Plus sûr')}
                 </small>
               </div>
             </div>
@@ -172,8 +222,8 @@ export default function SecurityToolsPage() {
                 </span>
               </div>
               <div
-                className="p-2 mb-3 font-mono text-xs break-all border rounded bg-white d-flex justify-content-between align-items-center"
-                style={{ cursor: 'pointer' }}
+                className="p-2 mb-3 font-mono text-xs break-all border rounded d-flex justify-content-between align-items-center"
+                style={{ cursor: 'pointer', background: 'var(--card-bg)', color: 'var(--text)' }}
                 onClick={() => copyToClipboard(generatedHash.hash)}
               >
                 <span>{generatedHash.hash}</span>
@@ -195,7 +245,7 @@ export default function SecurityToolsPage() {
         </div>
 
         {/* Section Vérification */}
-        <div className="card shadow-sm p-4">
+        <div className="card shadow-sm" style={{ padding: 20, background: 'var(--card-bg)', color: 'var(--text)' }}>
           <h2
             style={{
               fontSize: 18,
@@ -211,28 +261,29 @@ export default function SecurityToolsPage() {
           <form onSubmit={handleVerify}>
             <div className="form-group mb-4">
               <label className="form-label">
-                {t('security_tools.verify.password_label')}
+                {tf('security_tools.verify.password_label', 'كلمة السر', 'Mot de passe')}
               </label>
               <input
-                type="text"
+                type="password"
                 className="form-control"
                 value={verifyPassword}
                 onChange={(e) => setVerifyPassword(e.target.value)}
-                placeholder={t('security_tools.verify.password_placeholder')}
+                placeholder={tf('security_tools.verify.password_placeholder', 'أدخل كلمة السر à vérifier', 'Entrez le mot de passe à vérifier')}
                 required
+                autoComplete="off"
               />
             </div>
 
             <div className="form-group mb-4">
               <label className="form-label">
-                {t('security_tools.verify.hash_label')}
+                {tf('security_tools.verify.hash_label', 'التجزئة (bcrypt)', 'Hash (bcrypt)')}
               </label>
               <textarea
                 className="form-control"
                 rows="3"
                 value={verifyHash}
                 onChange={(e) => setVerifyHash(e.target.value)}
-                placeholder={t('security_tools.verify.hash_placeholder')}
+                placeholder={tf('security_tools.verify.hash_placeholder', 'ألصق التجزئة هنا', 'Collez le hash ici')}
                 required
               />
             </div>
@@ -245,7 +296,7 @@ export default function SecurityToolsPage() {
               {isVerifying ? (
                 <RefreshCw className="animate-spin mr-2" size={16} />
               ) : null}
-              {t('security_tools.verify.submit')}
+              {tf('security_tools.verify.submit', 'تحقق', 'Vérifier')}
             </button>
           </form>
 
@@ -263,8 +314,8 @@ export default function SecurityToolsPage() {
                   className={`font-bold ${verifyResult.matches ? 'text-success' : 'text-danger'}`}
                 >
                   {verifyResult.matches
-                    ? t('security_tools.verify.match_success')
-                    : t('security_tools.verify.match_failure')}
+                    ? tf('security_tools.verify.match_success', 'الكلمة مطابقة', 'Le mot de passe correspond')
+                    : tf('security_tools.verify.match_failure', 'الكلمة غير مطابقة', 'Le mot de passe ne correspond pas')}
                 </div>
                 <div className="text-sm">{verifyResult.message}</div>
               </div>
@@ -273,25 +324,48 @@ export default function SecurityToolsPage() {
         </div>
       </div>
 
-      <div className="mt-5 card shadow-sm p-4">
+      <div className="mt-5 card shadow-sm" style={{ padding: 20, background: 'var(--card-bg)', color: 'var(--text)' }}>
         <h3 className="mb-3 font-semibold">
-          {t('security_tools.best_practices.title')}
+          {tf('security_tools.best_practices.title', 'إرشادات سريعة', 'Bonnes pratiques')}
         </h3>
-        <ul className="text-sm text-muted">
-          <li>
-            <strong>{t('security_tools.best_practices.bcrypt')}</strong>
-          </li>
-          <li>
-            <strong>{t('security_tools.best_practices.salt')}</strong>
-          </li>
-          <li>
-            <strong>{t('security_tools.best_practices.cost')}</strong>
-          </li>
-          <li>
-            <strong>{t('security_tools.best_practices.versions')}</strong>
-          </li>
-        </ul>
+        <div style={{ display: 'grid', gap: 8, gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))' }}>
+          <Tip title={tf('security_tools.best_practices.bcrypt', 'استعمل Bcrypt', 'Utilise Bcrypt')} icon={<Shield size={16} />} />
+          <Tip title={tf('security_tools.best_practices.salt', 'ملح فريد لكل كلمة سر', 'Sel unique par mot de passe')} icon={<Key size={16} />} />
+          <Tip title={tf('security_tools.best_practices.cost', 'عامل تكلفة متوازن', 'Facteur de coût équilibré')} icon={<Clock size={16} />} />
+          <Tip title={tf('security_tools.best_practices.versions', 'تابع تحديثات الأمان', 'Suivre les mises à jour sécu')} icon={<RefreshCw size={16} />} />
+        </div>
       </div>
+    </div>
+  );
+}
+
+function Tip({ title, icon }) {
+  return (
+    <div
+      style={{
+        padding: 10,
+        borderRadius: 10,
+        border: '1px solid var(--border)',
+        display: 'flex',
+        alignItems: 'center',
+        gap: 10,
+        background: 'var(--bg)',
+        color: 'var(--text)',
+      }}
+    >
+      <div
+        style={{
+          width: 30,
+          height: 30,
+          borderRadius: 8,
+          background: 'var(--bg-muted)',
+          display: 'grid',
+          placeItems: 'center',
+        }}
+      >
+        {icon}
+      </div>
+      <span style={{ fontSize: 13 }}>{title}</span>
     </div>
   );
 }
