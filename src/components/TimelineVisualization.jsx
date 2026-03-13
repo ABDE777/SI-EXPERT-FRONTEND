@@ -24,7 +24,10 @@ export default function TimelineVisualization({ timelines }) {
 
   // Use the most recent timeline
   const timeline = timelines[0];
-  const etapes = timeline.etapes || [];
+  let etapes = timeline.etapes || [];
+
+  // ✅ SOLUTION: Trier les étapes par ordre
+  etapes = [...etapes].sort((a, b) => (a.ordre || 0) - (b.ordre || 0));
 
   const getStatusIcon = (statut) => {
     switch (statut) {
@@ -62,13 +65,13 @@ export default function TimelineVisualization({ timelines }) {
 
   const getDeadlineStatus = (etape) => {
     if (!etape.dateRealisation || !etape.delaiPrevuJours) return null;
-    
+
     const dateCreation = new Date(timeline.createdAt);
     const datePrevu = new Date(dateCreation.getTime() + (etape.delaiPrevuJours * 24 * 60 * 60 * 1000));
     const dateReelle = new Date(etape.dateRealisation);
-    
+
     const estRespecte = etape.respectDelai !== false;
-    
+
     return {
       estRespecte,
       datePrevu,
@@ -77,6 +80,14 @@ export default function TimelineVisualization({ timelines }) {
     };
   };
 
+  // Calcul des statistiques
+  const completedCount = etapes.filter(e => e.statutEtape === 'TERMINEE').length;
+  const inProgressCount = etapes.filter(e => e.statutEtape === 'EN_COURS').length;
+  const pendingCount = etapes.filter(e => e.statutEtape === 'NON_DEBUTE').length;
+  const delayedCount = etapes.filter(e => e.respectDelai === false).length;
+  const totalCount = etapes.length;
+  const progressPercentage = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
+
   return (
     <div className="card">
       <div className="card-header">
@@ -84,7 +95,7 @@ export default function TimelineVisualization({ timelines }) {
           <Calendar size={16} />
           {tf('mission_detail.timeline_tab.title', 'الجدول الزمني', 'Timeline de la mission')}
           <span className="badge badge-blue" style={{ marginLeft: 'auto' }}>
-            {etapes.filter(e => e.statutEtape === 'TERMINEE').length} / {etapes.length} {tf('mission_detail.timeline_tab.completed', 'مكتملة', 'complétées')}
+            {completedCount} / {totalCount} {tf('mission_detail.timeline_tab.completed', 'مكتملة', 'complétées')}
           </span>
         </h3>
       </div>
@@ -93,19 +104,17 @@ export default function TimelineVisualization({ timelines }) {
         <div style={{ marginBottom: '24px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px', fontSize: '13px' }}>
             <span style={{ color: 'var(--text-secondary)' }}>{tf('mission_detail.timeline_tab.progress', 'التقدم', 'Progression')}</span>
-            <span style={{ fontWeight: '600' }}>
-              {Math.round((etapes.filter(e => e.statutEtape === 'TERMINEE').length / etapes.length) * 100)}%
-            </span>
+            <span style={{ fontWeight: '600' }}>{progressPercentage}%</span>
           </div>
-          <div style={{ 
-            height: '8px', 
-            background: 'var(--bg-secondary)', 
+          <div style={{
+            height: '8px',
+            background: 'var(--bg-secondary)',
             borderRadius: '4px',
             overflow: 'hidden'
           }}>
             <div style={{
               height: '100%',
-              width: `${(etapes.filter(e => e.statutEtape === 'TERMINEE').length / etapes.length) * 100}%`,
+              width: `${progressPercentage}%`,
               background: 'linear-gradient(90deg, var(--primary) 0%, var(--success) 100%)',
               borderRadius: '4px',
               transition: 'width 0.5s ease'
@@ -128,7 +137,7 @@ export default function TimelineVisualization({ timelines }) {
           {etapes.map((etape, index) => {
             const deadlineStatus = getDeadlineStatus(etape);
             const isCompleted = etape.statutEtape === 'TERMINEE';
-            
+
             return (
               <div
                 key={etape.id}
@@ -159,8 +168,8 @@ export default function TimelineVisualization({ timelines }) {
 
                 {/* Content */}
                 <div style={{ flex: 1, paddingTop: '4px' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
-                    <span style={{ 
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px', flexWrap: 'wrap' }}>
+                    <span style={{
                       fontWeight: '600',
                       fontSize: '14px',
                       color: isCompleted ? 'var(--text-color)' : 'var(--text-secondary)'
@@ -170,10 +179,10 @@ export default function TimelineVisualization({ timelines }) {
                     <span className={`badge ${getStatusBadge(etape.statutEtape)}`} style={{ fontSize: '11px' }}>
                       {tf(`timeline.status.${etape.statutEtape?.toLowerCase()}`, etape.statutEtape || 'NON_DEBUTE')}
                     </span>
-                    
+
                     {/* Deadline indicator */}
                     {deadlineStatus && (
-                      <span 
+                      <span
                         className={`badge ${deadlineStatus.estRespecte ? 'badge-green' : 'badge-red'}`}
                         style={{ fontSize: '11px' }}
                         title={deadlineStatus.estRespecte ? 'Délai respecté' : 'Délai dépassé'}
@@ -189,7 +198,7 @@ export default function TimelineVisualization({ timelines }) {
 
                   <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
                     {isCompleted ? (
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                         <Calendar size={12} />
                         {formatDate(etape.dateRealisation)}
                         {deadlineStatus && !deadlineStatus.estRespecte && (
@@ -205,8 +214,8 @@ export default function TimelineVisualization({ timelines }) {
 
                   {/* Deadline info for completed steps */}
                   {deadlineStatus && isCompleted && (
-                    <div style={{ 
-                      fontSize: '11px', 
+                    <div style={{
+                      fontSize: '11px',
                       marginTop: '6px',
                       padding: '4px 8px',
                       borderRadius: '4px',
@@ -214,19 +223,21 @@ export default function TimelineVisualization({ timelines }) {
                       color: deadlineStatus.estRespecte ? 'var(--success)' : 'var(--error)',
                       display: 'inline-block'
                     }}>
-                      {deadlineStatus.estRespecte 
+                      {deadlineStatus.estRespecte
                         ? tf('mission_detail.timeline_tab.deadline_respected', 'الموعد محترم', 'Délai respecté')
                         : tf('mission_detail.timeline_tab.deadline_exceeded', 'تجاوز الموعد', 'Délai dépassé')}
                     </div>
                   )}
                 </div>
 
-                {/* Order number */}
+                {/* Order number - Utilise etape.ordre directement */}
                 <div style={{
                   fontSize: '11px',
                   color: 'var(--text-secondary)',
                   fontWeight: '600',
-                  paddingTop: '4px'
+                  paddingTop: '4px',
+                  minWidth: '30px',
+                  textAlign: 'right'
                 }}>
                   #{etape.ordre}
                 </div>
@@ -236,10 +247,10 @@ export default function TimelineVisualization({ timelines }) {
         </div>
 
         {/* Summary stats */}
-        <div style={{ 
-          marginTop: '24px', 
-          padding: '16px', 
-          background: 'var(--bg-secondary)', 
+        <div style={{
+          marginTop: '24px',
+          padding: '16px',
+          background: 'var(--bg-secondary)',
           borderRadius: '8px',
           display: 'grid',
           gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))',
@@ -247,7 +258,7 @@ export default function TimelineVisualization({ timelines }) {
         }}>
           <div style={{ textAlign: 'center' }}>
             <div style={{ fontSize: '24px', fontWeight: 'bold', color: 'var(--success)' }}>
-              {etapes.filter(e => e.statutEtape === 'TERMINEE').length}
+              {completedCount}
             </div>
             <div style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
               {tf('mission_detail.timeline_tab.completed', 'مكتملة', 'Complétées')}
@@ -255,7 +266,7 @@ export default function TimelineVisualization({ timelines }) {
           </div>
           <div style={{ textAlign: 'center' }}>
             <div style={{ fontSize: '24px', fontWeight: 'bold', color: 'var(--warning)' }}>
-              {etapes.filter(e => e.statutEtape === 'EN_COURS').length}
+              {inProgressCount}
             </div>
             <div style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
               {tf('mission_detail.timeline_tab.in_progress', 'جارية', 'En cours')}
@@ -263,7 +274,7 @@ export default function TimelineVisualization({ timelines }) {
           </div>
           <div style={{ textAlign: 'center' }}>
             <div style={{ fontSize: '24px', fontWeight: 'bold', color: 'var(--text-secondary)' }}>
-              {etapes.filter(e => e.statutEtape === 'NON_DEBUTE').length}
+              {pendingCount}
             </div>
             <div style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
               {tf('mission_detail.timeline_tab.pending', 'قيد الانتظار', 'À faire')}
@@ -271,7 +282,7 @@ export default function TimelineVisualization({ timelines }) {
           </div>
           <div style={{ textAlign: 'center' }}>
             <div style={{ fontSize: '24px', fontWeight: 'bold', color: 'var(--error)' }}>
-              {etapes.filter(e => e.respectDelai === false).length}
+              {delayedCount}
             </div>
             <div style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
               {tf('mission_detail.timeline_tab.delayed', 'متأخرة', 'Retards')}

@@ -69,8 +69,6 @@ export default function MissionDetailPage() {
       const [rapportLoading, setRapportLoading] = useState(false);
 
       const [expertiseAvant, setExpertiseAvant] = useState(null);
-      const [expertiseAvantForm, setExpertiseAvantForm] = useState({});
-      const [expertiseSaving, setExpertiseSaving] = useState(false);
 
       const [expertiseContradictoire, setExpertiseContradictoire] = useState(null);
       const [arbitrage, setArbitrage] = useState(null);
@@ -147,7 +145,6 @@ export default function MissionDetailPage() {
 
             const eaData = Array.isArray(ea.data) ? ea.data[0] : ea.data;
             setExpertiseAvant(eaData);
-            if (eaData) setExpertiseAvantForm(eaData);
 
             const ecData = Array.isArray(ec.data) ? ec.data[0] : ec.data;
             setExpertiseContradictoire(ecData);
@@ -392,19 +389,6 @@ export default function MissionDetailPage() {
         finally { setRapportLoading(false); }
       };
 
-      const saveExpertiseAvant = async (e) => {
-        e.preventDefault();
-        setExpertiseSaving(true);
-        try {
-          const r = await expertiseAvantAPI.createOrUpdate(id, expertiseAvantForm);
-          setExpertiseAvant(r.data);
-          showSuccess(t('mission_detail.expertise_tab.saved') || 'Expertise enregistrée');
-        } catch (e) {
-          showError(e.response?.data?.message || 'Erreur lors de l\'enregistrement');
-        }
-        finally { setExpertiseSaving(false); }
-      };
-
       const downloadRapport = async (rapportId, filename) => {
         try {
           const response = await rapportsAPI.download(id, rapportId);
@@ -621,289 +605,29 @@ export default function MissionDetailPage() {
 
               {/* Tab: Expertise */}
               {tab === 'expertise' && (
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20 }}>
-                {/* Expertise Avant Form */}
-                <div className="card">
-                  <div className="card-header">
-                    <span className="card-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                      <CheckCircle size={16} /> {tf('mission_detail.expertise_tab.avant', 'خبرة قبل الإصلاح', 'Expertise Avant')}
-                    </span>
-                  </div>
-                <div className="card-body">
-                  <form onSubmit={saveExpertiseAvant}>
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 12 }}>
-                      <div className="form-group">
-                        <label className="form-label">{tf('mission_detail.expertise_tab.date_expertise', 'تاريخ الخبرة', 'Date expertise')}</label>
-                        <input type="date" className="form-control"
-                          value={expertiseAvantForm.dateExpertise ? new Date(expertiseAvantForm.dateExpertise).toISOString().split('T')[0] : ''}
-                          onChange={e => setExpertiseAvantForm(p => ({ ...p, dateExpertise: e.target.value }))}
-                          disabled={!canEdit}
-                        />
-                      </div>
-                      <div className="form-group">
-                        <label className="form-label">{tf('mission_detail.expertise_tab.kilometrage', 'عدد الكيلومètres', 'Kilométrage')}</label>
-                        <input type="number" className="form-control"
-                          value={expertiseAvantForm.kilometrage || ''}
-                          onChange={e => setExpertiseAvantForm(p => ({ ...p, kilometrage: e.target.value }))}
-                          disabled={!canEdit}
-                        />
-                      </div>
-                    </div>
-                    <div className="form-group">
-                      <label className="form-label">{tf('mission_detail.expertise_tab.ville', 'المدينة', 'Ville')}</label>
-                      <input type="text" className="form-control"
-                        value={expertiseAvantForm.ville || ''}
-                        onChange={e => setExpertiseAvantForm(p => ({ ...p, ville: e.target.value }))}
-                        disabled={!canEdit}
-                      />
-                    </div>
-                    <div className="form-group">
-                      <label className="form-label">{tf('mission_detail.expertise_tab.adresse', 'العنوان', 'Adresse')}</label>
-                      <input type="text" className="form-control"
-                        value={expertiseAvantForm.adresse || ''}
-                        onChange={e => setExpertiseAvantForm(p => ({ ...p, adresse: e.target.value }))}
-                        disabled={!canEdit}
-                      />
-                    </div>
-                    <div className="form-group">
-                      <label className="form-label">{tf('mission_detail.expertise_tab.etat_vehicule', 'حالة المركبة', 'État véhicule')}</label>
-                      <textarea className="form-control" rows={3}
-                        value={expertiseAvantForm.etatVehicule || ''}
-                        onChange={e => setExpertiseAvantForm(p => ({ ...p, etatVehicule: e.target.value }))}
-                        disabled={!canEdit}
-                      />
-                    </div>
-                    <div className="form-group">
-                      <label className="form-label">{tf('mission_detail.expertise_tab.estimation', 'تقدير أولي', 'Estimation initiale')}</label>
-                      <textarea className="form-control" rows={2}
-                        value={expertiseAvantForm.estimationInitiale || ''}
-                        onChange={e => setExpertiseAvantForm(p => ({ ...p, estimationInitiale: e.target.value }))}
-                        disabled={!canEdit}
-                      />
-                    </div>
-                    <div className="form-group">
-                      <label className="form-label">{tf('mission_detail.expertise_tab.entretien', 'الصيانة', 'Entretien')}</label>
-                      <textarea className="form-control" rows={2}
-                        value={expertiseAvantForm.entretien || ''}
-                        onChange={e => setExpertiseAvantForm(p => ({ ...p, entretien: e.target.value }))}
-                        disabled={!canEdit}
-                      />
-                    </div>
-                    <div style={{ display: 'flex', gap: 12, marginBottom: 12 }}>
-                      <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13 }}>
-                        <input type="checkbox"
-                          checked={expertiseAvantForm.carnetFourni || false}
-                          onChange={e => setExpertiseAvantForm(p => ({ ...p, carnetFourni: e.target.checked }))}
-                          disabled={!canEdit}
-                        />
-                        {tf('mission_detail.expertise_tab.carnet_fourni', 'دفتر الصيانة متوفر', 'Carnet fourni')}
-                      </label>
-                      <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13 }}>
-                        <input type="checkbox"
-                          checked={expertiseAvantForm.reforme || false}
-                          onChange={e => setExpertiseAvantForm(p => ({ ...p, reforme: e.target.checked }))}
-                          disabled={!canEdit}
-                        />
-                        {tf('mission_detail.expertise_tab.reforme', 'مركبة للإصلاح الشامل', 'Réforme')}
-                      </label>
-                    </div>
-                    <div className="form-group">
-                      <label className="form-label">{tf('mission_detail.expertise_tab.vvade', 'قيمة VVADE محسوبة', 'VVADE calculée')}</label>
-                      <input type="number" step="0.01" className="form-control"
-                        value={expertiseAvantForm.vvadeCalculee || ''}
-                        onChange={e => setExpertiseAvantForm(p => ({ ...p, vvadeCalculee: e.target.value }))}
-                        disabled={!canEdit}
-                      />
-                    </div>
-                    <div className="form-group">
-                      <label className="form-label">{tf('mission_detail.expertise_tab.observations', 'ملاحظات', 'Observations')}</label>
-                      <textarea className="form-control" rows={3}
-                        value={expertiseAvantForm.observations || ''}
-                        onChange={e => setExpertiseAvantForm(p => ({ ...p, observations: e.target.value }))}
-                        disabled={!canEdit}
-                      />
-                    </div>
-                    <button type="submit" className="btn btn-primary" disabled={expertiseSaving || !canEdit} style={{ width: '100%', justifyContent: 'center' }}>
-                      {expertiseSaving
-                        ? <span className="loading-spin" style={{ width: 16, height: 16 }} />
-                        : <><Save size={14} /> {t('mission_detail.expertise_tab.save_btn') || 'Enregistrer'}</>}
-                    </button>
-                  </form>
+                <div style={{ display: 'grid', gap: '24px' }}>
+                  <ExpertiseAvantForm
+                    missionId={id}
+                    existingData={expertiseAvant}
+                    onSave={(data) => {
+                      setExpertiseAvant(data);
+                      timelineAPI.getTimelines(id).then(r => setTimelines(r.data || []));
+                    }}
+                  />
+                  <ExpertiseContradictoireForm
+                    missionId={id}
+                    existingData={expertiseContradictoire}
+                    onSave={(data) => {
+                      setExpertiseContradictoire(data);
+                      timelineAPI.getTimelines(id).then(r => setTimelines(r.data || []));
+                    }}
+                  />
                 </div>
-              </div>
-
-              {/* Expertise Contradictoire & Arbitrage Info */}
-              <div style={{ display: 'grid', gap: 20 }}>
-                {/* Expertise Contradictoire */}
-                {expertiseContradictoire && (
-                  <div className="card">
-                    <div className="card-header">
-                      <span className="card-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                        <AlertTriangle size={16} /> {tf('mission_detail.expertise_tab.contradictoire', 'خبرة تناقضية', 'Expertise Contradictoire')}
-                      </span>
-                    </div>
-                    <div className="card-body">
-                      <div style={{ padding: '8px 0', borderBottom: '1px solid var(--border)', fontSize: 13 }}>
-                        <span className="text-muted">{tf('mission_detail.expertise_tab.expert_adverse', 'خبير الطرف الآخر', 'Expert adverse')}: </span>
-                        <strong>{expertiseContradictoire.expertAdverse || '—'}</strong>
-                      </div>
-                      <div style={{ padding: '8px 0', borderBottom: '1px solid var(--border)', fontSize: 13 }}>
-                        <span className="text-muted">{tf('mission_detail.expertise_tab.date_designation', 'تاريخ التعيين', 'Date désignation')}: </span>
-                        <strong>{expertiseContradictoire.dateDesignationAdverse ? new Date(expertiseContradictoire.dateDesignationAdverse).toLocaleDateString() : '—'}</strong>
-                      </div>
-                      <div style={{ padding: '8px 0', borderBottom: '1px solid var(--border)', fontSize: 13 }}>
-                        <span className="text-muted">{tf('mission_detail.expertise_tab.accord_experts', 'اتفاق الخبراء', 'Accord experts')}: </span>
-                        <strong>{expertiseContradictoire.accordExperts !== null ? (expertiseContradictoire.accordExperts ? 'Oui' : 'Non') : '—'}</strong>
-                      </div>
-                      {expertiseContradictoire.observations && (
-                        <div style={{ padding: '8px 0', fontSize: 13, fontStyle: 'italic' }}>
-                          {expertiseContradictoire.observations}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                )}
-
-                {/* Arbitrage */}
-                {arbitrage && (
-                  <div className="card">
-                    <div className="card-header">
-                      <span className="card-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                        <Briefcase size={16} /> {tf('mission_detail.expertise_tab.arbitrage', 'تحكيم', 'Arbitrage')}
-                      </span>
-                    </div>
-                    <div className="card-body">
-                      <div style={{ padding: '8px 0', borderBottom: '1px solid var(--border)', fontSize: 13 }}>
-                        <span className="text-muted">{tf('mission_detail.expertise_tab.expert_arbitre', 'خبير التحكيم', 'Expert arbitre')}: </span>
-                        <strong>{arbitrage.expertArbitre || '—'}</strong>
-                      </div>
-                      <div style={{ padding: '8px 0', borderBottom: '1px solid var(--border)', fontSize: 13 }}>
-                        <span className="text-muted">{tf('mission_detail.expertise_tab.date_designation', 'تاريخ التعيين', 'Date désignation')}: </span>
-                        <strong>{arbitrage.dateDesignation ? new Date(arbitrage.dateDesignation).toLocaleDateString() : '—'}</strong>
-                      </div>
-                      {arbitrage.observations && (
-                        <div style={{ padding: '8px 0', fontSize: 13, fontStyle: 'italic' }}>
-                          {arbitrage.observations}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                )}
-
-                {!expertiseContradictoire && !arbitrage && (
-                  <div className="empty-state">
-                    <div className="empty-icon"><CheckCircle size={40} strokeWidth={1} /></div>
-                    <p>{tf('mission_detail.expertise_tab.no_expertise', 'لا توجد خبرة تناقضية أو تحكيم', 'Aucune expertise contradictoire ou arbitrage')}</p>
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
+              )}
 
           {/* Tab: Timeline */}
           {tab === 'timeline' && (
-            <div className="card">
-              <div className="card-header">
-                <span className="card-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <ClipboardList size={16} /> {tf('mission_detail.tabs.timeline', 'الجدول الزمني', 'Timeline')}
-                </span>
-              </div>
-              <div className="card-body">
-                {timelines.length === 0 && (
-                  <div className="empty-state" style={{ padding: 20 }}>
-                    {tf('mission_detail.timeline.empty', 'لا توجد مراحل لهذه المهمة', 'Aucune étape pour cette mission')}
-                  </div>
-                )}
-                {timelines.length > 0 && (() => {
-                  const timeline = timelines[0]; // Prendre la plus récente
-                  const etapes = (timeline.etapes || []).sort((a, b) => (a.ordre || 0) - (b.ordre || 0));
-                  
-                  return (
-                    <div className="timeline">
-                      {etapes.map((etape, index) => {
-                        const isDone = etape.statutEtape === 'TERMINEE';
-                        const isPending = etape.statutEtape === 'NON_DEBUTE';
-                        const isCurrent = etape.statutEtape === 'EN_COURS';
-                        
-                        return (
-                          <div key={etape.id} className="timeline-item">
-                            {/* Dot avec statut couleur */}
-                            <div className="timeline-dot"
-                                 style={{ 
-                                   background: isDone ? 'var(--success-bg)' : 
-                                              isCurrent ? 'var(--brand-light)' : 
-                                              'var(--border)',
-                                   color: isDone ? 'var(--success)' : 
-                                         isCurrent ? 'var(--brand)' : 
-                                         'var(--text-muted)'
-                                 }}>
-                              {isDone ? <Check size={16} /> : 
-                               isCurrent ? <span style={{ fontSize: 11, fontWeight: 700 }}>{etape.ordre + 1}</span> : 
-                               <span style={{ fontSize: 11, fontWeight: 500 }}>{etape.ordre + 1}</span>}
-                            </div>
-                            
-                            {/* Corps de l'étape */}
-                            <div className="timeline-body">
-                              <div className="timeline-title" style={{ 
-                                fontWeight: isDone || isCurrent ? 700 : 500,
-                                color: isDone || isCurrent ? 'var(--text)' : 'var(--text-muted)',
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: 8
-                              }}>
-                                {etape.nomEtape}
-                                {/* Indicateur de délai */}
-                                {etape.dateRealisation && (
-                                  <span style={{ marginLeft: 'auto' }}>
-                                    {etape.respectDelai ? (
-                                      <CheckCircle size={16} color="var(--success)" title={tf('mission_detail.timeline.respected', 'المحترم', 'Délai respecté')} />
-                                    ) : (
-                                      <AlertTriangle size={16} color="var(--danger)" title={tf('mission_detail.timeline.exceeded', 'متجاوز', 'Délai dépassé')} />
-                                    )}
-                                  </span>
-                                )}
-                              </div>
-                              
-                              {/* Date et heure */}
-                              <div className="timeline-date">
-                                {etape.dateRealisation ? (
-                                  new Date(etape.dateRealisation).toLocaleString(i18n.language || 'fr-FR', {
-                                    day: '2-digit',
-                                    month: '2-digit',
-                                    year: 'numeric',
-                                    hour: '2-digit',
-                                    minute: '2-digit'
-                                  })
-                                ) : (
-                                  <span style={{ color: 'var(--text-muted)', fontStyle: 'italic' }}>
-                                    {tf('mission_detail.timeline.not_started', 'لم تبدأ بعد', 'Non commencée')}
-                                  </span>
-                                )}
-                              </div>
-                              
-                              {/* Message de délai non respecté */}
-                              {etape.dateRealisation && !etape.respectDelai && (
-                                <div style={{ 
-                                  fontSize: 11, 
-                                  color: 'var(--danger)', 
-                                  marginTop: 4,
-                                  display: 'flex',
-                                  alignItems: 'center',
-                                  gap: 4
-                                }}>
-                                  <AlertTriangle size={12} />
-                                  {tf('mission_detail.timeline.delay_exceeded', 'تجاوزت المهلة', 'Délai dépassé')}
-                                </div>
-                              )}
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  );
-                })()}
-              </div>
-            </div>
+            <TimelineVisualization timelines={timelines} />
           )}
 
           {/* Tab: Photos */}
