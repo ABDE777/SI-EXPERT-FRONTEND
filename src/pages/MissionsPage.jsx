@@ -8,7 +8,6 @@ import {
   Inbox,
   AlertTriangle,
   ArrowRight,
-  Filter,
   X,
   User,
   Shield,
@@ -77,28 +76,29 @@ export default function MissionsPage() {
       statut
     );
   const columns = [
+    'select',
     'ref',
-    'num',
-    'type',
-    'parcours',
-    'tel',
+    'immatriculation',
+    'dateSinistre',
     'dateCreation',
     'dateAffectation',
+    'parcours',
     'statut',
-    'actions',
   ];
 
   const renderHeader = (col) => {
     const labelMap = {
+      select: '',
       ref: tf('missions.ref_sinistre', 'مرجع الحادث', 'Réf Sinistre'),
+      immatriculation: tf('missions.immatriculation', 'الترقيم', 'Immatriculation'),
       num: tf('missions.num_mission', 'رقم المهمة', 'N° Mission'),
       type: tf('missions.type_mission', 'نوع المهمة', 'Type mission'),
       parcours: tf('missions.parcours', 'المسار', 'Parcours'),
       tel: tf('missions.tel_assure', 'هاتف المؤمَّن', 'Tel Assuré'),
+      dateSinistre: tf('missions.date_sinistre', 'تاريخ الحادث', 'Date sinistre'),
       dateCreation: tf('missions.date_creation', 'تاريخ الإنشاء', 'Créée le'),
       dateAffectation: tf('missions.date_affectation', 'تاريخ الإسناد', 'Affectée le'),
       statut: tf('missions.statut_mission', 'الحالة', 'État'),
-      actions: tf('common.actions', 'إجراءات', 'Actions'),
     };
     return (
       <th key={col} style={{ textAlign: tableAlign }}>
@@ -109,11 +109,34 @@ export default function MissionsPage() {
 
   const renderCell = (col, m, locale) => {
     const s = STATUS_BADGE[m.statut] || { cls: 'badge-gray' };
+    const fmtDateTime = (d) =>
+      d ? new Date(d).toLocaleString(locale) : '—';
     switch (col) {
+      case 'select':
+        return (
+          <td key="select" style={{ width: 40, textAlign: 'center' }}>
+            <input
+              type="radio"
+              name="mission-select"
+              checked={selectedMission?.id === m.id}
+              onChange={() => setSelectedMission(m)}
+            />
+          </td>
+        );
       case 'ref':
         return (
           <td key="ref">
             <strong>{m.referenceSinistre || '—'}</strong>
+          </td>
+        );
+      case 'immatriculation':
+        return <td key="immatriculation">{m.immatriculation || '—'}</td>;
+      case 'dateSinistre':
+        return (
+          <td key="dateSinistre">
+            {m.sinistre?.dateSinistre || m.dateSinistre
+              ? new Date(m.sinistre?.dateSinistre || m.dateSinistre).toLocaleDateString(locale)
+              : '—'}
           </td>
         );
       case 'num':
@@ -154,17 +177,6 @@ export default function MissionsPage() {
             )}
           </td>
         );
-      case 'actions':
-        return (
-          <td key="actions">
-            <button
-              className="btn btn-sm btn-outline"
-              onClick={() => navigate(`/missions/${m.id}`)}
-            >
-              {tf('common.view', 'عرض', 'Visualiser')}
-            </button>
-          </td>
-        );
       default:
         return <td key={col}>—</td>;
     }
@@ -185,7 +197,6 @@ export default function MissionsPage() {
   });
 
   // Advanced search filters
-  const [showFilters, setShowFilters] = useState(false);
   const [filters, setFilters] = useState({
     dateCreationDu: searchParams.get('dateDu') || '',
     dateCreationAu: searchParams.get('dateAu') || '',
@@ -271,7 +282,6 @@ export default function MissionsPage() {
       statut: '',
     });
     setSearchParams({});
-    setShowFilters(false);
   };
 
   const handleAccepter = (id) => {
@@ -382,193 +392,183 @@ export default function MissionsPage() {
             style={{ paddingLeft: 32 }}
           />
         </div>
-        <button
-          className={`btn ${showFilters ? 'btn-primary' : 'btn-outline'}`}
-          onClick={() => setShowFilters(!showFilters)}
-          title="Filtres avancés"
-        >
-          <Filter size={15} />
-          {tf('missions.filters', 'تصفيات', 'Filtres')}
-        </button>
         <button className="btn btn-outline" onClick={load} title={tf('common.refresh', 'تحديث', 'Actualiser')}>
           <RefreshCw size={15} />
         </button>
       </div>
 
       {/* Advanced Filters Panel */}
-      {showFilters && (
-        <div className="card" style={{ marginTop: 16 }}>
-          <div
-            className="card-header"
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-            }}
-          >
-            <span className="card-title">
-              {tf('missions.advanced_filters', 'تصفيات متقدمة', 'Filtres avancés')}
-            </span>
-            <button className="btn btn-sm btn-outline" onClick={resetFilters}>
-              <X size={14} />
-              {tf('common.reset', 'إعادة تعيين', 'Réinitialiser')}
-            </button>
+      <div className="card" style={{ marginTop: 16 }}>
+        <div
+          className="card-header"
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+          }}
+        >
+          <span className="card-title">
+            {tf('missions.advanced_filters', 'تصفيات متقدمة', 'Filtres avancés')}
+          </span>
+          <button className="btn btn-sm btn-outline" onClick={resetFilters}>
+            <X size={14} />
+            {tf('common.reset', 'إعادة تعيين', 'Réinitialiser')}
+          </button>
+        </div>
+        <div
+          style={{
+            padding: '16px',
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+            gap: 16,
+          }}
+        >
+          {/* Date Creation Du */}
+          <div>
+            <label
+              className="form-label"
+              style={{ fontSize: 13, fontWeight: 500, marginBottom: 6 }}
+            >
+              {tf('missions.form.date_creation_du', 'تاريخ الإنشاء من', 'Date création Du')}
+            </label>
+            <input
+              type="date"
+              className="form-control"
+              value={filters.dateCreationDu}
+              onChange={(e) =>
+                handleFilterChange('dateCreationDu', e.target.value)
+              }
+              style={{ fontSize: 13 }}
+            />
           </div>
-          <div
-            style={{
-              padding: '16px',
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-              gap: 16,
-            }}
-          >
-            {/* Date Creation Du */}
-            <div>
-              <label
-                className="form-label"
-                style={{ fontSize: 13, fontWeight: 500, marginBottom: 6 }}
-              >
-                {tf('missions.form.date_creation_du', 'تاريخ الإنشاء من', 'Date création Du')}
-              </label>
-              <input
-                type="date"
-                className="form-control"
-                value={filters.dateCreationDu}
-                onChange={(e) =>
-                  handleFilterChange('dateCreationDu', e.target.value)
-                }
-                style={{ fontSize: 13 }}
-              />
-            </div>
 
-            {/* Date Creation Au */}
-            <div>
-              <label
-                className="form-label"
-                style={{ fontSize: 13, fontWeight: 500, marginBottom: 6 }}
-              >
-                {tf('missions.form.date_creation_au', 'تاريخ الإنشاء إلى', 'Date création Au')}
-              </label>
-              <input
-                type="date"
-                className="form-control"
-                value={filters.dateCreationAu}
-                onChange={(e) =>
-                  handleFilterChange('dateCreationAu', e.target.value)
-                }
-                style={{ fontSize: 13 }}
-              />
-            </div>
+          {/* Date Creation Au */}
+          <div>
+            <label
+              className="form-label"
+              style={{ fontSize: 13, fontWeight: 500, marginBottom: 6 }}
+            >
+              {tf('missions.form.date_creation_au', 'تاريخ الإنشاء إلى', 'Date création Au')}
+            </label>
+            <input
+              type="date"
+              className="form-control"
+              value={filters.dateCreationAu}
+              onChange={(e) =>
+                handleFilterChange('dateCreationAu', e.target.value)
+              }
+              style={{ fontSize: 13 }}
+            />
+          </div>
 
-            {/* Reference Sinistre */}
-            <div>
-              <label
-                className="form-label"
-                style={{ fontSize: 13, fontWeight: 500, marginBottom: 6 }}
-              >
-                {tf('missions.form.reference_sinistre', 'مرجع الحادث', 'Référence Sinistre')}
-              </label>
-              <input
-                type="text"
-                className="form-control"
-                placeholder={tf('missions.placeholder.reference_sinistre', 'SIN-2026-XXX', 'SIN-2026-XXX')}
-                value={filters.referenceSinistre}
-                onChange={(e) =>
-                  handleFilterChange('referenceSinistre', e.target.value)
-                }
-                style={{ fontSize: 13 }}
-              />
-            </div>
+          {/* Reference Sinistre */}
+          <div>
+            <label
+              className="form-label"
+              style={{ fontSize: 13, fontWeight: 500, marginBottom: 6 }}
+            >
+              {tf('missions.form.reference_sinistre', 'مرجع الحادث', 'Référence Sinistre')}
+            </label>
+            <input
+              type="text"
+              className="form-control"
+              placeholder={tf('missions.placeholder.reference_sinistre', 'SIN-2026-XXX', 'SIN-2026-XXX')}
+              value={filters.referenceSinistre}
+              onChange={(e) =>
+                handleFilterChange('referenceSinistre', e.target.value)
+              }
+              style={{ fontSize: 13 }}
+            />
+          </div>
 
-            {/* Numero Police / N° Mission */}
-            <div>
-              <label
-                className="form-label"
-                style={{ fontSize: 13, fontWeight: 500, marginBottom: 6 }}
-              >
-                {tf('missions.form.numero_police', 'رقم الوثيقة / المهمة', 'N° de Police / Mission')}
-              </label>
-              <input
-                type="text"
-                className="form-control"
-                placeholder={tf('missions.placeholder.numero_police', 'MIS-XXXXXX', 'MIS-XXXXXX')}
-                value={filters.numeroPolice}
-                onChange={(e) =>
-                  handleFilterChange('numeroPolice', e.target.value)
-                }
-                style={{ fontSize: 13 }}
-              />
-            </div>
+          {/* Numero Police / N° Mission */}
+          <div>
+            <label
+              className="form-label"
+              style={{ fontSize: 13, fontWeight: 500, marginBottom: 6 }}
+            >
+              {tf('missions.form.numero_police', 'رقم الوثيقة / المهمة', 'N° de Police / Mission')}
+            </label>
+            <input
+              type="text"
+              className="form-control"
+              placeholder={tf('missions.placeholder.numero_police', 'MIS-XXXXXX', 'MIS-XXXXXX')}
+              value={filters.numeroPolice}
+              onChange={(e) =>
+                handleFilterChange('numeroPolice', e.target.value)
+              }
+              style={{ fontSize: 13 }}
+            />
+          </div>
 
-            {/* Parcours */}
-            <div>
-              <label
-                className="form-label"
-                style={{ fontSize: 13, fontWeight: 500, marginBottom: 6 }}
-              >
-                {tf('missions.form.parcours', 'المسار', 'Parcours')}
-              </label>
-              <select
-                className="form-control"
-                value={filters.parcours}
-                onChange={(e) => handleFilterChange('parcours', e.target.value)}
-                style={{ fontSize: 13 }}
-              >
-                <option value="">
-                  {tf('missions.all_parcours', 'كل المسارات', 'Tous les parcours')}
-                </option>
-                <option value="COMPLET">
-                  {tf('parcours.COMPLET', 'كامل', 'Complet')}
-                </option>
-                <option value="SIMPLIFIE">
-                  {tf('parcours.SIMPLIFIE', 'مبسّط', 'Simplifié')}
-                </option>
-                <option value="HONORAIRE">
-                  {tf('parcours.HONORAIRE', 'أتعاب', 'Honoraire')}
-                </option>
-              </select>
-            </div>
+          {/* Parcours */}
+          <div>
+            <label
+              className="form-label"
+              style={{ fontSize: 13, fontWeight: 500, marginBottom: 6 }}
+            >
+              {tf('missions.form.parcours', 'المسار', 'Parcours')}
+            </label>
+            <select
+              className="form-control"
+              value={filters.parcours}
+              onChange={(e) => handleFilterChange('parcours', e.target.value)}
+              style={{ fontSize: 13 }}
+            >
+              <option value="">
+                {tf('missions.all_parcours', 'كل المسارات', 'Tous les parcours')}
+              </option>
+              <option value="COMPLET">
+                {tf('parcours.COMPLET', 'كامل', 'Complet')}
+              </option>
+              <option value="SIMPLIFIE">
+                {tf('parcours.SIMPLIFIE', 'مبسّط', 'Simplifié')}
+              </option>
+              <option value="HONORAIRE">
+                {tf('parcours.HONORAIRE', 'أتعاب', 'Honoraire')}
+              </option>
+            </select>
+          </div>
 
-            {/* Etat de la Mission */}
-            <div>
-              <label
-                className="form-label"
-                style={{ fontSize: 13, fontWeight: 500, marginBottom: 6 }}
-              >
-                {tf('missions.form.etat', 'حالة المهمة', 'État de la mission')}
-              </label>
-              <select
-                className="form-control"
-                value={filters.statut}
-                onChange={(e) => handleFilterChange('statut', e.target.value)}
-                style={{ fontSize: 13 }}
-              >
-                <option value="">
-                  {tf('missions.tous_etats', 'كل الحالات', 'Tous les états')}
-                </option>
-                <option value="NOUVELLE">
-                  {statusLabel('NOUVELLE')}
-                </option>
-                <option value="ACCEPTEE">
-                  {statusLabel('ACCEPTEE')}
-                </option>
-                <option value="EN_COURS">
-                  {statusLabel('EN_COURS')}
-                </option>
-                <option value="EN_CARENCE">
-                  {statusLabel('EN_CARENCE')}
-                </option>
-                <option value="REFUSEE">
-                  {statusLabel('REFUSEE')}
-                </option>
-                <option value="CLOTUREE">
-                  {statusLabel('CLOTUREE')}
-                </option>
-              </select>
-            </div>
+          {/* Etat de la Mission */}
+          <div>
+            <label
+              className="form-label"
+              style={{ fontSize: 13, fontWeight: 500, marginBottom: 6 }}
+            >
+              {tf('missions.form.etat', 'حالة المهمة', 'État de la mission')}
+            </label>
+            <select
+              className="form-control"
+              value={filters.statut}
+              onChange={(e) => handleFilterChange('statut', e.target.value)}
+              style={{ fontSize: 13 }}
+            >
+              <option value="">
+                {tf('missions.tous_etats', 'كل الحالات', 'Tous les états')}
+              </option>
+              <option value="NOUVELLE">
+                {statusLabel('NOUVELLE')}
+              </option>
+              <option value="ACCEPTEE">
+                {statusLabel('ACCEPTEE')}
+              </option>
+              <option value="EN_COURS">
+                {statusLabel('EN_COURS')}
+              </option>
+              <option value="EN_CARENCE">
+                {statusLabel('EN_CARENCE')}
+              </option>
+              <option value="REFUSEE">
+                {statusLabel('REFUSEE')}
+              </option>
+              <option value="CLOTUREE">
+                {statusLabel('CLOTUREE')}
+              </option>
+            </select>
           </div>
         </div>
-      )}
+      </div>
 
       <div className="card">
         <div className="table-wrap">
