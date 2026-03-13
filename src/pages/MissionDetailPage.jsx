@@ -765,69 +765,365 @@ export default function MissionDetailPage() {
                   <p>{t('mission_detail.photos_tab.no_photos')}</p>
                 </div>
               ) : (
-                ['AVANT_REPARATION', 'EN_COURS_REPARATION', 'APRES_REPARATION', 'AUTRE'].map(stageKey => {
-                  const perStage = photos.filter(p => (p.stage || p.etape || 'AUTRE') === stageKey);
-                  if (perStage.length === 0) return null;
+                <div className="card">
+                  <div className="card-header">
+                    <span className="card-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                      📸 {tf('mission_detail.photos_tab.timeline_title', 'التسلسل الزمني للصور', 'Chronologie photos')}
+                    </span>
+                  </div>
+                  <div className="card-body" style={{ display: 'grid', gap: 20 }}>
+                    {/* AVANT REPARATION */}
+                    {(() => {
+                      const stageKey = 'AVANT_REPARATION';
+                      const perStage = photos.filter(p => (p.stage || p.etape || 'AUTRE') === stageKey);
+                      if (!perStage.length) return null;
 
-                  const byCategory = perStage.reduce((acc, p) => {
-                    const cat = p.categorie || 'AUTRE';
-                    acc[cat] = acc[cat] || [];
-                    acc[cat].push(p);
-                    return acc;
-                  }, {});
+                      const colDefs = [
+                        {
+                          key: 'vue_generale',
+                          label: tf('mission_detail.photos_tab.cols.vue_generale', 'عرض عام', 'Vue générale'),
+                          categories: ['VUE_GENERALE_VEHICULE'],
+                        },
+                        {
+                          key: 'avant',
+                          label: tf('mission_detail.photos_tab.cols.avant', 'أمام', 'Avant'),
+                          categories: ['DOMMAGES_AVANT'],
+                        },
+                        {
+                          key: 'arriere',
+                          label: tf('mission_detail.photos_tab.cols.arriere', 'خلف', 'Arrière'),
+                          categories: ['DOMMAGES_ARRIERE'],
+                        },
+                        {
+                          key: 'lateral',
+                          label: tf('mission_detail.photos_tab.cols.lateral', 'جانبي', 'Latéral'),
+                          categories: ['DOMMAGES_LATERAUX', 'DOMMAGES_INTERIEUR'],
+                        },
+                      ];
 
-                  return (
-                    <div key={stageKey} style={{ marginBottom: 26 }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10, fontWeight: 800 }}>
-                        <span style={{ width: 10, height: 10, borderRadius: '50%', background: '#4f8bff', display: 'inline-block' }} />
-                        {t(`mission_detail.photos_tab.etapes.${stageKey}`) || stageKey.replace(/_/g, ' ')}
-                        <span className="text-muted" style={{ fontSize: 12 }}>({perStage.length})</span>
-                      </div>
+                      const usedCategories = new Set(colDefs.flatMap(c => c.categories));
+                      const otherItems = perStage.filter(p => !usedCategories.has(p.categorie));
+                      const allCols = otherItems.length
+                        ? [
+                            ...colDefs,
+                            {
+                              key: 'autres',
+                              label: tf('common.other', 'أخرى', 'Autres'),
+                              categories: [],
+                              customItems: otherItems,
+                            },
+                          ]
+                        : colDefs;
 
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: 14, paddingLeft: 14 }}>
-                        {Object.entries(byCategory).map(([catKey, items]) => (
-                          <div key={catKey} style={{ display: 'grid', gridTemplateColumns: '180px 1fr', gap: 14, alignItems: 'start' }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: 8, position: 'relative' }}>
-                              <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#9aa4c2', display: 'inline-block' }} />
-                              <span style={{ fontWeight: 600, fontSize: 12 }}>{CATEGORY_LABEL[catKey] || catKey.replace(/_/g, ' ')}</span>
-                              <span className="text-muted" style={{ fontSize: 11 }}>({items.length})</span>
-                              <div style={{ position: 'absolute', left: -6, top: 16, height: 18, width: 18, borderRight: '1px solid var(--border)', borderBottom: '1px solid var(--border)' }} />
-                            </div>
-                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, position: 'relative', paddingTop: 6 }}>
-                              <div style={{ position: 'absolute', left: -12, top: 12, height: 1, width: 12, borderTop: '1px solid var(--border)' }} />
-                              {items.map(p => {
-                                const imageUrl = photoUrls[p.id];
-                                return (
-                                  <div key={p.id} style={{ width: 150, cursor: 'pointer' }}
-                                    onClick={() => { fetchPhotoBlob(p.id); setLightbox({ open: true, index: photos.findIndex(ph => ph.id === p.id) }); }}>
-                                    <div style={{
-                                      height: 110,
-                                      background: 'var(--bg)',
-                                      borderRadius: 10,
-                                      overflow: 'hidden',
-                                      display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                      border: '1px solid var(--border)'
-                                    }}>
-                                      <LazyPhoto
-                                        src={imageUrl}
-                                        onVisible={() => fetchPhotoBlob(p.id)}
-                                        alt={p.nomFichier}
-                                      />
-                                      <div style={{ display: imageUrl ? 'none' : 'flex', width: '100%', height: '100%', alignItems: 'center', justifyContent: 'center', color: 'var(--text-muted)' }}>
-                                        <Image size={22} strokeWidth={1} />
-                                      </div>
-                                    </div>
-                                    {/* name hidden as requested */}
-                                  </div>
-                                );
-                              })}
-                            </div>
+                      let globalIndex = 0;
+
+                      return (
+                        <div style={{ borderRadius: 10, border: '1px solid var(--border)', padding: 14 }}>
+                          <div style={{ fontWeight: 700, marginBottom: 10, fontSize: 13 }}>
+                            {t('mission_detail.photos_tab.etapes.AVANT_REPARATION')} ({perStage.length})
                           </div>
-                        ))}
-                      </div>
-                    </div>
-                  );
-                })
+                          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 10, fontSize: 12 }}>
+                            {allCols.map(col => {
+                              const items = col.customItems || perStage.filter(p => col.categories.includes(p.categorie));
+                              return (
+                                <div key={col.key} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                                  <div style={{ fontWeight: 600, textAlign: 'center', paddingBottom: 4, borderBottom: '1px solid var(--border)' }}>
+                                    {col.label} {items.length ? `(${items.length})` : ''}
+                                  </div>
+                                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, justifyContent: 'center', paddingTop: 4 }}>
+                                    {items.map(p => {
+                                      const imageUrl = photoUrls[p.id];
+                                      globalIndex += 1;
+                                      const localIndex = globalIndex;
+                                      return (
+                                        <div
+                                          key={p.id}
+                                          style={{ width: 80, height: 80, borderRadius: 8, border: '1px solid var(--border)', overflow: 'hidden', position: 'relative', cursor: 'pointer', background: 'var(--bg)' }}
+                                          onClick={() => { fetchPhotoBlob(p.id); setLightbox({ open: true, index: photos.findIndex(ph => ph.id === p.id) }); }}
+                                        >
+                                          <LazyPhoto
+                                            src={imageUrl}
+                                            onVisible={() => fetchPhotoBlob(p.id)}
+                                            alt={p.nomFichier}
+                                          />
+                                          <div
+                                            style={{
+                                              position: 'absolute',
+                                              top: 4,
+                                              left: 4,
+                                              width: 20,
+                                              height: 20,
+                                              borderRadius: 999,
+                                              background: 'rgba(0,0,0,0.65)',
+                                              color: '#fff',
+                                              display: 'flex',
+                                              alignItems: 'center',
+                                              justifyContent: 'center',
+                                              fontSize: 11,
+                                              fontWeight: 600,
+                                            }}
+                                          >
+                                            {localIndex}
+                                          </div>
+                                        </div>
+                                      );
+                                    })}
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      );
+                    })()}
+
+                    {/* EN COURS REPARATION */}
+                    {(() => {
+                      const stageKey = 'EN_COURS_REPARATION';
+                      const perStage = photos.filter(p => (p.stage || p.etape || 'AUTRE') === stageKey);
+                      if (!perStage.length) return null;
+
+                      const colDefs = [
+                        {
+                          key: 'moteur',
+                          label: tf('mission_detail.photos_tab.cols.moteur', 'المحرك', 'Moteur'),
+                          categories: ['SOUS_LE_CAPOT'],
+                        },
+                        {
+                          key: 'carrosserie',
+                          label: tf('mission_detail.photos_tab.cols.carrosserie', 'الهيكل', 'Carrosserie'),
+                          categories: ['DOMMAGES_AVANT', 'DOMMAGES_ARRIERE', 'DOMMAGES_LATERAUX', 'DOMMAGES_INTERIEUR'],
+                        },
+                      ];
+
+                      const usedCategories = new Set(colDefs.flatMap(c => c.categories));
+                      const otherItems = perStage.filter(p => !usedCategories.has(p.categorie));
+                      const allCols = otherItems.length
+                        ? [
+                            ...colDefs,
+                            {
+                              key: 'autres',
+                              label: tf('common.other', 'أخرى', 'Autres'),
+                              categories: [],
+                              customItems: otherItems,
+                            },
+                          ]
+                        : colDefs;
+
+                      let globalIndex = 0;
+
+                      return (
+                        <div style={{ borderRadius: 10, border: '1px solid var(--border)', padding: 14 }}>
+                          <div style={{ fontWeight: 700, marginBottom: 10, fontSize: 13 }}>
+                            {t('mission_detail.photos_tab.etapes.EN_COURS_REPARATION')} ({perStage.length})
+                          </div>
+                          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10, fontSize: 12 }}>
+                            {allCols.map(col => {
+                              const items = col.customItems || perStage.filter(p => col.categories.includes(p.categorie));
+                              return (
+                                <div key={col.key} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                                  <div style={{ fontWeight: 600, textAlign: 'center', paddingBottom: 4, borderBottom: '1px solid var(--border)' }}>
+                                    {col.label} {items.length ? `(${items.length})` : ''}
+                                  </div>
+                                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, justifyContent: 'center', paddingTop: 4 }}>
+                                    {items.map(p => {
+                                      const imageUrl = photoUrls[p.id];
+                                      globalIndex += 1;
+                                      const localIndex = globalIndex;
+                                      return (
+                                        <div
+                                          key={p.id}
+                                          style={{ width: 80, height: 80, borderRadius: 8, border: '1px solid var(--border)', overflow: 'hidden', position: 'relative', cursor: 'pointer', background: 'var(--bg)' }}
+                                          onClick={() => { fetchPhotoBlob(p.id); setLightbox({ open: true, index: photos.findIndex(ph => ph.id === p.id) }); }}
+                                        >
+                                          <LazyPhoto
+                                            src={imageUrl}
+                                            onVisible={() => fetchPhotoBlob(p.id)}
+                                            alt={p.nomFichier}
+                                          />
+                                          <div
+                                            style={{
+                                              position: 'absolute',
+                                              top: 4,
+                                              left: 4,
+                                              width: 20,
+                                              height: 20,
+                                              borderRadius: 999,
+                                              background: 'rgba(0,0,0,0.65)',
+                                              color: '#fff',
+                                              display: 'flex',
+                                              alignItems: 'center',
+                                              justifyContent: 'center',
+                                              fontSize: 11,
+                                              fontWeight: 600,
+                                            }}
+                                          >
+                                            {localIndex}
+                                          </div>
+                                        </div>
+                                      );
+                                    })}
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      );
+                    })()}
+
+                    {/* APRES REPARATION */}
+                    {(() => {
+                      const stageKey = 'APRES_REPARATION';
+                      const perStage = photos.filter(p => (p.stage || p.etape || 'AUTRE') === stageKey);
+                      if (!perStage.length) return null;
+
+                      const colDefs = [
+                        {
+                          key: 'vue_generale_apres',
+                          label: tf('mission_detail.photos_tab.cols.vue_generale', 'عرض عام', 'Vue générale'),
+                          categories: ['VUE_GENERALE_VEHICULE'],
+                        },
+                        {
+                          key: 'details_apres',
+                          label: tf('mission_detail.photos_tab.cols.details', 'تفاصيل', 'Détails'),
+                          categories: ['DOMMAGES_AVANT', 'DOMMAGES_ARRIERE', 'DOMMAGES_LATERAUX', 'DOMMAGES_INTERIEUR', 'AUTRE'],
+                        },
+                      ];
+
+                      const usedCategories = new Set(colDefs.flatMap(c => c.categories));
+                      const otherItems = perStage.filter(p => !usedCategories.has(p.categorie));
+                      const allCols = otherItems.length
+                        ? [
+                            ...colDefs,
+                            {
+                              key: 'autres',
+                              label: tf('common.other', 'أخرى', 'Autres'),
+                              categories: [],
+                              customItems: otherItems,
+                            },
+                          ]
+                        : colDefs;
+
+                      let globalIndex = 0;
+
+                      return (
+                        <div style={{ borderRadius: 10, border: '1px solid var(--border)', padding: 14 }}>
+                          <div style={{ fontWeight: 700, marginBottom: 10, fontSize: 13 }}>
+                            {t('mission_detail.photos_tab.etapes.APRES_REPARATION')} ({perStage.length})
+                          </div>
+                          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10, fontSize: 12 }}>
+                            {allCols.map(col => {
+                              const items = col.customItems || perStage.filter(p => col.categories.includes(p.categorie));
+                              return (
+                                <div key={col.key} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                                  <div style={{ fontWeight: 600, textAlign: 'center', paddingBottom: 4, borderBottom: '1px solid var(--border)' }}>
+                                    {col.label} {items.length ? `(${items.length})` : ''}
+                                  </div>
+                                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, justifyContent: 'center', paddingTop: 4 }}>
+                                    {items.map(p => {
+                                      const imageUrl = photoUrls[p.id];
+                                      globalIndex += 1;
+                                      const localIndex = globalIndex;
+                                      return (
+                                        <div
+                                          key={p.id}
+                                          style={{ width: 80, height: 80, borderRadius: 8, border: '1px solid var(--border)', overflow: 'hidden', position: 'relative', cursor: 'pointer', background: 'var(--bg)' }}
+                                          onClick={() => { fetchPhotoBlob(p.id); setLightbox({ open: true, index: photos.findIndex(ph => ph.id === p.id) }); }}
+                                        >
+                                          <LazyPhoto
+                                            src={imageUrl}
+                                            onVisible={() => fetchPhotoBlob(p.id)}
+                                            alt={p.nomFichier}
+                                          />
+                                          <div
+                                            style={{
+                                              position: 'absolute',
+                                              top: 4,
+                                              left: 4,
+                                              width: 20,
+                                              height: 20,
+                                              borderRadius: 999,
+                                              background: 'rgba(0,0,0,0.65)',
+                                              color: '#fff',
+                                              display: 'flex',
+                                              alignItems: 'center',
+                                              justifyContent: 'center',
+                                              fontSize: 11,
+                                              fontWeight: 600,
+                                            }}
+                                          >
+                                            {localIndex}
+                                          </div>
+                                        </div>
+                                      );
+                                    })}
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      );
+                    })()}
+
+                    {/* AUTRE */}
+                    {(() => {
+                      const stageKey = 'AUTRE';
+                      const perStage = photos.filter(p => (p.stage || p.etape || 'AUTRE') === stageKey);
+                      if (!perStage.length) return null;
+
+                      let globalIndex = 0;
+
+                      return (
+                        <div style={{ borderRadius: 10, border: '1px solid var(--border)', padding: 14 }}>
+                          <div style={{ fontWeight: 700, marginBottom: 10, fontSize: 13 }}>
+                            {t('mission_detail.photos_tab.etapes.AUTRE') || 'Autre'} ({perStage.length})
+                          </div>
+                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                            {perStage.map(p => {
+                              const imageUrl = photoUrls[p.id];
+                              globalIndex += 1;
+                              const localIndex = globalIndex;
+                              return (
+                                <div
+                                  key={p.id}
+                                  style={{ width: 80, height: 80, borderRadius: 8, border: '1px solid var(--border)', overflow: 'hidden', position: 'relative', cursor: 'pointer', background: 'var(--bg)' }}
+                                  onClick={() => { fetchPhotoBlob(p.id); setLightbox({ open: true, index: photos.findIndex(ph => ph.id === p.id) }); }}
+                                >
+                                  <LazyPhoto
+                                    src={imageUrl}
+                                    onVisible={() => fetchPhotoBlob(p.id)}
+                                    alt={p.nomFichier}
+                                  />
+                                  <div
+                                    style={{
+                                      position: 'absolute',
+                                      top: 4,
+                                      left: 4,
+                                      width: 20,
+                                      height: 20,
+                                      borderRadius: 999,
+                                      background: 'rgba(0,0,0,0.65)',
+                                      color: '#fff',
+                                      display: 'flex',
+                                      alignItems: 'center',
+                                      justifyContent: 'center',
+                                      fontSize: 11,
+                                      fontWeight: 600,
+                                    }}
+                                  >
+                                    {localIndex}
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      );
+                    })()}
+                  </div>
+                </div>
               )}
             </div>
           )}
@@ -837,6 +1133,9 @@ export default function MissionDetailPage() {
             const current = photos[lightbox.index];
             const stageLabel = t(`mission_detail.photos_tab.etapes.${current.stage || current.etape}`) || (current.stage || current.etape || '').replace(/_/g, ' ');
             const catLabel = CATEGORY_LABEL[current.categorie] || (current.categorie || '').replace(/_/g, ' ');
+            const uploadedAt = current.dateUpload ? new Date(current.dateUpload) : null;
+            const uploadedDateStr = uploadedAt ? uploadedAt.toLocaleDateString() : '—';
+            const uploadedTimeStr = uploadedAt ? uploadedAt.toLocaleTimeString() : '';
             return (
               <div
                 onClick={() => setLightbox({ open: false, index: 0 })}
@@ -869,49 +1168,93 @@ export default function MissionDetailPage() {
                   }}
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                    <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
                       <Image size={18} /> <span style={{ fontWeight: 600 }}>{current.nomFichier}</span>
-                      <span className="badge badge-blue" style={{ fontSize: 11 }}>{stageLabel}</span>
-                      <span className="badge badge-gray" style={{ fontSize: 11 }}>{catLabel}</span>
                     </div>
-                    <div style={{ display: 'flex', gap: 8 }}>
-                      <button
-                        className="btn btn-sm"
-                        style={{ background: '#ffb703', color: '#0b0d17', fontWeight: 700, border: 'none' }}
-                        onClick={() => viewPhoto(current.id, current.nomFichier)}>
-                        <Download size={14} style={{ marginRight: 6 }} />
-                        {tf('common.download', 'تحميل', 'Télécharger')}
-                      </button>
+                    <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
                       <button className="btn btn-sm btn-outline" onClick={() => setLightbox({ open: false, index: 0 })}>✕</button>
                     </div>
                   </div>
 
-                  <div style={{ position: 'relative', background: '#0b0d17', borderRadius: 10, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-                    <img
-                      src={photoUrls[current.id] || undefined}
-                      alt={current.nomFichier}
-                      style={{ maxWidth: '100%', maxHeight: '70vh', objectFit: 'contain', display: 'block' }}
-                    />
-                    <button
-                      className="btn btn-sm btn-outline"
-                      style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)' }}
-                      disabled={lightbox.index === 0}
-                      onClick={(e) => { e.stopPropagation(); setLightbox((lb) => ({ open: true, index: Math.max(0, lb.index - 1) })); }}>
-                      ‹
-                    </button>
-                    <button
-                      className="btn btn-sm btn-outline"
-                      style={{ position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)' }}
-                      disabled={lightbox.index === photos.length - 1}
-                      onClick={(e) => { e.stopPropagation(); setLightbox((lb) => ({ open: true, index: Math.min(photos.length - 1, lb.index + 1) })); }}>
-                      ›
-                    </button>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: 16, alignItems: 'stretch' }}>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 8, fontSize: 11, alignSelf: 'stretch' }}>
+                      <span className="badge badge-blue" style={{ fontSize: 11 }}>
+                        {stageLabel}
+                      </span>
+                      <span className="badge badge-gray" style={{ fontSize: 11 }}>
+                        {catLabel}
+                      </span>
+                      <span className="badge badge-gray" style={{ fontSize: 11 }}>
+                        {tf('mission_detail.photos_tab.meta.date', 'التاريخ', 'Date')} : {uploadedDateStr}
+                      </span>
+                      {uploadedTimeStr && (
+                        <span className="badge badge-gray" style={{ fontSize: 11 }}>
+                          {tf('mission_detail.photos_tab.meta.heure', 'الوقت', 'Heure')} : {uploadedTimeStr}
+                        </span>
+                      )}
+                      <button
+                        className="btn btn-sm"
+                        style={{ marginTop: 8, width: '100%', justifyContent: 'center', background: '#ffb703', color: '#0b0d17', fontWeight: 700, border: 'none' }}
+                        onClick={() => viewPhoto(current.id, current.nomFichier)}
+                      >
+                        <Download size={14} style={{ marginRight: 6 }} />
+                        {tf('common.download', 'تحميل', 'Télécharger')}
+                      </button>
+                    </div>
+                    <div style={{ position: 'relative', background: '#0b0d17', borderRadius: 10, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+                      <img
+                        src={photoUrls[current.id] || undefined}
+                        alt={current.nomFichier}
+                        style={{ maxWidth: '100%', maxHeight: '70vh', objectFit: 'contain', display: 'block' }}
+                      />
+                      <button
+                        className="btn btn-sm"
+                        style={{
+                          position: 'absolute',
+                          left: 12,
+                          top: '50%',
+                          transform: 'translateY(-50%)',
+                          background: 'var(--brand)',
+                          color: '#ffffff',
+                          border: 'none',
+                          width: 32,
+                          height: 32,
+                          borderRadius: 999,
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          fontSize: 18,
+                        }}
+                        disabled={lightbox.index === 0}
+                        onClick={(e) => { e.stopPropagation(); setLightbox((lb) => ({ open: true, index: Math.max(0, lb.index - 1) })); }}>
+                        ‹
+                      </button>
+                      <button
+                        className="btn btn-sm"
+                        style={{
+                          position: 'absolute',
+                          right: 12,
+                          top: '50%',
+                          transform: 'translateY(-50%)',
+                          background: 'var(--brand)',
+                          color: '#ffffff',
+                          border: 'none',
+                          width: 32,
+                          height: 32,
+                          borderRadius: 999,
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          fontSize: 18,
+                        }}
+                        disabled={lightbox.index === photos.length - 1}
+                        onClick={(e) => { e.stopPropagation(); setLightbox((lb) => ({ open: true, index: Math.min(photos.length - 1, lb.index + 1) })); }}>
+                        ›
+                      </button>
+                    </div>
                   </div>
 
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12 }}>
-                    <div className="text-muted">
-                      {stageLabel} · {catLabel}
-                    </div>
+                  <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', fontSize: 12 }}>
                     <div className="text-muted">
                       {lightbox.index + 1} / {photos.length}
                     </div>
