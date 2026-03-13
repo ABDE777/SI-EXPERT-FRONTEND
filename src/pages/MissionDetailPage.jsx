@@ -1,4 +1,4 @@
-    import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
     import { useParams, useNavigate } from 'react-router-dom';
     import { useTranslation } from 'react-i18next';
     import { useAuth } from '../context/AuthContext';
@@ -16,7 +16,7 @@
       EN_COURS: 'badge-purple', CLOTUREE: 'badge-gray',
     };
 
-    export default function MissionDetailPage() {
+export default function MissionDetailPage() {
       const { id } = useParams();
       const navigate = useNavigate();
       const { t, i18n } = useTranslation();
@@ -29,8 +29,8 @@
       };
       const [mission, setMission] = useState(null);
       const [photos, setPhotos] = useState([]);
-      const [lightbox, setLightbox] = useState({ open: false, index: 0 });
-      const [photoUrls, setPhotoUrls] = useState({});
+  const [lightbox, setLightbox] = useState({ open: false, index: 0 });
+  const [photoUrls, setPhotoUrls] = useState({});
       const [devis, setDevis] = useState([]);
       const [rapports, setRapports] = useState([]);
       const [timelines, setTimelines] = useState([]);
@@ -117,28 +117,60 @@
           .finally(() => setLoading(false));
       }, [id]);
 
-  // Preload secure photo URLs with auth (object URLs)
+  // Lazy fetch of photo blob on demand
+  const fetchPhotoBlob = async (photoId) => {
+    if (!photoId || photoUrls[photoId]) return;
+    try {
+      const res = await api.get(`/missions/${id}/photos/${photoId}/download`, { responseType: 'blob' });
+      setPhotoUrls(prev => ({ ...prev, [photoId]: URL.createObjectURL(res.data) }));
+    } catch (err) {
+      console.warn('Cannot load photo preview', photoId, err);
+    }
+  };
+
+  // Prefetch a small set (above the fold) when photos change
   useEffect(() => {
-    const load = async () => {
-      if (!id) return;
-      const missing = photos.filter(p => !photoUrls[p.id]);
-          if (missing.length === 0) return;
-          const newUrls = {};
-          for (const p of missing) {
-            try {
-          const res = await api.get(`/missions/${id}/photos/${p.id}/download`, { responseType: 'blob' });
-          newUrls[p.id] = URL.createObjectURL(res.data);
-        } catch (err) {
-          console.warn('Cannot load photo preview', p.id, err);
-        }
-      }
-          if (Object.keys(newUrls).length) {
-            setPhotoUrls(prev => ({ ...prev, ...newUrls }));
+    if (!photos.length) return;
+    const firstBatch = photos.slice(0, 12).map(p => p.id);
+    firstBatch.forEach(fetchPhotoBlob);
+  }, [photos]);
+
+  // Lazy image component for thumbnails
+  const LazyPhoto = ({ src, onVisible, alt }) => {
+    const ref = useRef(null);
+    useEffect(() => {
+      const el = ref.current;
+      if (!el) return;
+      const obs = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            onVisible && onVisible();
+            obs.disconnect();
           }
-        };
-        load();
-        // cleanup is omitted for brevity
-      }, [photos, photoUrls]);
+        });
+      }, { rootMargin: '100px' });
+      obs.observe(el);
+      return () => obs.disconnect();
+    }, [onVisible]);
+
+    return (
+      <img
+        ref={ref}
+        src={src || undefined}
+        alt={alt}
+        loading="lazy"
+        style={{
+          width: '100%',
+          height: '100%',
+          objectFit: 'cover',
+          display: 'block',
+          background: src ? 'transparent' : 'linear-gradient(90deg, #1b1f2b 25%, #222839 50%, #1b1f2b 75%)',
+          backgroundSize: '200% 100%',
+          animation: src ? 'none' : 'placeholderPulse 1.4s ease infinite'
+        }}
+      />
+    );
+  };
 
       const accepter = async (signaler = false) => {
         setActionLoading(true); setActionError('');
@@ -272,6 +304,7 @@
 
   const viewPhoto = async (photoId, photoName) => {
     try {
+      await fetchPhotoBlob(photoId);
       const response = await api.get(`/missions/${id}/photos/${photoId}/download`, { responseType: 'blob' });
       const imageUrl = window.URL.createObjectURL(response.data);
       const a = document.createElement('a');
@@ -334,17 +367,25 @@
         { k: t('mission_detail.fields.motif_refus'), v: mission.motifRefus },
       ];
 
-      const tabs = [
-        { key: 'info', icon: <ClipboardList size={15} />, label: tf('mission_detail.tabs.info', 'معلومات', 'Informations') },
-        { key: 'photos', icon: <Camera size={15} />, label: `${tf('mission_detail.tabs.photos', 'صور', 'Photos')} (${photos.length})` },
-        { key: 'expertise', icon: <CheckCircle size={15} />, label: tf('mission_detail.tabs.expertise', 'ملف الخبير', 'Dossier expert') },
-        { key: 'devis', icon: <Briefcase size={15} />, label: `${tf('mission_detail.tabs.devis', 'عروض الأسعار والتبادلات', 'Devis & échanges')} (${devis.length})` },
-        { key: 'rapports', icon: <FileText size={15} />, label: `${tf('mission_detail.tabs.rapports', 'تقارير', 'Rapports')} (${rapports.length})` },
-        { key: 'timeline', icon: <ClipboardList size={15} />, label: tf('mission_detail.tabs.timeline', 'الجدول الزمني', 'Timeline') },
-      ];
+  const tabs = [
+    { key: 'info', icon: <ClipboardList size={15} />, label: tf('mission_detail.tabs.info', 'معلومات', 'Informations') },
+    { key: 'photos', icon: <Camera size={15} />, label: `${tf('mission_detail.tabs.photos', 'صور', 'Photos')} (${photos.length})` },
+    { key: 'expertise', icon: <CheckCircle size={15} />, label: tf('mission_detail.tabs.expertise', 'ملف الخبير', 'Dossier expert') },
+    { key: 'devis', icon: <Briefcase size={15} />, label: `${tf('mission_detail.tabs.devis', 'عروض الأسعار والتبادلات', 'Devis & échanges')} (${devis.length})` },
+    { key: 'rapports', icon: <FileText size={15} />, label: `${tf('mission_detail.tabs.rapports', 'تقارير', 'Rapports')} (${rapports.length})` },
+    { key: 'timeline', icon: <ClipboardList size={15} />, label: tf('mission_detail.tabs.timeline', 'الجدول الزمني', 'Timeline') },
+  ];
+
+  const placeholderCss = `
+    @keyframes placeholderPulse {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+  `;
 
       return (
         <div className="page" style={{ direction: pageDir, textAlign: pageAlign }}>
+          <style>{placeholderCss}</style>
           {/* Header */}
           <div className="page-header">
             <div>
@@ -727,47 +768,62 @@
                 ['AVANT_REPARATION', 'EN_COURS_REPARATION', 'APRES_REPARATION', 'AUTRE'].map(stageKey => {
                   const perStage = photos.filter(p => (p.stage || p.etape || 'AUTRE') === stageKey);
                   if (perStage.length === 0) return null;
+
+                  const byCategory = perStage.reduce((acc, p) => {
+                    const cat = p.categorie || 'AUTRE';
+                    acc[cat] = acc[cat] || [];
+                    acc[cat].push(p);
+                    return acc;
+                  }, {});
+
                   return (
-                    <div key={stageKey} style={{ marginBottom: 18 }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '6px 0 10px' }}>
-                        <span className="badge badge-blue">{t(`mission_detail.photos_tab.etapes.${stageKey}`) || stageKey.replace(/_/g, ' ')}</span>
+                    <div key={stageKey} style={{ marginBottom: 26 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10, fontWeight: 800 }}>
+                        <span style={{ width: 10, height: 10, borderRadius: '50%', background: '#4f8bff', display: 'inline-block' }} />
+                        {t(`mission_detail.photos_tab.etapes.${stageKey}`) || stageKey.replace(/_/g, ' ')}
                         <span className="text-muted" style={{ fontSize: 12 }}>({perStage.length})</span>
                       </div>
-                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: 16 }}>
-                        {perStage.map(p => {
-                          const imageUrl = photoUrls[p.id];
-                          return (
-                            <div key={p.id} className="card" style={{ overflow: 'hidden', cursor: 'pointer' }}
-                              onClick={() => setLightbox({ open: true, index: photos.findIndex(ph => ph.id === p.id) })}>
-                              <div style={{
-                                height: 140,
-                                background: 'var(--bg)',
-                                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                overflow: 'hidden',
-                              }}>
-                                <img
-                                  src={imageUrl || undefined}
-                                  alt={p.nomFichier}
-                                  style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                                  onError={(e) => {
-                                    e.target.style.display = 'none';
-                                    e.target.nextSibling.style.display = 'flex';
-                                  }}
-                                />
-                                <div style={{ display: imageUrl ? 'none' : 'flex', width: '100%', height: '100%', alignItems: 'center', justifyContent: 'center', color: 'var(--text-muted)' }}>
-                                  <Image size={36} strokeWidth={1} />
-                                </div>
-                              </div>
-                              <div style={{ padding: '10px 12px' }}>
-                                <div style={{ fontSize: 11, fontWeight: 600, marginBottom: 5, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: 'var(--text)' }}>{p.nomFichier}</div>
-                                <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
-                                  <span className="badge badge-blue" style={{ fontSize: 9 }}>{t(`mission_detail.photos_tab.etapes.${stageKey}`) || stageKey.replace(/_/g, ' ')}</span>
-                                  <span className="badge badge-gray" style={{ fontSize: 9 }}>{CATEGORY_LABEL[p.categorie] || p.categorie?.replace(/_/g, ' ') || '—'}</span>
-                                </div>
-                              </div>
+
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 14, paddingLeft: 14 }}>
+                        {Object.entries(byCategory).map(([catKey, items]) => (
+                          <div key={catKey} style={{ display: 'grid', gridTemplateColumns: '180px 1fr', gap: 14, alignItems: 'start' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 8, position: 'relative' }}>
+                              <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#9aa4c2', display: 'inline-block' }} />
+                              <span style={{ fontWeight: 600, fontSize: 12 }}>{CATEGORY_LABEL[catKey] || catKey.replace(/_/g, ' ')}</span>
+                              <span className="text-muted" style={{ fontSize: 11 }}>({items.length})</span>
+                              <div style={{ position: 'absolute', left: -6, top: 16, height: 18, width: 18, borderRight: '1px solid var(--border)', borderBottom: '1px solid var(--border)' }} />
                             </div>
-                          );
-                        })}
+                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, position: 'relative', paddingTop: 6 }}>
+                              <div style={{ position: 'absolute', left: -12, top: 12, height: 1, width: 12, borderTop: '1px solid var(--border)' }} />
+                              {items.map(p => {
+                                const imageUrl = photoUrls[p.id];
+                                return (
+                                  <div key={p.id} style={{ width: 150, cursor: 'pointer' }}
+                                    onClick={() => { fetchPhotoBlob(p.id); setLightbox({ open: true, index: photos.findIndex(ph => ph.id === p.id) }); }}>
+                                    <div style={{
+                                      height: 110,
+                                      background: 'var(--bg)',
+                                      borderRadius: 10,
+                                      overflow: 'hidden',
+                                      display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                      border: '1px solid var(--border)'
+                                    }}>
+                                      <LazyPhoto
+                                        src={imageUrl}
+                                        onVisible={() => fetchPhotoBlob(p.id)}
+                                        alt={p.nomFichier}
+                                      />
+                                      <div style={{ display: imageUrl ? 'none' : 'flex', width: '100%', height: '100%', alignItems: 'center', justifyContent: 'center', color: 'var(--text-muted)' }}>
+                                        <Image size={22} strokeWidth={1} />
+                                      </div>
+                                    </div>
+                                    {/* name hidden as requested */}
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        ))}
                       </div>
                     </div>
                   );
