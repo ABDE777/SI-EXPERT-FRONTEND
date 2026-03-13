@@ -212,7 +212,11 @@
       "accorder_title": "Accorder un devis",
       "select_devis": "Sélectionner le devis à accorder",
       "select_devis_placeholder": "--- Choisir un devis ---",
-      "a_valider": "À valider"
+      "a_valider": "À valider",
+      "sub_add": "Ajouter devis",
+      "sub_list": "Liste devis",
+      "docs_title": "Documents du devis",
+      "observations_placeholder": "Ajoutez ici vos observations sur l'accord de ce devis"
     },
     "modal_refus": {
       "title": "Refuser la mission",

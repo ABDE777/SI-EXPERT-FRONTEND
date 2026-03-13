@@ -236,7 +236,11 @@
       "accorder_title": "Approve a quote",
       "select_devis": "Select the quote to approve",
       "select_devis_placeholder": "--- Choose a quote ---",
-      "a_valider": "Pending approval"
+      "a_valider": "Pending approval",
+      "sub_add": "Add quote",
+      "sub_list": "Quote list",
+      "docs_title": "Quote documents",
+      "observations_placeholder": "Add your observations about approving this quote here"
     }
   },
   "notes": {

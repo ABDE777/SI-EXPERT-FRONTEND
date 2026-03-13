@@ -83,17 +83,22 @@ export default function MissionDetailPage() {
         demanderExpertiseContradictoire: false,
       });
       const [devisLoading, setDevisLoading] = useState(false);
-      const [selectedDevisId, setSelectedDevisId] = useState('');
-      const [accordForm, setAccordForm] = useState({
-        montantPieces: '',
-        montantPeinture: '',
-        montantMainOeuvre: '',
-        typeOperation: 'REPARATION',
-        observation: '',
-      });
+      const [devisSubTab, setDevisSubTab] = useState('add'); // add | list
+      const [devisPage, setDevisPage] = useState(1);
+      const DEVIS_PAGE_SIZE = 5;
       const [devisFile, setDevisFile] = useState(null);
       const [garages, setGarages] = useState([]);
+      const [documents, setDocuments] = useState([]);
       const [dataError, setDataError] = useState(null);
+      const [accordModalOpen, setAccordModalOpen] = useState(false);
+      const [accordModalDevis, setAccordModalDevis] = useState(null);
+      const [accordModalObservation, setAccordModalObservation] = useState('');
+      const [accordSaving, setAccordSaving] = useState(false);
+
+      useEffect(() => {
+        // reset pagination when devis list changes
+        setDevisPage(1);
+      }, [devis.length]);
 
       useEffect(() => {
         Promise.all([
@@ -102,17 +107,19 @@ export default function MissionDetailPage() {
           devisAPI.getDevis(id).catch(() => ({ data: [] })),
           rapportsAPI.getRapports(id).catch(() => ({ data: [] })),
           garagesAPI.getAll().catch(() => ({ data: [] })),
+          documentsAPI.getDocuments(id).catch(() => ({ data: [] })),
           expertiseAvantAPI.getExpertise(id).catch(() => ({ data: null })),
           expertiseContradictoireAPI.getExpertise(id).catch(() => ({ data: null })),
           arbitrageAPI.getArbitrage(id).catch(() => ({ data: null })),
           timelineAPI.getTimelines(id).catch(() => ({ data: [] })),
         ])
-          .then(([m, p, d, r, g, ea, ec, ar, tl]) => {
+          .then(([m, p, d, r, g, docs, ea, ec, ar, tl]) => {
             setMission(m.data);
             setPhotos(p.data || []);
             setDevis(d.data || []);
             setRapports(r.data || []);
             setGarages(g.data || []);
+            setDocuments(docs.data || []);
             setTimelines(Array.isArray(tl.data) ? tl.data : []);
 
             const eaData = Array.isArray(ea.data) ? ea.data[0] : ea.data;
@@ -258,7 +265,6 @@ export default function MissionDetailPage() {
           // 1) Créer le devis (JSON simple)
           const r = await devisAPI.createDevis(id, payload);
           const created = r.data;
-          setDevis(prev => [...prev, created]);
 
           // 2) Si un fichier est sélectionné, l'uploader comme document DEVIS_IMAGE
           if (devisFile) {
@@ -267,10 +273,20 @@ export default function MissionDetailPage() {
             fd.append('nomDocument', created?.id ? `Devis-${created.id}` : devisFile.name);
             fd.append('categorie', 'DEVIS_IMAGE');
             try {
-              await documentsAPI.upload(id, fd);
+              const docRes = await documentsAPI.upload(id, fd);
+              setDocuments(prev => [...prev, docRes.data]);
             } catch (err) {
               console.warn('Upload devis image failed', err);
             }
+          }
+
+          // 3) Recharger la liste depuis le backend pour refléter les montants calculés (montantTotal, etc.)
+          try {
+            const list = await devisAPI.getDevis(id);
+            setDevis(list.data || []);
+          } catch (err) {
+            // fallback: au moins ajouter le devis créé localement
+            setDevis(prev => [...prev, created]);
           }
 
           setDevisForm({
@@ -292,25 +308,35 @@ export default function MissionDetailPage() {
         }
       };
 
-      const accorderDevis = async (e) => {
-        e.preventDefault();
-        if (!selectedDevisId) {
-          showWarning('Veuillez sélectionner un devis à accorder');
-          return;
-        }
+      const openAccordModal = (devisItem) => {
+        setAccordModalDevis(devisItem);
+        setAccordModalObservation('');
+        setAccordModalOpen(true);
+      };
+
+      const confirmAccordDevis = async () => {
+        if (!accordModalDevis) return;
+        setAccordSaving(true);
         try {
           const body = {
-            typeOperation: accordForm.typeOperation,
-            montantPieces: accordForm.montantPieces ? parseFloat(accordForm.montantPieces) : undefined,
-            montantPeinture: accordForm.montantPeinture ? parseFloat(accordForm.montantPeinture) : undefined,
-            montantMainOeuvre: accordForm.montantMainOeuvre ? parseFloat(accordForm.montantMainOeuvre) : undefined,
-            observation: accordForm.observation || undefined,
+            observation: accordModalObservation || undefined,
           };
-          const r = await devisAPI.accorder(id, selectedDevisId, body);
-          setDevis(prev => prev.map(d => d.id === selectedDevisId ? r.data : d));
+          const r = await devisAPI.accorder(id, accordModalDevis.id, body);
+          // recharger la liste complète pour refléter montantTotal / statut
+          try {
+            const list = await devisAPI.getDevis(id);
+            setDevis(list.data || []);
+          } catch {
+            setDevis(prev => prev.map(d => d.id === accordModalDevis.id ? r.data : d));
+          }
           showSuccess('Devis accordé avec succès');
+          setAccordModalOpen(false);
+          setAccordModalDevis(null);
+          setAccordModalObservation('');
         } catch (e) {
           showError(e.response?.data?.message || 'Erreur lors de l\'accord du devis');
+        } finally {
+          setAccordSaving(false);
         }
       };
 
@@ -361,6 +387,22 @@ export default function MissionDetailPage() {
         }
       };
 
+      const downloadDocument = async (documentId, filename) => {
+        try {
+          const response = await documentsAPI.download(id, documentId);
+          const url = window.URL.createObjectURL(new Blob([response.data]));
+          const link = document.createElement('a');
+          link.href = url;
+          link.setAttribute('download', filename || 'document');
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+          showSuccess(t('common.download') || 'Téléchargement démarré');
+        } catch (e) {
+          showError('Erreur téléchargement document: ' + (e.response?.data?.message || e.message));
+        }
+      };
+
   const viewPhoto = async (photoId, photoName) => {
     try {
       await fetchPhotoBlob(photoId);
@@ -399,6 +441,7 @@ export default function MissionDetailPage() {
 
       const badgeCls = STATUT_BADGE[mission.statut] || 'badge-gray';
       const isExpert = (user?.role || '').toLowerCase() === 'expert';
+      const isAdmin = (user?.role || '').toLowerCase() === 'admin';
       const isAssignedExpert = isExpert && mission.expertId && user?.id === mission.expertId;
       const canAction = isAssignedExpert && mission.statut === 'NOUVELLE';
       const canEdit = isAssignedExpert;
@@ -1325,9 +1368,35 @@ export default function MissionDetailPage() {
 
           {/* Tab: Devis */}
           {tab === 'devis' && (
-            <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.1fr) minmax(0, 0.9fr)', gap: 20 }}>
-              {/* Section Ajouter devis */}
-              <div className="card">
+              <div>
+              {/* Sous-onglets internes: Ajouter / Liste (sans ajout pour admin) */}
+              <div style={{ display: 'flex', gap: 6, marginBottom: 14 }}>
+                {([
+                  !isAdmin && ['add', tf('mission_detail.devis_tab.sub_add', 'إضافة عرض', 'Ajouter devis')],
+                  ['list', tf('mission_detail.devis_tab.sub_list', 'قائمة العروض', 'Liste devis')],
+                ].filter(Boolean)).map(([key, label]) => (
+                  <button
+                    key={key}
+                    onClick={() => setDevisSubTab(key)}
+                    style={{
+                      padding: '6px 12px',
+                      borderRadius: 999,
+                      border: '1px solid ' + (devisSubTab === key ? 'var(--brand)' : 'var(--border)'),
+                      background: devisSubTab === key ? 'var(--brand-light)' : 'transparent',
+                      color: devisSubTab === key ? 'var(--brand)' : 'var(--text-muted)',
+                      fontSize: 12,
+                      fontWeight: devisSubTab === key ? 700 : 500,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+
+              {/* Sous-page: Ajouter devis (non visible pour admin) */}
+              {devisSubTab === 'add' && !isAdmin && (
+                <div className="card">
                 <div className="card-header">
                   <span className="card-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                     <PlusCircle size={16} /> {t('mission_detail.devis_tab.new')}
@@ -1482,144 +1551,11 @@ export default function MissionDetailPage() {
                   </form>
                 </div>
               </div>
+              )}
 
-              {/* Colonne droite : Accorder devis + Liste devis */}
-              <div style={{ display: 'grid', gap: 16 }}>
-                {/* Accorder devis */}
-                <div className="card">
-                  <div className="card-header">
-                    <span className="card-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                      <CheckCircle size={16} /> {tf('mission_detail.devis_tab.accorder_title', 'الموافقة على عرض', 'Accorder un devis')}
-                    </span>
-                  </div>
-                  <div className="card-body">
-                    {devis.length === 0 ? (
-                      <div className="empty-state" style={{ padding: 10 }}>
-                        {t('mission_detail.devis_tab.no_devis')}
-                      </div>
-                    ) : (
-                      <form onSubmit={accorderDevis}>
-                        <div className="form-group">
-                          <label className="form-label">
-                            {tf('mission_detail.devis_tab.select_devis', 'اختر العرض للموافقة', 'Sélectionner le devis à accorder')}
-                          </label>
-                          <select
-                            className="form-control"
-                            value={selectedDevisId}
-                            onChange={e => {
-                              const idVal = e.target.value;
-                              setSelectedDevisId(idVal);
-                              const d = devis.find(x => x.id === idVal);
-                              if (d) {
-                                setAccordForm({
-                                  montantPieces: d.montantPieces || '',
-                                  montantPeinture: d.montantPeinture || '',
-                                  montantMainOeuvre: d.montantMainOeuvre || '',
-                                  typeOperation: d.typeOperation || 'REPARATION',
-                                  observation: d.observation || '',
-                                });
-                              }
-                            }}
-                            disabled={!canEdit}
-                          >
-                            <option value="">{tf('mission_detail.devis_tab.select_devis_placeholder', 'اختر عرضاً', '--- Choisir un devis ---')}</option>
-                            {devis.map(d => (
-                              <option key={d.id} value={d.id}>
-                                {(d.typeDevis || '').toUpperCase()} · {(d.garage && d.garage.nom) || d.garageNom || t('mission_detail.devis_tab.garage')}{' '}
-                                · {(d.montantTotal != null ? parseFloat(d.montantTotal).toFixed(2) : '0.00')} DH
-                              </option>
-                            ))}
-                          </select>
-                        </div>
-
-                        {/* Garage affiché */}
-                        {selectedDevisId && (() => {
-                          const d = devis.find(x => x.id === selectedDevisId);
-                          if (!d) return null;
-                          const garageName = (d.garage && d.garage.nom) || d.garageNom;
-                          return garageName ? (
-                            <div className="form-group">
-                              <label className="form-label">{t('mission_detail.devis_tab.garage')}</label>
-                              <div style={{ fontSize: 13, display: 'flex', alignItems: 'center', gap: 6 }}>
-                                <Building2 size={14} /> {garageName}
-                              </div>
-                            </div>
-                          ) : null;
-                        })()}
-
-                        <div className="form-group">
-                          <label className="form-label">{t('mission_detail.devis_tab.type_op')}</label>
-                          <select
-                            className="form-control"
-                            value={accordForm.typeOperation}
-                            onChange={e => setAccordForm(p => ({ ...p, typeOperation: e.target.value }))}
-                            disabled={!canEdit}
-                          >
-                            <option value="REPARATION">{t('mission_detail.devis_tab.type_reparation')}</option>
-                            <option value="PIECES_ORIGINE">{t('mission_detail.devis_tab.type_pieces_origine')}</option>
-                            <option value="PIECES_ADAPTABLES">{t('mission_detail.devis_tab.type_pieces_adaptables')}</option>
-                            <option value="PIECES_OCCASION">{t('mission_detail.devis_tab.type_pieces_occasion')}</option>
-                          </select>
-                        </div>
-
-                        {[
-                          ['montantPieces', t('mission_detail.devis_tab.pieces')],
-                          ['montantPeinture', t('mission_detail.devis_tab.peinture')],
-                          ['montantMainOeuvre', t('mission_detail.devis_tab.mo')],
-                        ].map(([k, label]) => (
-                          <div className="form-group" key={k}>
-                            <label className="form-label">{label}</label>
-                            <input
-                              type="number"
-                              step="0.01"
-                              min="0"
-                              className="form-control"
-                              value={accordForm[k]}
-                              onChange={e => setAccordForm(p => ({ ...p, [k]: e.target.value }))}
-                              disabled={!canEdit}
-                            />
-                          </div>
-                        ))}
-
-                        <div className="form-group">
-                          <label className="form-label">{tf('mission_detail.devis_tab.montant_total_accorde', 'المبلغ الإجمالي الموافق عليه', 'Montant total du devis accordé')}</label>
-                          <input
-                            type="text"
-                            className="form-control"
-                            disabled
-                            value={['montantPieces', 'montantPeinture', 'montantMainOeuvre']
-                              .map(k => parseFloat(accordForm[k]) || 0)
-                              .reduce((a, b) => a + b, 0)
-                              .toFixed(2) + ' DH'}
-                          />
-                        </div>
-
-                        <div className="form-group">
-                          <label className="form-label">{t('mission_detail.devis_tab.observations')}</label>
-                          <textarea
-                            className="form-control"
-                            rows={2}
-                            value={accordForm.observation}
-                            onChange={e => setAccordForm(p => ({ ...p, observation: e.target.value }))}
-                            disabled={!canEdit}
-                          />
-                        </div>
-
-                        <button
-                          type="submit"
-                          className="btn btn-success"
-                          disabled={!canEdit || !selectedDevisId}
-                          style={{ width: '100%', justifyContent: 'center' }}
-                        >
-                          <Check size={14} /> {t('mission_detail.devis_tab.accord_btn')}
-                        </button>
-                      </form>
-                    )}
-                  </div>
-                </div>
-
-                {/* Liste devis */}
-                <div className="card">
+              {/* Sous-page: Liste devis + pagination */}
+              {devisSubTab === 'list' && (
+                <div className="card" style={{ marginTop: 12 }}>
                   <div className="card-header">
                     <span className="card-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                       <Briefcase size={16} /> {t('mission_detail.devis_tab.existing')}
@@ -1633,8 +1569,15 @@ export default function MissionDetailPage() {
                       <p>{t('mission_detail.devis_tab.no_devis')}</p>
                     </div>
                   ) : (
-                    <div style={{ padding: '0 16px' }}>
-                      {devis.map(d => (
+                    <div style={{ padding: '0 16px 10px' }}>
+                      {(() => {
+                        const totalPages = Math.max(1, Math.ceil(devis.length / DEVIS_PAGE_SIZE));
+                        const currentPage = Math.min(Math.max(devisPage, 1), totalPages);
+                        const start = (currentPage - 1) * DEVIS_PAGE_SIZE;
+                        const slice = devis.slice(start, start + DEVIS_PAGE_SIZE);
+                        return (
+                          <>
+                            {slice.map(d => (
                         <div key={d.id} style={{ padding: '12px 0', borderBottom: '1px solid var(--border)', fontSize: 13 }}>
                           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
                             <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
@@ -1651,9 +1594,21 @@ export default function MissionDetailPage() {
                                   <Check size={11} /> {t('mission_detail.devis_tab.accorded')}
                                 </span>
                               ) : (
-                                <span className="badge badge-gray" style={{ fontSize: 11 }}>
-                                  {tf('mission_detail.devis_tab.a_valider', 'في انتظار الموافقة', 'À valider')}
-                                </span>
+                                <>
+                                  <span className="badge badge-gray" style={{ fontSize: 11 }}>
+                                    {tf('mission_detail.devis_tab.a_valider', 'في انتظار الموافقة', 'À valider')}
+                                  </span>
+                                  {canEdit && (
+                                    <button
+                                      type="button"
+                                      className="btn btn-sm btn-success"
+                                      style={{ marginTop: 4, fontSize: 11, padding: '4px 10px' }}
+                                      onClick={() => openAccordModal(d)}
+                                    >
+                                      <Check size={11} /> {t('mission_detail.devis_tab.accord_btn')}
+                                    </button>
+                                  )}
+                                </>
                               )}
                               {d.typeDevis && (
                                 <span className="badge badge-blue" style={{ fontSize: 10 }}>
@@ -1677,12 +1632,69 @@ export default function MissionDetailPage() {
                               {d.observation}
                             </div>
                           )}
+                          {(() => {
+                            // Associer les documents DEVIS_IMAGE à ce devis via le nom ("Devis-<id>" ou id dans le nom)
+                            const relatedDocs = (documents || []).filter(doc =>
+                              (doc.categorie === 'DEVIS_IMAGE' || doc.categorie === 'Devis_image' || doc.categorie === 'DEVIS_IMAGE'.toLowerCase()) &&
+                              (doc.nomDocument?.startsWith(`Devis-${d.id}`) || doc.nomDocument?.includes(String(d.id)))
+                            );
+                            if (!relatedDocs.length) return null;
+                            return (
+                              <div style={{ fontSize: 11, marginTop: 6 }}>
+                                <div style={{ fontWeight: 600, marginBottom: 2 }}>
+                                  {tf('mission_detail.devis_tab.docs_title', 'وثائق العرض', 'Documents du devis')} ({relatedDocs.length})
+                                </div>
+                                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                                  {relatedDocs.map(doc => (
+                                    <button
+                                      key={doc.id}
+                                      type="button"
+                                      className="btn btn-sm btn-outline"
+                                      style={{ fontSize: 11, padding: '3px 8px' }}
+                                      onClick={() => downloadDocument(doc.id, doc.nomDocument)}
+                                    >
+                                      <FileText size={12} /> {doc.nomDocument}
+                                    </button>
+                                  ))}
+                                </div>
+                              </div>
+                            );
+                          })()}
                         </div>
                       ))}
+                            {/* Pagination controls */}
+                            {totalPages > 1 && (
+                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 8, fontSize: 12 }}>
+                                <span className="text-muted">
+                                  {currentPage} / {totalPages}
+                                </span>
+                                <div style={{ display: 'flex', gap: 6 }}>
+                                  <button
+                                    className="btn btn-sm btn-outline"
+                                    type="button"
+                                    disabled={currentPage === 1}
+                                    onClick={() => setDevisPage(p => Math.max(1, p - 1))}
+                                  >
+                                    ‹
+                                  </button>
+                                  <button
+                                    className="btn btn-sm btn-outline"
+                                    type="button"
+                                    disabled={currentPage === totalPages}
+                                    onClick={() => setDevisPage(p => Math.min(totalPages, p + 1))}
+                                  >
+                                    ›
+                                  </button>
+                                </div>
+                              </div>
+                            )}
+                          </>
+                        );
+                      })()}
                     </div>
                   )}
                 </div>
-              </div>
+              )}
             </div>
           )}
 
@@ -1782,6 +1794,58 @@ export default function MissionDetailPage() {
               </div>
             </div>
           )}
+
+        {/* Modal accord devis (observations) */}
+        {accordModalOpen && accordModalDevis && (
+          <div className="modal-overlay" onClick={() => !accordSaving && setAccordModalOpen(false)}>
+            <div className="modal" onClick={e => e.stopPropagation()}>
+              <div className="modal-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <CheckCircle size={18} color="var(--success)" /> {tf('mission_detail.devis_tab.accorder_title', 'الموافقة على عرض', 'Accorder un devis')}
+              </div>
+              <div style={{ fontSize: 13, marginBottom: 8 }}>
+                <strong>{(accordModalDevis.montantTotal != null ? parseFloat(accordModalDevis.montantTotal).toFixed(2) : '0.00')} DH</strong>{' '}
+                · {(accordModalDevis.garage && accordModalDevis.garage.nom) || accordModalDevis.garageNom || t('mission_detail.devis_tab.garage')}
+              </div>
+              <div className="form-group">
+                <label className="form-label">
+                  {t('mission_detail.devis_tab.observations')}
+                </label>
+                <textarea
+                  className="form-control"
+                  rows={3}
+                  value={accordModalObservation}
+                  onChange={e => setAccordModalObservation(e.target.value)}
+                  placeholder={tf('mission_detail.devis_tab.observations_placeholder', 'ملاحظات حول الموافقة على العرض', "Observations sur l'accord du devis")}
+                  disabled={accordSaving}
+                />
+              </div>
+              <div className="modal-footer">
+                <button
+                  className="btn btn-outline"
+                  type="button"
+                  onClick={() => !accordSaving && setAccordModalOpen(false)}
+                  disabled={accordSaving}
+                >
+                  {t('common.cancel')}
+                </button>
+                <button
+                  className="btn btn-success"
+                  type="button"
+                  onClick={confirmAccordDevis}
+                  disabled={accordSaving}
+                >
+                  {accordSaving ? (
+                    <span className="loading-spin" style={{ width: 16, height: 16 }} />
+                  ) : (
+                    <>
+                      <Check size={14} /> {t('mission_detail.devis_tab.accord_btn')}
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
         </div>
       );
     }

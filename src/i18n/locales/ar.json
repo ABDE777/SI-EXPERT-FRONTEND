@@ -212,7 +212,11 @@
       "accorder_title": "الموافقة على عرض",
       "select_devis": "اختر العرض للموافقة",
       "select_devis_placeholder": "--- اختر عرضاً ---",
-      "a_valider": "في انتظار الموافقة"
+      "a_valider": "في انتظار الموافقة",
+      "sub_add": "إضافة عرض",
+      "sub_list": "قائمة العروض",
+      "docs_title": "وثائق العرض",
+      "observations_placeholder": "أضف ملاحظاتك حول الموافقة على هذا العرض هنا"
     },
     "modal_refus": {
       "title": "رفض المهمة",
