@@ -225,6 +225,16 @@
       "peinture_accordee": "Peinture accordée",
       "mo_accordee": "Main d'œuvre accordée"
     },
+    "timeline": {
+      "empty": "Aucune étape pour cette mission",
+      "not_started": "Non commencée",
+      "delay_exceeded": "Délai dépassé",
+      "in_progress": "En cours",
+      "completed": "Terminée",
+      "pending": "En attente",
+      "respected": "Délai respecté",
+      "exceeded": "Délai dépassé"
+    },
     "modal_refus": {
       "title": "Refuser la mission",
       "motif_label": "Motif de refus",

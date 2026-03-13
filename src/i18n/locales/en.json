@@ -248,6 +248,16 @@
       "pieces_accordees": "Approved parts",
       "peinture_accordee": "Approved paint",
       "mo_accordee": "Approved labour"
+    },
+    "timeline": {
+      "empty": "No steps for this mission",
+      "not_started": "Not started",
+      "delay_exceeded": "Deadline exceeded",
+      "in_progress": "In progress",
+      "completed": "Completed",
+      "pending": "Pending",
+      "respected": "Deadline respected",
+      "exceeded": "Deadline exceeded"
     }
   },
   "notes": {

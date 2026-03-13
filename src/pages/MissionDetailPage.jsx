@@ -805,35 +805,100 @@ export default function MissionDetailPage() {
                   <ClipboardList size={16} /> {tf('mission_detail.tabs.timeline', 'الجدول الزمني', 'Timeline')}
                 </span>
               </div>
-              <div className="card-body" style={{ display: 'grid', gap: 12 }}>
+              <div className="card-body">
                 {timelines.length === 0 && (
                   <div className="empty-state" style={{ padding: 20 }}>
                     {tf('mission_detail.timeline.empty', 'لا توجد مراحل لهذه المهمة', 'Aucune étape pour cette mission')}
                   </div>
                 )}
-                {timelines.map((tl) => (
-                  <div key={tl.id} className="card" style={{ margin: 0 }}>
-                    <div className="card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <span className="card-title">Timeline du {new Date(tl.createdAt).toLocaleDateString()}</span>
-                      <span className="text-muted" style={{ fontSize: 12 }}>{tl.etapes?.length || 0} étapes</span>
-                    </div>
-                    <div className="card-body" style={{ display: 'grid', gap: 8 }}>
-                      {(tl.etapes || []).sort((a, b) => (a.ordre || 0) - (b.ordre || 0)).map((etape) => (
-                        <div key={etape.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 0', borderBottom: '1px solid var(--border)' }}>
-                          <div>
-                            <div style={{ fontWeight: 600 }}>{etape.nomEtape}</div>
-                            <div className="text-muted" style={{ fontSize: 12 }}>
-                              {etape.dateRealisation ? new Date(etape.dateRealisation).toLocaleString() : '—'}
+                {timelines.length > 0 && (() => {
+                  const timeline = timelines[0]; // Prendre la plus récente
+                  const etapes = (timeline.etapes || []).sort((a, b) => (a.ordre || 0) - (b.ordre || 0));
+                  
+                  return (
+                    <div className="timeline">
+                      {etapes.map((etape, index) => {
+                        const isDone = etape.statutEtape === 'TERMINEE';
+                        const isPending = etape.statutEtape === 'NON_DEBUTE';
+                        const isCurrent = etape.statutEtape === 'EN_COURS';
+                        
+                        return (
+                          <div key={etape.id} className="timeline-item">
+                            {/* Dot avec statut couleur */}
+                            <div className="timeline-dot"
+                                 style={{ 
+                                   background: isDone ? 'var(--success-bg)' : 
+                                              isCurrent ? 'var(--brand-light)' : 
+                                              'var(--border)',
+                                   color: isDone ? 'var(--success)' : 
+                                         isCurrent ? 'var(--brand)' : 
+                                         'var(--text-muted)'
+                                 }}>
+                              {isDone ? <Check size={16} /> : 
+                               isCurrent ? <span style={{ fontSize: 11, fontWeight: 700 }}>{etape.ordre + 1}</span> : 
+                               <span style={{ fontSize: 11, fontWeight: 500 }}>{etape.ordre + 1}</span>}
+                            </div>
+                            
+                            {/* Corps de l'étape */}
+                            <div className="timeline-body">
+                              <div className="timeline-title" style={{ 
+                                fontWeight: isDone || isCurrent ? 700 : 500,
+                                color: isDone || isCurrent ? 'var(--text)' : 'var(--text-muted)',
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: 8
+                              }}>
+                                {etape.nomEtape}
+                                {/* Indicateur de délai */}
+                                {etape.dateRealisation && (
+                                  <span style={{ marginLeft: 'auto' }}>
+                                    {etape.respectDelai ? (
+                                      <CheckCircle size={16} color="var(--success)" title={tf('mission_detail.timeline.respected', 'المحترم', 'Délai respecté')} />
+                                    ) : (
+                                      <AlertTriangle size={16} color="var(--danger)" title={tf('mission_detail.timeline.exceeded', 'متجاوز', 'Délai dépassé')} />
+                                    )}
+                                  </span>
+                                )}
+                              </div>
+                              
+                              {/* Date et heure */}
+                              <div className="timeline-date">
+                                {etape.dateRealisation ? (
+                                  new Date(etape.dateRealisation).toLocaleString(i18n.language || 'fr-FR', {
+                                    day: '2-digit',
+                                    month: '2-digit',
+                                    year: 'numeric',
+                                    hour: '2-digit',
+                                    minute: '2-digit'
+                                  })
+                                ) : (
+                                  <span style={{ color: 'var(--text-muted)', fontStyle: 'italic' }}>
+                                    {tf('mission_detail.timeline.not_started', 'لم تبدأ بعد', 'Non commencée')}
+                                  </span>
+                                )}
+                              </div>
+                              
+                              {/* Message de délai non respecté */}
+                              {etape.dateRealisation && !etape.respectDelai && (
+                                <div style={{ 
+                                  fontSize: 11, 
+                                  color: 'var(--danger)', 
+                                  marginTop: 4,
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  gap: 4
+                                }}>
+                                  <AlertTriangle size={12} />
+                                  {tf('mission_detail.timeline.delay_exceeded', 'تجاوزت المهلة', 'Délai dépassé')}
+                                </div>
+                              )}
                             </div>
                           </div>
-                          <span className="badge badge-gray">
-                            {etape.statutEtape}
-                          </span>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
-                  </div>
-                ))}
+                  );
+                })()}
               </div>
             </div>
           )}

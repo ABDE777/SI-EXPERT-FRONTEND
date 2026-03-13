@@ -225,6 +225,16 @@
       "peinture_accordee": "الدهان المتفق عليه",
       "mo_accordee": "اليد العاملة المتفق عليها"
     },
+    "timeline": {
+      "empty": "لا توجد مراحل لهذه المهمة",
+      "not_started": "لم تبدأ بعد",
+      "delay_exceeded": "تجاوزت المهلة",
+      "in_progress": "قيد الإنجاز",
+      "completed": "مكتملة",
+      "pending": "في الانتظار",
+      "respected": "المهلة محترمة",
+      "exceeded": "تجاوزت المهلة"
+    },
     "modal_refus": {
       "title": "رفض المهمة",
       "motif_label": "سبب الرفض",
