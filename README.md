@@ -8,12 +8,12 @@ Application web moderne et réactive construite avec React 19, Vite et React Rou
 
 ## 🏗 Architecture
 
-- **Framework**: React 19.2.0
-- **Outil de Build**: Vite 8 (avec remplacement de module à chaud)
+- **Framework**: React 19.2.4
+- **Outil de Build**: Vite 8.0.0-beta.13 (avec remplacement de module à chaud)
 - **Routage**: React Router DOM 7.13.1
 - **Client HTTP**: Axios 1.13.6
 - **Icônes**: Lucide React 0.577.0
-- **i18n**: React i18next 16.5.6 (support multi-langues)
+- **i18n**: React i18next 16.5.8 (support multi-langues)
 - **Style**: CSS personnalisé avec système de design moderne
 
 ## 🚀 Fonctionnalités
