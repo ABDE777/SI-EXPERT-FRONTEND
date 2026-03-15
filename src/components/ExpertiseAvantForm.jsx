@@ -4,6 +4,7 @@ import { showSuccess, showError } from '../components/Notification';
 import { Save, Upload, Calculator, FileText } from 'lucide-react';
 import { expertiseAvantAPI } from '../api';
 import { CURRENCY_CONFIG, CURRENCY_PLACEHOLDER } from '../config/currency';
+import CustomFileInput from './CustomFileInput';
 
 const ETAT_VEHICULE_OPTIONS = [
   'BON_ETAT',
@@ -267,27 +268,12 @@ export default function ExpertiseAvantForm({ missionId, existingData, onSave }) 
             <div style={formGroupStyle}>
               <label style={labelStyle}>{tf('mission_detail.expertise_tab.carnet_entretien', 'كتاب الصيانة', 'Carnet d\'entretien')}</label>
               <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-                <input
-                  type="file"
+                <CustomFileInput
                   accept=".pdf,.jpg,.jpeg,.png"
                   onChange={e => setCarnetFile(e.target.files[0])}
-                  style={{
-                    flex: 1,
-                    width: '100%',
-                    padding: '12px 16px',
-                    border: '3px dashed #ff6b35',
-                    borderRadius: '12px',
-                    background: '#ffffff',
-                    color: '#1a202c',
-                    fontSize: '14px',
-                    fontWeight: '500',
-                    transition: 'all 0.3s ease',
-                    outline: 'none',
-                    cursor: 'pointer',
-                    position: 'relative',
-                    overflow: 'hidden',
-                    boxShadow: '0 4px 12px rgba(255, 107, 53, 0.2)'
-                  }}
+                  placeholder={tf('mission_detail.expertise_tab.carnet_placeholder', 'اختر ملف الصيانة', 'Choisir un fichier de maintenance')}
+                  disabled={loading}
+                  style={{ flex: 1 }}
                 />
                 <button
                   type="button"

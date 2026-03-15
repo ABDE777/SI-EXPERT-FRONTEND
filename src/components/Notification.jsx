@@ -71,6 +71,17 @@ export const showWarning = (message, duration) => notify(NotificationType.WARNIN
 export const showInfo = (message, duration) => notify(NotificationType.INFO, message, duration);
 export const showNotification = (type, message, duration) => notify(type, message, duration);
 
+// Confirmation dialog
+export const showConfirm = (message, onConfirm, onCancel) => {
+  const confirmed = window.confirm(message);
+  if (confirmed && onConfirm) {
+    onConfirm();
+  } else if (!confirmed && onCancel) {
+    onCancel();
+  }
+  return confirmed;
+};
+
 // Get current notifications
 export const getNotifications = () => [...activeNotifications];
 

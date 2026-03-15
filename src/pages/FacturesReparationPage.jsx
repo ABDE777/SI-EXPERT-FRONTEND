@@ -1,10 +1,9 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { facturesReparationAPI, garagesAPI, missionsAPI } from '../api';
+import { facturesReparationAPI, garagesAPI } from '../api';
+import CustomFileInput from '../components/CustomFileInput';
 import {
   FileText,
-  Upload,
   Download,
   Trash2,
   Plus,
@@ -359,28 +358,11 @@ export default function FacturesReparationPage() {
                     <Upload size={14} style={{ marginRight: 8 }} />
                     {tf('factures.select_file', 'اختر الملف', 'Sélectionner un fichier')} *
                   </label>
-                  <input
-                    type="file"
-                    className="form-control"
+                  <CustomFileInput
                     accept=".pdf,.jpg,.jpeg,.png"
                     onChange={(e) => setUploadForm(prev => ({ ...prev, file: e.target.files[0] }))}
+                    placeholder={tf('factures.select_file', 'اختر الملف', 'Sélectionner un fichier')}
                     required
-                    style={{
-                      width: '100%',
-                      padding: '12px 16px',
-                      border: '3px dashed #ff6b35',
-                      borderRadius: '12px',
-                      background: '#ffffff',
-                      color: '#1a202c',
-                      fontSize: '14px',
-                      fontWeight: '500',
-                      transition: 'all 0.3s ease',
-                      outline: 'none',
-                      cursor: 'pointer',
-                      position: 'relative',
-                      overflow: 'hidden',
-                      boxShadow: '0 4px 12px rgba(255, 107, 53, 0.2)'
-                    }}
                   />
                 </div>
 

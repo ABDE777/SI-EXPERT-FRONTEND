@@ -1,18 +1,20 @@
 import { useState, useEffect, useRef } from 'react';
-    import { useParams, useNavigate } from 'react-router-dom';
-    import { useTranslation } from 'react-i18next';
-    import { useAuth } from '../context/AuthContext';
-import { missionsAPI, photosAPI, devisAPI, garagesAPI, rapportsAPI, expertiseAvantAPI, expertiseContradictoireAPI, arbitrageAPI, timelineAPI, documentsAPI, usersAPI } from '../api';
-    import api from '../api';
-    import { showSuccess, showError, showWarning } from '../components/Notification';
-    import ExpertiseAvantForm from '../components/ExpertiseAvantForm';
-    import ExpertiseContradictoireForm from '../components/ExpertiseContradictoireForm';
-    import TimelineVisualization from '../components/TimelineVisualization';
-    import {
-      ArrowLeft, AlertTriangle, CheckCircle, XCircle,
-      Car, ClipboardList, Camera, UploadCloud, Image,
-      PlusCircle, Briefcase, Building2, Save, Check, FileText, Download, Trash2
-    } from 'lucide-react';
+import { useParams, useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import { useAuth } from '../context/AuthContext';
+import { Calendar, UploadCloud, FileText, Trash2, Edit, Plus, Search, Filter, X, ChevronDown, Building2, Upload } from 'lucide-react';
+import { missionsAPI, documentsAPI, photosAPI, devisAPI, rapportsAPI, garagesAPI, expertiseAvantAPI, expertiseContradictoireAPI, arbitrageAPI, timelineAPI, usersAPI } from '../api';
+import api from '../api';
+import { showSuccess, showError, showConfirm } from '../components/Notification';
+import CustomFileInput from '../components/CustomFileInput';
+import ExpertiseAvantForm from '../components/ExpertiseAvantForm';
+import ExpertiseContradictoireForm from '../components/ExpertiseContradictoireForm';
+import TimelineVisualization from '../components/TimelineVisualization';
+import {
+  ArrowLeft, AlertTriangle, CheckCircle, XCircle,
+  Car, ClipboardList, Camera, Image,
+  PlusCircle, Briefcase, Save, Check
+} from 'lucide-react';
 
     const STATUT_BADGE = {
       NOUVELLE: 'badge-blue', ACCEPTEE: 'badge-green', REFUSEE: 'badge-red',
@@ -711,29 +713,13 @@ export default function MissionDetailPage() {
                 </div>
                   <div className="form-group" style={{ margin: 0, flex: 1 }}>
                     <label className="form-label">{t('mission_detail.photos_tab.files_label')}</label>
-                    <input 
-                      type="file" 
-                      multiple 
-                      accept="image/*" 
-                      className="form-control" 
-                      onChange={e => setUploadFiles(e.target.files)} 
+                    <CustomFileInput
+                      multiple
+                      accept="image/*"
+                      onChange={e => setUploadFiles(e.target.files)}
                       disabled={!canEdit}
-                      style={{
-                        width: '100%',
-                        padding: '12px 16px',
-                        border: '3px dashed #ff6b35',
-                        borderRadius: '12px',
-                        background: '#ffffff',
-                        color: '#1a202c',
-                        fontSize: '14px',
-                        fontWeight: '500',
-                        transition: 'all 0.3s ease',
-                        outline: 'none',
-                        cursor: 'pointer',
-                        position: 'relative',
-                        overflow: 'hidden',
-                        boxShadow: '0 4px 12px rgba(255, 107, 53, 0.2)'
-                      }}
+                      placeholder={tf('mission_detail.photos_tab.files_placeholder', 'اختر الصور', 'Choisir des fichiers')}
+                      style={{ flex: 1 }}
                     />
                   </div>
                   <button className="btn btn-primary" onClick={uploadPhotos} disabled={!canEdit || uploading || !uploadFiles.length}>
@@ -1303,28 +1289,11 @@ export default function MissionDetailPage() {
                     {/* Upload image du devis */}
                     <div className="form-group">
                       <label className="form-label">{tf('mission_detail.devis_tab.upload_image', 'تحميل صورة العرض', 'Uploader le devis (image)')}</label>
-                      <input
-                        type="file"
+                      <CustomFileInput
                         accept="image/*"
-                        className="form-control"
                         onChange={e => setDevisFile(e.target.files[0] || null)}
                         disabled={!canEdit}
-                        style={{
-                          width: '100%',
-                          padding: '12px 16px',
-                          border: '3px dashed #ff6b35',
-                          borderRadius: '12px',
-                          background: '#ffffff',
-                          color: '#1a202c',
-                          fontSize: '14px',
-                          fontWeight: '500',
-                          transition: 'all 0.3s ease',
-                          outline: 'none',
-                          cursor: 'pointer',
-                          position: 'relative',
-                          overflow: 'hidden',
-                          boxShadow: '0 4px 12px rgba(255, 107, 53, 0.2)'
-                        }}
+                        placeholder={tf('mission_detail.devis_tab.upload_image_placeholder', 'اختر صورة العرض', 'Choisir une image de devis')}
                       />
                       <small className="text-muted">
                         {tf('mission_detail.devis_tab.upload_image_hint', 'سيتم حفظ الصورة كوثيقة من نوع DEVIS_IMAGE', 'Lʼimage sera enregistrée comme document de type DEVIS_IMAGE')}
@@ -1694,28 +1663,11 @@ export default function MissionDetailPage() {
                   </div>
                   <div className="form-group">
                     <label className="form-label">{t('mission_detail.rapports_tab.file') || 'Fichier (PDF, DOC)'}</label>
-                    <input 
-                      type="file" 
+                    <CustomFileInput
                       accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-                      className="form-control" 
-                      onChange={e => setRapportFile(e.target.files[0])} 
+                      onChange={e => setRapportFile(e.target.files[0])}
                       disabled={!canEdit}
-                      style={{
-                        width: '100%',
-                        padding: '12px 16px',
-                        border: '3px dashed #ff6b35',
-                        borderRadius: '12px',
-                        background: '#ffffff',
-                        color: '#1a202c',
-                        fontSize: '14px',
-                        fontWeight: '500',
-                        transition: 'all 0.3s ease',
-                        outline: 'none',
-                        cursor: 'pointer',
-                        position: 'relative',
-                        overflow: 'hidden',
-                        boxShadow: '0 4px 12px rgba(255, 107, 53, 0.2)'
-                      }}
+                      placeholder={tf('mission_detail.rapports_tab.file_placeholder', 'اختر ملف التقرير', 'Choisir un fichier de rapport')}
                     />
                   </div>
                   <button className="btn btn-primary" onClick={uploadRapport} disabled={!canEdit || rapportLoading || !rapportFile} style={{ width: '100%', justifyContent: 'center' }}>
