@@ -22,6 +22,7 @@ import {
   Settings,
   Shield,
   TrendingUp,
+  Receipt,
 } from 'lucide-react';
 
 const LANGS = [
@@ -185,6 +186,20 @@ export default function Layout() {
               <span className="nav-label">{t('nav.notes')}</span>
             </NavLink>
           )}
+
+          <NavLink
+            to="/factures-reparation"
+            className={({ isActive }) =>
+              `nav-item${isActive ? ' active' : ''}`
+            }
+            onClick={() => setMobileOpen(false)}
+            title={t('nav.factures_reparation') || 'Factures de Réparation'}
+          >
+            <span className="nav-icon">
+              <Receipt size={18} />
+            </span>
+            <span className="nav-label">{t('nav.factures_reparation') || 'Factures de Réparation'}</span>
+          </NavLink>
 
           {user?.role === 'admin' || user?.role === 'gestionnaire' ? (
             <NavLink

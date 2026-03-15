@@ -17,6 +17,7 @@ import UserManagementPage from './pages/UserManagementPage';
 import SecurityToolsPage from './pages/SecurityToolsPage';
 import AccessDeniedPage from './pages/AccessDeniedPage';
 import NotFoundPage from './pages/NotFoundPage';
+import FacturesReparationPage from './pages/FacturesReparationPage';
 import Layout from './components/Layout';
 import './index.css';
 
@@ -119,6 +120,15 @@ function App() {
                   element={
                     <ProtectedRoute requiredRoles={PagePermissions.GARAGES}>
                       <GarageManagementPage />
+                    </ProtectedRoute>
+                  }
+                />
+
+                <Route
+                  path="factures-reparation"
+                  element={
+                    <ProtectedRoute requiredRoles={PagePermissions.MISSIONS}>
+                      <FacturesReparationPage />
                     </ProtectedRoute>
                   }
                 />

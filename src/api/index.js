@@ -120,8 +120,12 @@ export const notificationsAPI = {
 // --- Factures Réparation ---
 export const facturesReparationAPI = {
   getByMission: (missionId) => api.get(`/missions/${missionId}/factures-reparation`),
-  create: (missionId, data) => api.post(`/missions/${missionId}/factures-reparation`, data),
-  update: (missionId, id, data) => api.put(`/missions/${missionId}/factures-reparation/${id}`, data),
+  create: (missionId, formData) => api.post(`/missions/${missionId}/factures-reparation`, formData, {
+    headers: { 'Content-Type': 'multipart/form-data' }
+  }),
+  download: (missionId, id) => api.get(`/missions/${missionId}/factures-reparation/${id}/download`, {
+    responseType: 'blob'
+  }),
   delete: (missionId, id) => api.delete(`/missions/${missionId}/factures-reparation/${id}`),
 };
 
@@ -162,6 +166,8 @@ export const rapportsAPI = {
     api.post(`/missions/${missionId}/rapports`, formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
     }),
+  generate: (missionId, options) => api.post(`/missions/${missionId}/rapports/generate`, options),
+  preview: (missionId, type) => api.get(`/missions/${missionId}/rapports/preview/${type}`),
   download: (missionId, id) =>
     api.get(`/missions/${missionId}/rapports/${id}/download`, {
       responseType: 'blob',
