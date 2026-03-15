@@ -11,7 +11,8 @@
     "garages": "Garages",
     "users": "Utilisateurs",
     "security": "Sécurité",
-    "preferences": "Préférences"
+    "preferences": "Préférences",
+    "analytics": "Statistiques"
   },
   "security_tools": {
     "title": "Outils de Sécurité & Cryptographie",

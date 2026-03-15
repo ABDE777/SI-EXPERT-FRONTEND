@@ -11,7 +11,8 @@
     "garages": "Garages",
     "users": "Users",
     "security": "Security",
-    "preferences": "Settings"
+    "preferences": "Settings",
+    "analytics": "Analytics"
   },
   "topbar": {
     "title": "Expert Space",

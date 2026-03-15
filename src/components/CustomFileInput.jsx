@@ -1,5 +1,6 @@
 import { useState, useRef } from 'react';
 import { Upload } from 'lucide-react';
+import { useTheme } from '../context/ThemeContext';
 
 const CustomFileInput = ({ 
   value, 
@@ -12,6 +13,8 @@ const CustomFileInput = ({
 }) => {
   const [fileName, setFileName] = useState('');
   const fileInputRef = useRef(null);
+  const { theme } = useTheme();
+  const isDarkTheme = theme === 'dark';
 
   const handleFileChange = (e) => {
     const file = e.target.files[0];
@@ -31,35 +34,32 @@ const CustomFileInput = ({
 
   const displayText = fileName || placeholder;
 
+  // Only apply structural styles, let CSS handle theming
+  const containerStyles = {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '8px',
+    cursor: disabled ? 'not-allowed' : 'pointer',
+    ...style
+  };
+
+  const textStyles = {
+    flex: 1, 
+    overflow: 'hidden', 
+    textOverflow: 'ellipsis', 
+    whiteSpace: 'nowrap' 
+  };
+
+  const iconColor = theme === 'dark' ? '#f7fafc' : '#1a202c';
+
   return (
     <div 
       className={`custom-file-input ${className}`}
-      style={{
-        width: '100%',
-        padding: '10px 14px',
-        border: '2px solid #e2e8f0',
-        borderRadius: '8px',
-        background: '#ffffff',
-        color: '#1a202c',
-        fontSize: '14px',
-        transition: 'all 0.2s ease',
-        outline: 'none',
-        cursor: disabled ? 'not-allowed' : 'pointer',
-        boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
-        display: 'flex',
-        alignItems: 'center',
-        gap: '8px',
-        ...style
-      }}
+      style={containerStyles}
       onClick={handleClick}
     >
-      <Upload size={16} style={{ flexShrink: 0 }} />
-      <span style={{ 
-        flex: 1, 
-        overflow: 'hidden', 
-        textOverflow: 'ellipsis', 
-        whiteSpace: 'nowrap' 
-      }}>
+      <Upload size={16} style={{ flexShrink: 0, color: iconColor }} />
+      <span style={textStyles}>
         {displayText}
       </span>
       <input

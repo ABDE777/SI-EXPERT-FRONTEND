@@ -11,7 +11,8 @@
     "garages": "الكراجات",
     "users": "المستخدمون",
     "security": "الأمان",
-    "preferences": "الإعدادات"
+    "preferences": "الإعدادات",
+    "analytics": "الإحصائيات"
   },
   "security_tools": {
     "title": "أدوات الأمان والتشفير",

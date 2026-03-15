@@ -77,7 +77,6 @@
 
 .custom-file-input:hover {
   border-color: #cbd5e1;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1), 0 0 0 3px rgba(0, 0, 0, 0.1);
 }
 
 .custom-file-input:focus {
@@ -85,11 +84,11 @@
   box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1), 0 1px 3px rgba(0, 0, 0, 0.1);
 }
 
-/* Dark mode support */
+/* Dark mode support - Same as other inputs */
 [data-theme="dark"] .custom-file-input {
-  background: #1c1c1c;
-  border-color: var(--border);
-  color: var(--text);
+  background: #1a202c;
+  border-color: #4a5568;
+  color: #f7fafc;
 }
 
 [data-theme="dark"] .custom-file-input:hover {
@@ -97,8 +96,26 @@
 }
 
 [data-theme="dark"] .custom-file-input:focus {
-  border-color: var(--brand);
-  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.2), 0 1px 3px rgba(0, 0, 0, 0.1);
+  border-color: #63b3ed;
+  box-shadow: 0 0 0 3px rgba(99, 179, 237, 0.1), 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+/* Fallback for browser preference */
+@media (prefers-color-scheme: dark) {
+  .custom-file-input {
+    background: #1a202c;
+    border-color: #4a5568;
+    color: #f7fafc;
+  }
+  
+  .custom-file-input:hover {
+    border-color: #718096;
+  }
+  
+  .custom-file-input:focus {
+    border-color: #63b3ed;
+    box-shadow: 0 0 0 3px rgba(99, 179, 237, 0.1), 0 1px 3px rgba(0, 0, 0, 0.3);
+  }
 }
 input[type="text"],
 input[type="number"],
