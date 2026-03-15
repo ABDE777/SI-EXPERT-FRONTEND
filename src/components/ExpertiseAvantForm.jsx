@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { showSuccess, showError } from '../components/Notification';
 import { Save, Upload, Calculator, FileText } from 'lucide-react';
 import { expertiseAvantAPI } from '../api';
+import { CURRENCY_CONFIG, CURRENCY_PLACEHOLDER } from '../config/currency';
 
 const ETAT_VEHICULE_OPTIONS = [
   'BON_ETAT',
@@ -136,12 +137,21 @@ export default function ExpertiseAvantForm({ missionId, existingData, onSave }) 
 
   const inputStyle = {
     width: '100%',
-    padding: '8px 12px',
-    border: '1px solid var(--border-color)',
-    borderRadius: '6px',
-    background: 'var(--card-bg)',
-    color: 'var(--text-color)',
-    fontSize: '14px'
+    padding: '10px 14px',
+    border: '2px solid var(--border-color, #e2e8f0)',
+    borderRadius: '8px',
+    background: 'var(--card-bg, #ffffff)',
+    color: 'var(--text-color, #1a202c)',
+    fontSize: '14px',
+    transition: 'all 0.2s ease',
+    outline: 'none',
+    boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
+  };
+
+  const inputFocusStyle = {
+    ...inputStyle,
+    borderColor: 'var(--primary, #3b82f6)',
+    boxShadow: '0 0 0 3px rgba(59, 130, 246, 0.1), 0 1px 3px rgba(0, 0, 0, 0.1)',
   };
 
   const labelStyle = {
@@ -166,7 +176,7 @@ export default function ExpertiseAvantForm({ missionId, existingData, onSave }) 
       </div>
       <div className="card-body">
         <form onSubmit={handleSubmit}>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '16px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '16px' }}>
             
             {/* Date Expertise */}
             <div style={formGroupStyle}>
@@ -238,7 +248,7 @@ export default function ExpertiseAvantForm({ missionId, existingData, onSave }) 
                 style={inputStyle}
                 value={formData.estimationDommage || ''}
                 onChange={e => setFormData({ ...formData, estimationDommage: e.target.value })}
-                placeholder="€"
+                placeholder={CURRENCY_PLACEHOLDER}
               />
             </div>
 
@@ -261,7 +271,23 @@ export default function ExpertiseAvantForm({ missionId, existingData, onSave }) 
                   type="file"
                   accept=".pdf,.jpg,.jpeg,.png"
                   onChange={e => setCarnetFile(e.target.files[0])}
-                  style={{ flex: 1 }}
+                  style={{
+                    flex: 1,
+                    width: '100%',
+                    padding: '12px 16px',
+                    border: '3px dashed #ff6b35',
+                    borderRadius: '12px',
+                    background: '#ffffff',
+                    color: '#1a202c',
+                    fontSize: '14px',
+                    fontWeight: '500',
+                    transition: 'all 0.3s ease',
+                    outline: 'none',
+                    cursor: 'pointer',
+                    position: 'relative',
+                    overflow: 'hidden',
+                    boxShadow: '0 4px 12px rgba(255, 107, 53, 0.2)'
+                  }}
                 />
                 <button
                   type="button"
@@ -306,7 +332,7 @@ export default function ExpertiseAvantForm({ missionId, existingData, onSave }) 
                 )}
                 {formData.vvadeCalculee && (
                   <span style={{ fontSize: '13px', color: 'var(--brand)', alignSelf: 'center', fontWeight: 'bold' }}>
-                    VVADE: {parseFloat(formData.vvadeCalculee).toLocaleString('fr-MA', { style: 'currency', currency: 'MAD' })}
+                    VVADE: {CURRENCY_CONFIG.format(parseFloat(formData.vvadeCalculee))}
                   </span>
                 )}
               </div>
@@ -478,7 +504,7 @@ export default function ExpertiseAvantForm({ missionId, existingData, onSave }) 
               {vvadeArgusResult && (
                 <div className="card" style={{ marginTop: '16px', background: 'rgba(59, 130, 246, 0.1)' }}>
                   <div style={{ fontSize: '14px' }}>
-                    <div><strong>Valeur de base:</strong> {vvadeArgusResult.valeurBase?.toLocaleString('fr-MA', { style: 'currency', currency: 'MAD' })}</div>
+                    <div><strong>Valeur de base:</strong> {CURRENCY_CONFIG.format(vvadeArgusResult.valeurBase)}</div>
                     <div><strong>Coefficient marque:</strong> {vvadeArgusResult.coefficientMarque}</div>
                     <div><strong>Décote âge:</strong> {(vvadeArgusResult.decoteAge * 100).toFixed(0)}%</div>
                     <div><strong>Décote kilométrage:</strong> {(vvadeArgusResult.decoteKilometrage * 100).toFixed(0)}%</div>
@@ -487,7 +513,7 @@ export default function ExpertiseAvantForm({ missionId, existingData, onSave }) 
                       <div><strong>Âge du véhicule:</strong> {vvadeArgusResult.ageVehicule} ans</div>
                     )}
                     <div style={{ marginTop: '12px', paddingTop: '12px', borderTop: '2px solid var(--brand)', fontSize: '18px', fontWeight: 'bold', color: 'var(--brand)' }}>
-                      <strong>VVADE estimée:</strong> {vvadeArgusResult.vvade?.toLocaleString('fr-MA', { style: 'currency', currency: 'MAD' })}
+                      <strong>VVADE estimée:</strong> {CURRENCY_CONFIG.format(vvadeArgusResult.vvade)}
                     </div>
                   </div>
                 </div>

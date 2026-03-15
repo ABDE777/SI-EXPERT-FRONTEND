@@ -427,6 +427,8 @@ export default function MissionDetailPage() {
           const link = document.createElement('a');
           link.href = url;
           link.setAttribute('download', filename || 'rapport.pdf');
+          link.style.display = 'none';
+          link.style.transition = 'none';
           document.body.appendChild(link);
           link.click();
           link.remove();
@@ -443,6 +445,8 @@ export default function MissionDetailPage() {
           const link = document.createElement('a');
           link.href = url;
           link.setAttribute('download', filename || 'document');
+          link.style.display = 'none';
+          link.style.transition = 'none';
           document.body.appendChild(link);
           link.click();
           link.remove();
@@ -460,6 +464,8 @@ export default function MissionDetailPage() {
       const a = document.createElement('a');
       a.href = imageUrl;
       a.download = photoName || 'photo.jpg';
+      a.style.display = 'none';
+      a.style.transition = 'none';
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -636,7 +642,7 @@ export default function MissionDetailPage() {
 
               {/* Tab: Expertise */}
               {tab === 'expertise' && (
-                <div style={{ display: 'grid', gap: '24px' }}>
+                <div className="expertise-forms-container">
                   <ExpertiseAvantForm
                     missionId={id}
                     existingData={expertiseAvant}
@@ -705,7 +711,30 @@ export default function MissionDetailPage() {
                 </div>
                   <div className="form-group" style={{ margin: 0, flex: 1 }}>
                     <label className="form-label">{t('mission_detail.photos_tab.files_label')}</label>
-                    <input type="file" multiple accept="image/*" className="form-control" onChange={e => setUploadFiles(e.target.files)} disabled={!canEdit} />
+                    <input 
+                      type="file" 
+                      multiple 
+                      accept="image/*" 
+                      className="form-control" 
+                      onChange={e => setUploadFiles(e.target.files)} 
+                      disabled={!canEdit}
+                      style={{
+                        width: '100%',
+                        padding: '12px 16px',
+                        border: '3px dashed #ff6b35',
+                        borderRadius: '12px',
+                        background: '#ffffff',
+                        color: '#1a202c',
+                        fontSize: '14px',
+                        fontWeight: '500',
+                        transition: 'all 0.3s ease',
+                        outline: 'none',
+                        cursor: 'pointer',
+                        position: 'relative',
+                        overflow: 'hidden',
+                        boxShadow: '0 4px 12px rgba(255, 107, 53, 0.2)'
+                      }}
+                    />
                   </div>
                   <button className="btn btn-primary" onClick={uploadPhotos} disabled={!canEdit || uploading || !uploadFiles.length}>
                     {uploading
@@ -1280,6 +1309,22 @@ export default function MissionDetailPage() {
                         className="form-control"
                         onChange={e => setDevisFile(e.target.files[0] || null)}
                         disabled={!canEdit}
+                        style={{
+                          width: '100%',
+                          padding: '12px 16px',
+                          border: '3px dashed #ff6b35',
+                          borderRadius: '12px',
+                          background: '#ffffff',
+                          color: '#1a202c',
+                          fontSize: '14px',
+                          fontWeight: '500',
+                          transition: 'all 0.3s ease',
+                          outline: 'none',
+                          cursor: 'pointer',
+                          position: 'relative',
+                          overflow: 'hidden',
+                          boxShadow: '0 4px 12px rgba(255, 107, 53, 0.2)'
+                        }}
                       />
                       <small className="text-muted">
                         {tf('mission_detail.devis_tab.upload_image_hint', 'سيتم حفظ الصورة كوثيقة من نوع DEVIS_IMAGE', 'Lʼimage sera enregistrée comme document de type DEVIS_IMAGE')}
@@ -1649,8 +1694,29 @@ export default function MissionDetailPage() {
                   </div>
                   <div className="form-group">
                     <label className="form-label">{t('mission_detail.rapports_tab.file') || 'Fichier (PDF, DOC)'}</label>
-                    <input type="file" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-                      className="form-control" onChange={e => setRapportFile(e.target.files[0])} disabled={!canEdit} />
+                    <input 
+                      type="file" 
+                      accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                      className="form-control" 
+                      onChange={e => setRapportFile(e.target.files[0])} 
+                      disabled={!canEdit}
+                      style={{
+                        width: '100%',
+                        padding: '12px 16px',
+                        border: '3px dashed #ff6b35',
+                        borderRadius: '12px',
+                        background: '#ffffff',
+                        color: '#1a202c',
+                        fontSize: '14px',
+                        fontWeight: '500',
+                        transition: 'all 0.3s ease',
+                        outline: 'none',
+                        cursor: 'pointer',
+                        position: 'relative',
+                        overflow: 'hidden',
+                        boxShadow: '0 4px 12px rgba(255, 107, 53, 0.2)'
+                      }}
+                    />
                   </div>
                   <button className="btn btn-primary" onClick={uploadRapport} disabled={!canEdit || rapportLoading || !rapportFile} style={{ width: '100%', justifyContent: 'center' }}>
                     {rapportLoading

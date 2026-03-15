@@ -6,6 +6,7 @@
     "notifications": "Notifications",
     "principal": "Main",
     "facturation": "Billing",
+    "factures_reparation": "Repair Invoices",
     "systeme": "System",
     "garages": "Garages",
     "users": "Users",
@@ -307,7 +308,10 @@
     "create": "Create",
     "update": "Update",
     "yes": "Yes",
-    "no": "No"
+    "no": "No",
+    "currency": "MAD",
+    "currency_symbol": "د.م.",
+    "currency_name": "Moroccan Dirham"
   },
   "table": {
     "ref": "Reference",

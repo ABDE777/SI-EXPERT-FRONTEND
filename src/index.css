@@ -30,6 +30,12 @@
   --text:           #1a1a1a;
   --text-muted:     #6b6b6b;
   --text-light:     #9a9a9a;
+  --text-secondary:  #6b7280;
+  --text-color:      var(--text);
+  --card-bg:        var(--surface);
+  --border-color:    var(--border);
+  --primary:         var(--brand);
+  --surface-hover:  rgba(245, 158, 11, 0.05);
 
   /* Semantic — unchanged natural colors */
   --success:        #16a34a;
@@ -779,14 +785,13 @@ tbody tr:hover { background: #fafaf9; }
   --border:        #2e2e2e;
   --border-strong: #404040;
   --text:          #e8e8e8;
-  --text-muted:    #888;
-  --text-light:    #555;
-  --sidebar-bg-solid: #0f172a;
-  --sidebar-text:  #e2e8f0;
-  --sidebar-text-muted: #94a3b8;
-  --sidebar-active-bg: rgba(245,158,11,0.2);
-  --sidebar-active-border: #f59e0b;
-  --brand-light:   #3a2800;
+  --text-muted:     #a0a0a0;
+  --text-light:     #b0b0b0;
+  --text-secondary: #a0a0a0;
+  --text-color:      var(--text);
+  --card-bg:        var(--surface);
+  --border-color:    var(--border);
+  --primary:         var(--brand);
 }
 
 [data-theme="dark"] .sidebar-brand            { background: #0f172a; border-color: var(--brand); }

@@ -106,6 +106,8 @@ export default function FacturesReparationPage() {
       const link = document.createElement('a');
       link.href = url;
       link.setAttribute('download', `facture-${facture.id}.pdf`);
+      link.style.display = 'none';
+      link.style.transition = 'none';
       document.body.appendChild(link);
       link.click();
       link.remove();
@@ -363,6 +365,22 @@ export default function FacturesReparationPage() {
                     accept=".pdf,.jpg,.jpeg,.png"
                     onChange={(e) => setUploadForm(prev => ({ ...prev, file: e.target.files[0] }))}
                     required
+                    style={{
+                      width: '100%',
+                      padding: '12px 16px',
+                      border: '3px dashed #ff6b35',
+                      borderRadius: '12px',
+                      background: '#ffffff',
+                      color: '#1a202c',
+                      fontSize: '14px',
+                      fontWeight: '500',
+                      transition: 'all 0.3s ease',
+                      outline: 'none',
+                      cursor: 'pointer',
+                      position: 'relative',
+                      overflow: 'hidden',
+                      boxShadow: '0 4px 12px rgba(255, 107, 53, 0.2)'
+                    }}
                   />
                 </div>
 

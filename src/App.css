@@ -40,3 +40,339 @@
 .read-the-docs {
   color: #888;
 }
+
+/* Expertise Forms Container */
+.expertise-forms-container {
+  display: grid;
+  gap: 24px;
+  align-items: start;
+}
+
+/* Responsive layout for expertise forms */
+@media (min-width: 1200px) {
+  .expertise-forms-container {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 1199px) {
+  .expertise-forms-container {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Enhanced Input Styles */
+input[type="text"],
+input[type="number"],
+input[type="date"],
+input[type="email"],
+input[type="password"],
+select,
+textarea {
+  width: 100%;
+  padding: 10px 14px;
+  border: 2px solid #e2e8f0;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #1a202c;
+  font-size: 14px;
+  transition: all 0.2s ease;
+  outline: none;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+input[type="text"]:focus,
+input[type="number"]:focus,
+input[type="date"]:focus,
+input[type="email"]:focus,
+input[type="password"]:focus,
+select:focus,
+textarea:focus {
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1), 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+input[type="text"]:hover,
+input[type="number"]:hover,
+input[type="date"]:hover,
+input[type="email"]:hover,
+input[type="password"]:hover,
+select:hover,
+textarea:hover {
+  border-color: #cbd5e1;
+}
+
+/* Professional File Input Styles - Override form-control - Cache Busted - 2025-03-15-21:30 */
+.form-control[type="file"],
+input[type="file"].form-control,
+input[type="file"]:not(.form-control) {
+  width: 100% !important;
+  padding: 12px 16px !important;
+  border: 3px dashed #ff6b35 !important;
+  border-radius: 12px !important;
+  background: #ffffff !important;
+  color: #1a202c !important;
+  font-size: 14px !important;
+  font-weight: 500 !important;
+  transition: all 0.3s ease !important;
+  outline: none !important;
+  cursor: pointer !important;
+  position: relative !important;
+  overflow: hidden !important;
+  box-shadow: 0 4px 12px rgba(255, 107, 53, 0.2) !important;
+}
+
+/* Override form-control styles for file inputs - BOUTON CHOISIR UN FICHIER */
+.form-control[type="file"]::-webkit-file-upload-button,
+.form-control[type="file"]::-ms-browse,
+input[type="file"].form-control::-webkit-file-upload-button,
+input[type="file"].form-control::-ms-browse,
+input[type="file"]:not(.form-control)::-webkit-file-upload-button,
+input[type="file"]:not(.form-control)::-ms-browse {
+  background: #ff6b35 !important;
+  color: white !important;
+  padding: 8px 16px !important;
+  border-radius: 8px !important;
+  font-weight: 600 !important;
+  font-size: 14px !important;
+  cursor: pointer !important;
+  transition: all 0.2s ease !important;
+  border: none !important;
+  margin-right: 8px !important;
+}
+
+.form-control[type="file"]::-webkit-file-upload-button:hover,
+.form-control[type="file"]::-ms-browse:hover,
+input[type="file"].form-control::-webkit-file-upload-button:hover,
+input[type="file"].form-control::-ms-browse:hover,
+input[type="file"]:not(.form-control)::-webkit-file-upload-button:hover,
+input[type="file"]:not(.form-control)::-ms-browse:hover {
+  background: #e55a2b !important;
+  transform: translateY(-1px) !important;
+}
+
+.form-control[type="file"]:hover,
+input[type="file"].form-control:hover,
+input[type="file"]:not(.form-control):hover {
+  border-color: #f59e0b !important;
+  background: rgba(245, 158, 11, 0.05) !important;
+  transform: translateY(-1px) !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1) !important;
+}
+
+.form-control[type="file"]:focus,
+input[type="file"].form-control:focus,
+input[type="file"]:not(.form-control):focus {
+  border-color: #f59e0b !important;
+  border-style: solid !important;
+  background: #ffffff !important;
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.2), 0 1px 3px rgba(0, 0, 0, 0.1) !important;
+}
+
+.form-control[type="file"]::file-selector-button,
+input[type="file"].form-control::file-selector-button,
+input[type="file"]:not(.form-control)::file-selector-button {
+  background: #f59e0b !important;
+  color: white !important;
+  padding: 8px 16px !important;
+  border-radius: 8px !important;
+  font-weight: 600 !important;
+  font-size: 14px !important;
+  cursor: pointer !important;
+  transition: all 0.2s ease !important;
+}
+
+.form-control[type="file"]::file-selector-button:hover,
+input[type="file"].form-control::file-selector-button:hover,
+input[type="file"]:not(.form-control)::file-selector-button:hover {
+  background: #d97706 !important;
+  transform: translateY(-1px) !important;
+}
+
+.form-control[type="file"]::file-selector-text,
+input[type="file"].form-control::file-selector-text,
+input[type="file"]:not(.form-control)::file-selector-text {
+  color: #6b6b6b !important;
+  font-size: 14px !important;
+  font-weight: 500 !important;
+}
+
+/* File Upload Area Enhancement */
+.form-group:has(.form-control[type="file"]),
+.form-group:has(input[type="file"].form-control),
+.form-group:has(input[type="file"]:not(.form-control)) {
+  position: relative !important;
+}
+
+.form-group:has(.form-control[type="file"])::before,
+.form-group:has(input[type="file"].form-control)::before,
+.form-group:has(input[type="file"]:not(.form-control))::before {
+  content: '' !important;
+  position: absolute !important;
+  top: 50% !important;
+  left: 50% !important;
+  transform: translate(-50%, -50%) !important;
+  width: 48px !important;
+  height: 48px !important;
+  background: #f59e0b !important;
+  border-radius: 50% !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  pointer-events: none !important;
+  opacity: 0 !important;
+  transition: all 0.3s ease !important;
+  z-index: 1 !important;
+}
+
+.form-group:has(.form-control[type="file"]:hover)::before,
+.form-group:has(input[type="file"].form-control:hover)::before,
+.form-group:has(input[type="file"]:not(.form-control):hover)::before {
+  opacity: 0.1 !important;
+}
+
+.form-group:has(.form-control[type="file"]:focus)::before,
+.form-group:has(input[type="file"].form-control:focus)::before,
+.form-group:has(input[type="file"]:not(.form-control):focus)::before {
+  opacity: 0.2 !important;
+}
+
+/* Drag and Drop States */
+.form-control[type="file"]:drag-over,
+input[type="file"].form-control:drag-over,
+input[type="file"]:not(.form-control):drag-over {
+  border-color: #f59e0b !important;
+  background: rgba(245, 158, 11, 0.1) !important;
+  border-style: solid !important;
+}
+
+.form-control[type="file"]:drag-over::before,
+input[type="file"].form-control:drag-over::before,
+input[type="file"]:not(.form-control):drag-over::before {
+  opacity: 0.3 !important;
+  transform: translate(-50%, -50%) scale(1.1) !important;
+}
+
+/* Download Links Compatibility */
+a[download],
+.download-link,
+.download-trigger {
+  transition: none !important;
+  display: none !important;
+  position: absolute !important;
+  left: -9999px !important;
+  top: -9999px !important;
+  opacity: 0 !important;
+  visibility: hidden !important;
+  z-index: -1 !important;
+}
+
+/* Dark mode support */
+[data-theme="dark"] input[type="text"],
+[data-theme="dark"] input[type="number"],
+[data-theme="dark"] input[type="date"],
+[data-theme="dark"] input[type="email"],
+[data-theme="dark"] input[type="password"],
+[data-theme="dark"] select,
+[data-theme="dark"] textarea {
+  background: #1a202c;
+  border-color: #4a5568;
+  color: #f7fafc;
+}
+
+[data-theme="dark"] input[type="text"]:focus,
+[data-theme="dark"] input[type="number"]:focus,
+[data-theme="dark"] input[type="date"]:focus,
+[data-theme="dark"] input[type="email"]:focus,
+[data-theme="dark"] input[type="password"]:focus,
+[data-theme="dark"] select:focus,
+[data-theme="dark"] textarea:focus {
+  border-color: #63b3ed;
+  box-shadow: 0 0 0 3px rgba(99, 179, 237, 0.1), 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+[data-theme="dark"] input[type="text"]:hover,
+[data-theme="dark"] input[type="number"]:hover,
+[data-theme="dark"] input[type="date"]:hover,
+[data-theme="dark"] input[type="email"]:hover,
+[data-theme="dark"] input[type="password"]:hover,
+[data-theme="dark"] select:hover,
+[data-theme="dark"] textarea:hover {
+  border-color: #718096;
+}
+
+/* Dark mode for file inputs */
+[data-theme="dark"] input[type="file"] {
+  background: #1a202c;
+  border-color: #4a5568;
+  color: #f7fafc;
+}
+
+[data-theme="dark"] input[type="file"]:hover {
+  border-color: #63b3ed;
+  background: rgba(99, 179, 237, 0.05);
+}
+
+[data-theme="dark"] input[type="file"]:focus {
+  border-color: #63b3ed;
+  background: #1a202c;
+  box-shadow: 0 0 0 3px rgba(99, 179, 237, 0.2), 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+[data-theme="dark"] input[type="file"]::file-selector-button {
+  background: #63b3ed;
+  color: white;
+}
+
+[data-theme="dark"] input[type="file"]::file-selector-button:hover {
+  background: #93c5fd;
+}
+
+[data-theme="dark"] input[type="file"]::file-selector-text {
+  color: #a0a0a0;
+}
+
+[data-theme="dark"] .form-group:has(input[type="file"])::before {
+  background: #63b3ed;
+}
+
+[data-theme="dark"] input[type="file"]:drag-over {
+  border-color: #63b3ed;
+  background: rgba(99, 179, 237, 0.1);
+}
+
+/* Fallback for browser preference */
+@media (prefers-color-scheme: dark) {
+  input[type="text"],
+  input[type="number"],
+  input[type="date"],
+  input[type="email"],
+  input[type="password"],
+  select,
+  textarea {
+    background: #1a202c;
+    border-color: #4a5568;
+    color: #f7fafc;
+  }
+  
+  input[type="text"]:focus,
+  input[type="number"]:focus,
+  input[type="date"]:focus,
+  input[type="email"]:focus,
+  input[type="password"]:focus,
+  select:focus,
+  textarea:focus {
+    border-color: #63b3ed;
+    box-shadow: 0 0 0 3px rgba(99, 179, 237, 0.1), 0 1px 3px rgba(0, 0, 0, 0.3);
+  }
+  
+  input[type="text"]:hover,
+  input[type="number"]:hover,
+  input[type="date"]:hover,
+  input[type="email"]:hover,
+  input[type="password"]:hover,
+  select:hover,
+  textarea:hover {
+    border-color: #718096;
+  }
+}

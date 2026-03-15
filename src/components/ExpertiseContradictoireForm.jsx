@@ -83,12 +83,21 @@ export default function ExpertiseContradictoireForm({ missionId, existingData, o
 
   const inputStyle = {
     width: '100%',
-    padding: '8px 12px',
-    border: '1px solid var(--border-color)',
-    borderRadius: '6px',
-    background: 'var(--card-bg)',
-    color: 'var(--text-color)',
-    fontSize: '14px'
+    padding: '10px 14px',
+    border: '2px solid var(--border-color, #e2e8f0)',
+    borderRadius: '8px',
+    background: 'var(--card-bg, #ffffff)',
+    color: 'var(--text-color, #1a202c)',
+    fontSize: '14px',
+    transition: 'all 0.2s ease',
+    outline: 'none',
+    boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
+  };
+
+  const inputFocusStyle = {
+    ...inputStyle,
+    borderColor: 'var(--primary, #3b82f6)',
+    boxShadow: '0 0 0 3px rgba(59, 130, 246, 0.1), 0 1px 3px rgba(0, 0, 0, 0.1)',
   };
 
   const labelStyle = {
@@ -145,7 +154,7 @@ export default function ExpertiseContradictoireForm({ missionId, existingData, o
         </div>
 
         <form onSubmit={handleSubmit}>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '16px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '16px' }}>
             
             {/* Expert Adverse */}
             <div style={formGroupStyle}>
