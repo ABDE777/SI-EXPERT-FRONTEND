@@ -7,6 +7,8 @@ import LoginPage from './pages/LoginPage';
 import DashboardPage from './pages/DashboardPage';
 import MissionsPage from './pages/MissionsPage';
 import MissionDetailPage from './pages/MissionDetailPage';
+import CreateMissionPage from './pages/CreateMissionPage';
+import AnalyticsDashboardPage from './pages/AnalyticsDashboardPage';
 import NotesPage from './pages/NotesPage';
 import NotificationsPage from './pages/NotificationsPage';
 import NotificationPreferencesPage from './pages/NotificationPreferencesPage';
@@ -55,10 +57,28 @@ function App() {
                 />
 
                 <Route
+                  path="missions/new"
+                  element={
+                    <ProtectedRoute requiredRoles={PagePermissions.MISSIONS}>
+                      <CreateMissionPage />
+                    </ProtectedRoute>
+                  }
+                />
+
+                <Route
                   path="missions/:id"
                   element={
                     <ProtectedRoute requiredRoles={PagePermissions.MISSIONS}>
                       <MissionDetailPage />
+                    </ProtectedRoute>
+                  }
+                />
+
+                <Route
+                  path="analytics"
+                  element={
+                    <ProtectedRoute requiredRoles={['admin', 'gestionnaire']}>
+                      <AnalyticsDashboardPage />
                     </ProtectedRoute>
                   }
                 />

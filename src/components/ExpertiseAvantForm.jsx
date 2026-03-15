@@ -38,13 +38,22 @@ export default function ExpertiseAvantForm({ missionId, existingData, onSave }) 
   const [carnetFile, setCarnetFile] = useState(null);
   const [vvadeResult, setVvadeResult] = useState(null);
 
-  // VVADE calculation modal
+  // VVADE calculation modals
   const [showVvadeModal, setShowVvadeModal] = useState(false);
+  const [showVvadeArgusModal, setShowVvadeArgusModal] = useState(false);
   const [vvadeInputs, setVvadeInputs] = useState({
     valeurVehicule: '',
     coutReparation: '',
     valeurEpaves: ''
   });
+  const [vvadeArgusInputs, setVvadeArgusInputs] = useState({
+    marque: '',
+    modele: '',
+    annee: '',
+    kilometrage: '',
+    etat: 'BON'
+  });
+  const [vvadeArgusResult, setVvadeArgusResult] = useState(null);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -102,6 +111,26 @@ export default function ExpertiseAvantForm({ missionId, existingData, onSave }) 
       });
     } catch (err) {
       showError('Erreur calcul VVADE');
+    }
+  };
+
+  const handleCalculerVVADEArgus = async () => {
+    try {
+      const payload = {
+        marque: vvadeArgusInputs.marque || '',
+        modele: vvadeArgusInputs.modele || '',
+        annee: vvadeArgusInputs.annee ? parseInt(vvadeArgusInputs.annee) : null,
+        kilometrage: vvadeArgusInputs.kilometrage ? parseInt(vvadeArgusInputs.kilometrage) : null,
+        etat: vvadeArgusInputs.etat || 'BON',
+      };
+      const r = await expertiseAvantAPI.calculerVVADEArgus(missionId, payload);
+      setVvadeArgusResult(r.data);
+      setFormData({
+        ...formData,
+        vvadeCalculee: r.data.vvade?.toString() || '',
+      });
+    } catch (err) {
+      showError('Erreur calcul VVADE Argus');
     }
   };
 
@@ -250,20 +279,34 @@ export default function ExpertiseAvantForm({ missionId, existingData, onSave }) 
               )}
             </div>
 
-            {/* VVADE Button */}
+            {/* VVADE Buttons */}
             <div style={formGroupStyle}>
               <label style={labelStyle}>{tf('mission_detail.expertise_tab.vvade', 'VVADE', 'VVADE')}</label>
-              <div style={{ display: 'flex', gap: '8px' }}>
+              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                 <button
                   type="button"
                   className="btn btn-outline btn-sm"
                   onClick={() => setShowVvadeModal(true)}
+                  title={tf('mission_detail.expertise_tab.vvade_classique', 'حساب VVADE الكلاسيكي', 'VVADE Classique')}
                 >
-                  <Calculator size={14} /> {tf('mission_detail.expertise_tab.calculer_vvade', 'حساب VVADE', 'Calculer VVADE')}
+                  <Calculator size={14} /> {tf('mission_detail.expertise_tab.vvade_classique', 'VVADE', 'Classique')}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-outline btn-sm"
+                  onClick={() => setShowVvadeArgusModal(true)}
+                  title={tf('mission_detail.expertise_tab.vvade_argus', 'حساب VVADE حسب أرجوس', 'Barème Argus')}
+                >
+                  <Calculator size={14} /> {tf('mission_detail.expertise_tab.vvade_argus', 'أرجوس', 'Argus')}
                 </button>
                 {formData.tauxVvade && (
-                  <span style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>
+                  <span style={{ fontSize: '13px', color: 'var(--text-secondary)', alignSelf: 'center' }}>
                     Taux: {formData.tauxVvade}%
+                  </span>
+                )}
+                {formData.vvadeCalculee && (
+                  <span style={{ fontSize: '13px', color: 'var(--brand)', alignSelf: 'center', fontWeight: 'bold' }}>
+                    VVADE: {parseFloat(formData.vvadeCalculee).toLocaleString('fr-MA', { style: 'currency', currency: 'MAD' })}
                   </span>
                 )}
               </div>
@@ -302,16 +345,16 @@ export default function ExpertiseAvantForm({ missionId, existingData, onSave }) 
         </form>
       </div>
 
-      {/* VVADE Modal */}
+      {/* VVADE Modal - Classique */}
       {showVvadeModal && (
         <div className="modal-overlay" onClick={() => setShowVvadeModal(false)}>
           <div className="modal" style={{ maxWidth: '500px' }} onClick={e => e.stopPropagation()}>
             <div className="modal-header">
-              <h3>{tf('mission_detail.expertise_tab.calculer_vvade', 'حساب VVADE', 'Calculer VVADE')}</h3>
+              <h3>{tf('mission_detail.expertise_tab.calculer_vvade', 'حساب VVADE', 'Calculer VVADE (Classique)')}</h3>
             </div>
             <div className="modal-body">
               <div style={formGroupStyle}>
-                <label style={labelStyle}>Valeur du véhicule (€)</label>
+                <label style={labelStyle}>Valeur du véhicule (DH)</label>
                 <input
                   type="number"
                   style={inputStyle}
@@ -320,7 +363,7 @@ export default function ExpertiseAvantForm({ missionId, existingData, onSave }) 
                 />
               </div>
               <div style={formGroupStyle}>
-                <label style={labelStyle}>Coût réparation (€)</label>
+                <label style={labelStyle}>Coût réparation (DH)</label>
                 <input
                   type="number"
                   style={inputStyle}
@@ -329,7 +372,7 @@ export default function ExpertiseAvantForm({ missionId, existingData, onSave }) 
                 />
               </div>
               <div style={formGroupStyle}>
-                <label style={labelStyle}>Valeur épaves (€)</label>
+                <label style={labelStyle}>Valeur épaves (DH)</label>
                 <input
                   type="number"
                   style={inputStyle}
@@ -340,12 +383,12 @@ export default function ExpertiseAvantForm({ missionId, existingData, onSave }) 
               {vvadeResult && (
                 <div className="card" style={{ marginTop: '16px', background: vvadeResult.estIrreparable ? 'rgba(244, 67, 54, 0.1)' : 'rgba(76, 175, 80, 0.1)' }}>
                   <div style={{ fontSize: '14px' }}>
-                    <div><strong>Seuil économique:</strong> {vvadeResult.seuilEconomique?.toFixed(2)} €</div>
-                    <div><strong>Total perte:</strong> {vvadeResult.totalPerte?.toFixed(2)} €</div>
+                    <div><strong>Seuil économique:</strong> {vvadeResult.seuilEconomique?.toFixed(2)} DH</div>
+                    <div><strong>Total perte:</strong> {vvadeResult.totalPerte?.toFixed(2)} DH</div>
                     <div><strong>Taux VVADE:</strong> {vvadeResult.tauxVvade?.toFixed(2)}%</div>
                     <div style={{ marginTop: '8px', fontWeight: 'bold', color: vvadeResult.estIrreparable ? 'var(--error)' : 'var(--success)' }}>
-                      {vvadeResult.estIrreparable 
-                        ? '⚠ Véhicule économiquement irréparable' 
+                      {vvadeResult.estIrreparable
+                        ? '⚠ Véhicule économiquement irréparable'
                         : '✓ Véhicule réparable économiquement'}
                     </div>
                   </div>
@@ -357,6 +400,104 @@ export default function ExpertiseAvantForm({ missionId, existingData, onSave }) 
                 {tf('common.cancel', 'إلغاء', 'Annuler')}
               </button>
               <button className="btn btn-primary" onClick={handleCalculerVVADE}>
+                <Calculator size={14} /> {tf('mission_detail.expertise_tab.calculer', 'حساب', 'Calculer')}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* VVADE Modal - Barème Argus */}
+      {showVvadeArgusModal && (
+        <div className="modal-overlay" onClick={() => setShowVvadeArgusModal(false)}>
+          <div className="modal" style={{ maxWidth: '550px' }} onClick={e => e.stopPropagation()}>
+            <div className="modal-header">
+              <h3>{tf('mission_detail.expertise_tab.vvade_argus', 'حساب VVADE (أرجوس)', 'Calculer VVADE (Barème Argus)')}</h3>
+            </div>
+            <div className="modal-body">
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                <div style={formGroupStyle}>
+                  <label style={labelStyle}>Marque</label>
+                  <input
+                    type="text"
+                    style={inputStyle}
+                    value={vvadeArgusInputs.marque}
+                    onChange={e => setVvadeArgusInputs({ ...vvadeArgusInputs, marque: e.target.value })}
+                    placeholder="RENAULT, PEUGEOT..."
+                  />
+                </div>
+                <div style={formGroupStyle}>
+                  <label style={labelStyle}>Modèle</label>
+                  <input
+                    type="text"
+                    style={inputStyle}
+                    value={vvadeArgusInputs.modele}
+                    onChange={e => setVvadeArgusInputs({ ...vvadeArgusInputs, modele: e.target.value })}
+                    placeholder="CLIO 5, 308..."
+                  />
+                </div>
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                <div style={formGroupStyle}>
+                  <label style={labelStyle}>Année</label>
+                  <input
+                    type="number"
+                    style={inputStyle}
+                    value={vvadeArgusInputs.annee}
+                    onChange={e => setVvadeArgusInputs({ ...vvadeArgusInputs, annee: e.target.value })}
+                    placeholder="2020"
+                    min="1990"
+                    max="2030"
+                  />
+                </div>
+                <div style={formGroupStyle}>
+                  <label style={labelStyle}>Kilométrage</label>
+                  <input
+                    type="number"
+                    style={inputStyle}
+                    value={vvadeArgusInputs.kilometrage}
+                    onChange={e => setVvadeArgusInputs({ ...vvadeArgusInputs, kilometrage: e.target.value })}
+                    placeholder="km"
+                  />
+                </div>
+              </div>
+              <div style={formGroupStyle}>
+                <label style={labelStyle}>État du véhicule</label>
+                <select
+                  style={inputStyle}
+                  value={vvadeArgusInputs.etat}
+                  onChange={e => setVvadeArgusInputs({ ...vvadeArgusInputs, etat: e.target.value })}
+                >
+                  <option value="NEUF">Neuf</option>
+                  <option value="TRES_BON">Très bon état</option>
+                  <option value="BON">Bon état</option>
+                  <option value="MOYEN">État moyen</option>
+                  <option value="MAUVAIS">Mauvais état</option>
+                </select>
+              </div>
+              {vvadeArgusResult && (
+                <div className="card" style={{ marginTop: '16px', background: 'rgba(59, 130, 246, 0.1)' }}>
+                  <div style={{ fontSize: '14px' }}>
+                    <div><strong>Valeur de base:</strong> {vvadeArgusResult.valeurBase?.toLocaleString('fr-MA', { style: 'currency', currency: 'MAD' })}</div>
+                    <div><strong>Coefficient marque:</strong> {vvadeArgusResult.coefficientMarque}</div>
+                    <div><strong>Décote âge:</strong> {(vvadeArgusResult.decoteAge * 100).toFixed(0)}%</div>
+                    <div><strong>Décote kilométrage:</strong> {(vvadeArgusResult.decoteKilometrage * 100).toFixed(0)}%</div>
+                    <div><strong>Coefficient état:</strong> {vvadeArgusResult.coefficientEtat}</div>
+                    {vvadeArgusResult.ageVehicule && (
+                      <div><strong>Âge du véhicule:</strong> {vvadeArgusResult.ageVehicule} ans</div>
+                    )}
+                    <div style={{ marginTop: '12px', paddingTop: '12px', borderTop: '2px solid var(--brand)', fontSize: '18px', fontWeight: 'bold', color: 'var(--brand)' }}>
+                      <strong>VVADE estimée:</strong> {vvadeArgusResult.vvade?.toLocaleString('fr-MA', { style: 'currency', currency: 'MAD' })}
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+            <div className="modal-footer">
+              <button className="btn btn-outline" onClick={() => setShowVvadeArgusModal(false)}>
+                {tf('common.cancel', 'إلغاء', 'Annuler')}
+              </button>
+              <button className="btn btn-primary" onClick={handleCalculerVVADEArgus}>
                 <Calculator size={14} /> {tf('mission_detail.expertise_tab.calculer', 'حساب', 'Calculer')}
               </button>
             </div>

@@ -14,6 +14,10 @@ api.interceptors.request.use((config) => {
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
+  // Ensure JSON content type for non-multipart requests
+  if (!config.headers['Content-Type']) {
+    config.headers['Content-Type'] = 'application/json';
+  }
   return config;
 });
 
@@ -59,6 +63,7 @@ export const missionsAPI = {
   getMissions: (statut) => api.get('/missions', { params: { statut } }),
   getMission: (id) => api.get(`/missions/${id}`),
   rechercher: (params) => api.get('/missions', { params }),
+  create: (data) => api.post('/missions', data),
   accepter: (id, signaler = false) => api.post(`/missions/${id}/accepter`, { signaler }),
   refuser: (id, motif) => api.post(`/missions/${id}/refuser`, { motif }),
   affecter: (id, expertId) =>
@@ -110,6 +115,14 @@ export const notificationsAPI = {
   markAllAsRead: () => api.post('/notifications/read-all'),
   getPreferences: () => api.get('/notifications/preferences'),
   updatePreferences: (data) => api.put('/notifications/preferences', data),
+};
+
+// --- Factures Réparation ---
+export const facturesReparationAPI = {
+  getByMission: (missionId) => api.get(`/missions/${missionId}/factures-reparation`),
+  create: (missionId, data) => api.post(`/missions/${missionId}/factures-reparation`, data),
+  update: (missionId, id, data) => api.put(`/missions/${missionId}/factures-reparation/${id}`, data),
+  delete: (missionId, id) => api.delete(`/missions/${missionId}/factures-reparation/${id}`),
 };
 
 // --- Dev / Tools ---
@@ -169,6 +182,8 @@ export const expertiseAvantAPI = {
     }),
   calculerVVADE: (missionId, data) =>
     api.post(`/missions/${missionId}/expertise-avant/calculer-vvade`, data),
+  calculerVVADEArgus: (missionId, data) =>
+    api.post(`/missions/${missionId}/expertise-avant/calculer-vvade-argus`, data),
 };
 
 export const expertiseContradictoireAPI = {

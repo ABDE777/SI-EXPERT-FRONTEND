@@ -12,6 +12,7 @@ import {
   User,
   Shield,
   Tag,
+  PlusCircle,
 } from 'lucide-react';
 import { showError } from '../components/Notification';
 
@@ -239,7 +240,9 @@ export default function MissionsPage() {
     missionsAPI
       .rechercher(apiParams)
       .then((r) => {
-        const list = Array.isArray(r.data.content) ? r.data.content : [];
+        // Handle ApiResponse structure: { success: true, data: { content: [...], ... } }
+        const pageData = r.data?.content || r.content || (Array.isArray(r.data) ? r.data : []);
+        const list = Array.isArray(pageData) ? pageData : [];
         setMissions(list);
         setCounts({
           nouvelles: list.filter((m) => m.statut === 'NOUVELLE').length,
@@ -253,7 +256,7 @@ export default function MissionsPage() {
       })
       .catch((err) => {
         console.error('Error loading missions:', err);
-        showError('Erreur lors du chargement des missions');
+        showError(err.response?.data?.message || 'Erreur lors du chargement des missions');
         setMissions([]);
       })
       .finally(() => setLoading(false));
@@ -385,6 +388,10 @@ export default function MissionsPage() {
           <h1>{tf('missions.title', 'المهام', 'Missions')}</h1>
           <p>{tf('missions.subtitle', 'إدارة ملفات الخبرة', 'Gestion de vos dossiers d\'expertise')}</p>
         </div>
+        <button className="btn btn-primary" onClick={() => navigate('/missions/new')}>
+          <PlusCircle size={16} />
+          {tf('missions.add_btn', 'إضافة مهمة', 'Ajouter une mission')}
+        </button>
       </div>
 
       <div className="search-bar">

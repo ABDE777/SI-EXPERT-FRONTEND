@@ -21,6 +21,7 @@ import {
   Users,
   Settings,
   Shield,
+  TrendingUp,
 } from 'lucide-react';
 
 const LANGS = [
@@ -184,6 +185,22 @@ export default function Layout() {
               <span className="nav-label">{t('nav.notes')}</span>
             </NavLink>
           )}
+
+          {user?.role === 'admin' || user?.role === 'gestionnaire' ? (
+            <NavLink
+              to="/analytics"
+              className={({ isActive }) =>
+                `nav-item${isActive ? ' active' : ''}`
+              }
+              onClick={() => setMobileOpen(false)}
+              title={t('nav.analytics') || 'Analytics'}
+            >
+              <span className="nav-icon">
+                <TrendingUp size={18} />
+              </span>
+              <span className="nav-label">{t('nav.analytics') || 'Analytics'}</span>
+            </NavLink>
+          ) : null}
 
           {!isCollapsed && (
             <div className="nav-section" style={{ marginTop: 8 }}>

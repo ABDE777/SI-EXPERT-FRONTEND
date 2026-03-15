@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react';
     import { useParams, useNavigate } from 'react-router-dom';
     import { useTranslation } from 'react-i18next';
     import { useAuth } from '../context/AuthContext';
-import { missionsAPI, photosAPI, devisAPI, garagesAPI, rapportsAPI, expertiseAvantAPI, expertiseContradictoireAPI, arbitrageAPI, timelineAPI, documentsAPI } from '../api';
+import { missionsAPI, photosAPI, devisAPI, garagesAPI, rapportsAPI, expertiseAvantAPI, expertiseContradictoireAPI, arbitrageAPI, timelineAPI, documentsAPI, usersAPI } from '../api';
     import api from '../api';
     import { showSuccess, showError, showWarning } from '../components/Notification';
     import ExpertiseAvantForm from '../components/ExpertiseAvantForm';
@@ -105,6 +105,12 @@ export default function MissionDetailPage() {
       const [garageDropdownOpen, setGarageDropdownOpen] = useState(false);
       const garageInputRef = useRef(null);
 
+      // Expert assignment states
+      const [experts, setExperts] = useState([]);
+      const [assignExpertModalOpen, setAssignExpertModalOpen] = useState(false);
+      const [assignExpertLoading, setAssignExpertLoading] = useState(false);
+      const [selectedExpertId, setSelectedExpertId] = useState('');
+
       // Close garage dropdown when clicking outside
       useEffect(() => {
         const handleClickOutside = (event) => {
@@ -133,8 +139,9 @@ export default function MissionDetailPage() {
           expertiseContradictoireAPI.getExpertise(id).catch(() => ({ data: null })),
           arbitrageAPI.getArbitrage(id).catch(() => ({ data: null })),
           timelineAPI.getTimelines(id).catch(() => ({ data: [] })),
+          usersAPI.getExperts().catch(() => ({ data: [] })),
         ])
-          .then(([m, p, d, r, g, docs, ea, ec, ar, tl]) => {
+          .then(([m, p, d, r, g, docs, ea, ec, ar, tl, exp]) => {
             setMission(m.data);
             setPhotos(p.data || []);
             setDevis(d.data || []);
@@ -142,6 +149,7 @@ export default function MissionDetailPage() {
             setGarages(g.data || []);
             setDocuments(docs.data || []);
             setTimelines(Array.isArray(tl.data) ? tl.data : []);
+            setExperts(Array.isArray(exp.data) ? exp.data : []);
 
             const eaData = Array.isArray(ea.data) ? ea.data[0] : ea.data;
             setExpertiseAvant(eaData);
@@ -242,6 +250,29 @@ export default function MissionDetailPage() {
         finally { setActionLoading(false); }
       };
 
+      const openAssignExpertModal = () => {
+        setSelectedExpertId(mission.expertId || '');
+        setAssignExpertModalOpen(true);
+      };
+
+      const assignExpert = async () => {
+        if (!selectedExpertId) {
+          showError('Veuillez sélectionner un expert');
+          return;
+        }
+        setAssignExpertLoading(true);
+        try {
+          const r = await missionsAPI.affecter(id, selectedExpertId);
+          setMission(r.data);
+          showSuccess('Expert affecté avec succès');
+          setAssignExpertModalOpen(false);
+        } catch (e) {
+          showError(e.response?.data?.message || 'Erreur lors de l\'affectation de l\'expert');
+        } finally {
+          setAssignExpertLoading(false);
+        }
+      };
+
       const uploadPhotos = async () => {
         if (!uploadFiles.length) return;
         setUploading(true);
@@ -284,7 +315,7 @@ export default function MissionDetailPage() {
           };
           // 1) Créer le devis (JSON simple)
           const r = await devisAPI.createDevis(id, payload);
-          const created = r.data;
+          const created = r.data || r;
 
           // 2) Si un fichier est sélectionné, l'uploader comme document DEVIS_IMAGE
           if (devisFile) {
@@ -294,7 +325,7 @@ export default function MissionDetailPage() {
             fd.append('categorie', 'DEVIS_IMAGE');
             try {
               const docRes = await documentsAPI.upload(id, fd);
-              setDocuments(prev => [...prev, docRes.data]);
+              setDocuments(prev => [...prev, docRes.data || docRes]);
             } catch (err) {
               console.warn('Upload devis image failed', err);
             }
@@ -303,7 +334,7 @@ export default function MissionDetailPage() {
           // 3) Recharger la liste depuis le backend pour refléter les montants calculés (montantTotal, etc.)
           try {
             const list = await devisAPI.getDevis(id);
-            setDevis(list.data || []);
+            setDevis(list.data || list || []);
           } catch (err) {
             // fallback: au moins ajouter le devis créé localement
             setDevis(prev => [...prev, created]);
@@ -356,9 +387,9 @@ export default function MissionDetailPage() {
           // recharger la liste complète pour refléter montantTotal / statut
           try {
             const list = await devisAPI.getDevis(id);
-            setDevis(list.data || []);
+            setDevis(list.data || list || []);
           } catch {
-            setDevis(prev => prev.map(d => d.id === accordModalDevis.id ? r.data : d));
+            setDevis(prev => prev.map(d => d.id === accordModalDevis.id ? (r.data || r) : d));
           }
           showSuccess('Devis accordé avec succès');
           setAccordModalOpen(false);
