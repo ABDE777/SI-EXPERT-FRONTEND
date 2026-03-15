@@ -92,7 +92,7 @@ Le frontend **SI Expert** est une application web moderne construite avec React 
 ### 📋 Prérequis
 
 - **Node.js** 18+ et npm 9+
-- **Backend SI Expert** démarré sur http://localhost:8081
+- **Backend SI Expert** démarré sur http://localhost:8082
 - **IDE** : VS Code ou IntelliJ IDEA
 
 ### 🔧 Installation
@@ -118,12 +118,12 @@ Créer un fichier `.env` à la racine :
 
 ```properties
 # API Configuration
-VITE_API_BASE_URL=http://localhost:8081/api
+VITE_API_BASE_URL=http://localhost:8082/api
 VITE_APP_NAME=SI Expert
 VITE_APP_VERSION=1.0.0
 
 # WebSocket Configuration
-VITE_WS_URL=ws://localhost:8081/ws
+VITE_WS_URL=ws://localhost:8082/ws
 
 # Feature Flags
 VITE_ENABLE_ANALYTICS=false
@@ -1142,7 +1142,7 @@ server {
 
     # API proxy (optionnel)
     location /api {
-        proxy_pass http://backend:8081;
+        proxy_pass http://backend:8082;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
     }
@@ -1202,7 +1202,7 @@ export default {
   server: {
     proxy: {
       '/api': {
-        target: 'http://localhost:8081',
+        target: 'http://localhost:8082',
         changeOrigin: true,
         secure: false,
       },
