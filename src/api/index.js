@@ -129,6 +129,9 @@ export const facturesReparationAPI = {
     responseType: 'blob'
   }),
   delete: (missionId, id) => api.delete(`/missions/${missionId}/factures-reparation/${id}`),
+  // Approval workflow
+  approuver: (missionId, factureId, data) => api.post(`/missions/${missionId}/factures-reparation/${factureId}/approuver`, data),
+  rejeter: (missionId, factureId, data) => api.post(`/missions/${missionId}/factures-reparation/${factureId}/rejeter`, data),
 };
 
 // --- Dev / Tools ---

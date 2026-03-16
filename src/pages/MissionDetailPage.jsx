@@ -3,7 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../context/AuthContext';
 import { Calendar, UploadCloud, FileText, Trash2, Edit, Plus, Search, Filter, X, ChevronDown, Building2, Upload } from 'lucide-react';
-import { missionsAPI, documentsAPI, photosAPI, devisAPI, rapportsAPI, garagesAPI, expertiseAvantAPI, expertiseContradictoireAPI, arbitrageAPI, timelineAPI, usersAPI } from '../api';
+import { missionsAPI, documentsAPI, photosAPI, devisAPI, rapportsAPI, garagesAPI, expertiseAvantAPI, expertiseContradictoireAPI, arbitrageAPI, timelineAPI, usersAPI, facturesReparationAPI } from '../api';
 import api from '../api';
 import { showSuccess, showError, showConfirm } from '../components/Notification';
 import CustomFileInput from '../components/CustomFileInput';
@@ -38,6 +38,7 @@ export default function MissionDetailPage() {
   const [photoUrls, setPhotoUrls] = useState({});
       const [devis, setDevis] = useState([]);
       const [rapports, setRapports] = useState([]);
+      const [factures, setFactures] = useState([]);
       const [timelines, setTimelines] = useState([]);
       const [tab, setTab] = useState('info');
       const [loading, setLoading] = useState(true);
@@ -46,6 +47,21 @@ export default function MissionDetailPage() {
       const [motif, setMotif] = useState('');
       const [actionLoading, setActionLoading] = useState(false);
       const [actionError, setActionError] = useState('');
+
+      // Factures approval states
+      const [factureModalOpen, setFactureModalOpen] = useState(false);
+      const [selectedFacture, setSelectedFacture] = useState(null);
+      const [factureApprovalForm, setFactureApprovalForm] = useState({
+        montantAccorde: '',
+        observation: ''
+      });
+      const [factureApprovalLoading, setFactureApprovalLoading] = useState(false);
+
+      // Factures upload states
+      const [factureFile, setFactureFile] = useState(null);
+      const [factureMontant, setFactureMontant] = useState('');
+      const [factureGarageId, setFactureGarageId] = useState('');
+      const [factureUploading, setFactureUploading] = useState(false);
 
       const [uploadFiles, setUploadFiles] = useState([]);
       const [etape, setEtape] = useState('AVANT_REPARATION');
@@ -135,6 +151,7 @@ export default function MissionDetailPage() {
           photosAPI.getPhotos(id).catch(() => ({ data: [] })),
           devisAPI.getDevis(id).catch(() => ({ data: [] })),
           rapportsAPI.getRapports(id).catch(() => ({ data: [] })),
+          facturesReparationAPI.getByMission(id).catch(() => ({ data: [] })),
           garagesAPI.getAll().catch(() => ({ data: [] })),
           documentsAPI.getDocuments(id).catch(() => ({ data: [] })),
           expertiseAvantAPI.getExpertise(id).catch(() => ({ data: null })),
@@ -143,11 +160,12 @@ export default function MissionDetailPage() {
           timelineAPI.getTimelines(id).catch(() => ({ data: [] })),
           usersAPI.getExperts().catch(() => ({ data: [] })),
         ])
-          .then(([m, p, d, r, g, docs, ea, ec, ar, tl, exp]) => {
+          .then(([m, p, d, r, f, g, docs, ea, ec, ar, tl, exp]) => {
             setMission(m.data);
             setPhotos(p.data || []);
             setDevis(d.data || []);
             setRapports(r.data || []);
+            setFactures(f.data || []);
             setGarages(g.data || []);
             setDocuments(docs.data || []);
             setTimelines(Array.isArray(tl.data) ? tl.data : []);
@@ -490,6 +508,91 @@ export default function MissionDetailPage() {
         }
       };
 
+      // Facture approval functions
+      const openFactureApprovalModal = (facture) => {
+        setSelectedFacture(facture);
+        setFactureApprovalForm({
+          montantAccorde: facture.montantAccorde || facture.montant || '',
+          observation: facture.observationApproval || ''
+        });
+        setFactureModalOpen(true);
+      };
+
+      const approveFacture = async () => {
+        if (!selectedFacture) return;
+        setFactureApprovalLoading(true);
+        try {
+          const payload = {
+            montantAccorde: parseFloat(factureApprovalForm.montantAccorde) || selectedFacture.montant,
+            observation: factureApprovalForm.observation
+          };
+          const r = await facturesReparationAPI.approuver(id, selectedFacture.id, payload);
+          setFactures(prev => prev.map(f => f.id === selectedFacture.id ? (r.data || r) : f));
+          setFactureModalOpen(false);
+          setSelectedFacture(null);
+          showSuccess('Facture approuvée avec succès');
+        } catch (e) {
+          showError(e.response?.data?.message || 'Erreur lors de l\'approbation de la facture');
+        } finally {
+          setFactureApprovalLoading(false);
+        }
+      };
+
+      const rejectFacture = async (motif) => {
+        if (!selectedFacture) return;
+        setFactureApprovalLoading(true);
+        try {
+          const r = await facturesReparationAPI.rejeter(id, selectedFacture.id, { motif });
+          setFactures(prev => prev.map(f => f.id === selectedFacture.id ? (r.data || r) : f));
+          setFactureModalOpen(false);
+          setSelectedFacture(null);
+          showSuccess('Facture rejetée avec succès');
+        } catch (e) {
+          showError(e.response?.data?.message || 'Erreur lors du rejet de la facture');
+        } finally {
+          setFactureApprovalLoading(false);
+        }
+      };
+
+      const downloadFacture = async (factureId, filename) => {
+        try {
+          const response = await facturesReparationAPI.download(id, factureId);
+          const url = window.URL.createObjectURL(new Blob([response.data]));
+          const link = document.createElement('a');
+          link.href = url;
+          link.setAttribute('download', filename || 'facture.pdf');
+          link.style.display = 'none';
+          link.style.transition = 'none';
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+          showSuccess('Téléchargement facture terminé');
+        } catch (e) {
+          showError('Erreur téléchargement facture: ' + (e.response?.data?.message || e.message));
+        }
+      };
+
+      const uploadFacture = async () => {
+        if (!factureFile) return;
+        setFactureUploading(true);
+        const fd = new FormData();
+        fd.append('file', factureFile);
+        if (factureMontant) fd.append('montant', factureMontant);
+        if (factureGarageId) fd.append('garageId', factureGarageId);
+        try {
+          const r = await facturesReparationAPI.create(id, fd);
+          setFactures(prev => [...prev, r.data || r]);
+          setFactureFile(null);
+          setFactureMontant('');
+          setFactureGarageId('');
+          showSuccess('Facture uploadée avec succès');
+        } catch (e) {
+          showError(e.response?.data?.message || 'Erreur upload facture');
+        } finally {
+          setFactureUploading(false);
+        }
+      };
+
       const pageDir = langIsAr ? 'rtl' : 'ltr';
       const pageAlign = langIsAr ? 'right' : 'left';
 
@@ -532,6 +635,7 @@ export default function MissionDetailPage() {
     { key: 'expertise', icon: <CheckCircle size={15} />, label: tf('mission_detail.tabs.expertise', 'ملف الخبير', 'Dossier expert') },
     { key: 'devis', icon: <Briefcase size={15} />, label: `${tf('mission_detail.tabs.devis', 'عروض الأسعار والتبادلات', 'Devis & échanges')} (${devis.length})` },
     { key: 'rapports', icon: <FileText size={15} />, label: `${tf('mission_detail.tabs.rapports', 'تقارير', 'Rapports')} (${rapports.length})` },
+    { key: 'factures', icon: <FileText size={15} />, label: `${tf('mission_detail.tabs.factures', 'الفواتير', 'Factures')} (${factures.length})` },
     { key: 'timeline', icon: <ClipboardList size={15} />, label: tf('mission_detail.tabs.timeline', 'الجدول الزمني', 'Timeline') },
   ];
 
@@ -667,6 +771,146 @@ export default function MissionDetailPage() {
           {/* Tab: Timeline */}
           {tab === 'timeline' && (
             <TimelineVisualization timelines={timelines} />
+          )}
+
+          {/* Tab: Factures */}
+          {tab === 'factures' && (
+            <div>
+              <div className="card mb-4">
+                <div className="card-header">
+                  <span className="card-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <UploadCloud size={16} /> {tf('mission_detail.factures_tab.upload', 'رفع فاتورة', 'Uploader une facture')}
+                  </span>
+                </div>
+                <div className="card-body">
+                  <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', alignItems: 'flex-end' }}>
+                    <div className="form-group" style={{ margin: 0, flex: '0 0 auto' }}>
+                      <label className="form-label">{tf('mission_detail.factures_tab.file', 'ملف', 'Fichier')}</label>
+                      <CustomFileInput
+                        accept=".pdf,.jpg,.jpeg,.png"
+                        onChange={(file) => setFactureFile(file)}
+                        placeholder={tf('mission_detail.factures_tab.choose_file', 'اختر ملف', 'Choisir un fichier')}
+                      />
+                    </div>
+                    <div className="form-group" style={{ margin: 0, flex: '1' }}>
+                      <label className="form-label">{tf('mission_detail.factures_tab.montant', 'المبلغ', 'Montant')}</label>
+                      <input
+                        type="number"
+                        step="0.01"
+                        className="form-control"
+                        placeholder="0.00"
+                        value={factureMontant}
+                        onChange={(e) => setFactureMontant(e.target.value)}
+                        style={{ width: '150px' }}
+                      />
+                    </div>
+                    <div className="form-group" style={{ margin: 0, flex: '1' }}>
+                      <label className="form-label">{tf('mission_detail.factures_tab.garage', 'الكراج', 'Garage')}</label>
+                      <select
+                        className="form-control"
+                        value={factureGarageId}
+                        onChange={(e) => setFactureGarageId(e.target.value)}
+                        style={{ width: '200px' }}
+                      >
+                        <option value="">{tf('common.select', 'اختر', 'Sélectionner')}</option>
+                        {garages.map(g => (
+                          <option key={g.id} value={g.id}>{g.nom}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <button
+                      className="btn btn-primary"
+                      onClick={uploadFacture}
+                      disabled={!factureFile || factureUploading}
+                    >
+                      {factureUploading ? <span className="loading-spin" style={{ width: 14, height: 14 }} /> : <UploadCloud size={14} />}
+                      {tf('mission_detail.factures_tab.upload_btn', 'رفع', 'Uploader')}
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div className="card">
+                <div className="card-header">
+                  <span className="card-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <FileText size={16} /> {tf('mission_detail.factures_tab.list', 'قائمة الفواتير', 'Liste des factures')}
+                  </span>
+                </div>
+                <div className="card-body">
+                  {factures.length === 0 ? (
+                    <div className="empty-state">
+                      <FileText size={40} strokeWidth={1} />
+                      <p>{tf('mission_detail.factures_tab.empty', 'لا توجد فواتير', 'Aucune facture')}</p>
+                    </div>
+                  ) : (
+                    <div style={{ overflowX: 'auto' }}>
+                      <table className="table">
+                        <thead>
+                          <tr>
+                            <th>{tf('mission_detail.factures_tab.date', 'التاريخ', 'Date')}</th>
+                            <th>{tf('mission_detail.factures_tab.garage', 'الكراج', 'Garage')}</th>
+                            <th>{tf('mission_detail.factures_tab.montant', 'المبلغ', 'Montant')}</th>
+                            <th>{tf('mission_detail.factures_tab.statut', 'الحالة', 'Statut')}</th>
+                            <th>{tf('mission_detail.factures_tab.montant_accorde', 'المبلغ الموافق عليه', 'Montant accordé')}</th>
+                            <th>{tf('common.actions', 'إجراءات', 'Actions')}</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {factures.map(facture => (
+                            <tr key={facture.id}>
+                              <td>{new Date(facture.dateReception).toLocaleDateString()}</td>
+                              <td>{facture.garage?.nom || '—'}</td>
+                              <td>{(facture.montant || 0).toFixed(2)} DH</td>
+                              <td>
+                                <span className={`badge badge-${
+                                  facture.statutApproval === 'APPROUVEE' ? 'success' :
+                                  facture.statutApproval === 'REJETEE' ? 'danger' :
+                                  facture.statutApproval === 'PARTIELLEMENT_APPROUVEE' ? 'warning' : 'secondary'
+                                }`}>
+                                  {facture.statutApproval === 'APPROUVEE' ? 'Approuvée' :
+                                   facture.statutApproval === 'REJETEE' ? 'Rejetée' :
+                                   facture.statutApproval === 'PARTIELLEMENT_APPROUVEE' ? 'Partiellement approuvée' : 'En attente'}
+                                </span>
+                              </td>
+                              <td>{(facture.montantAccorde || 0).toFixed(2)} DH</td>
+                              <td>
+                                <div style={{ display: 'flex', gap: 8 }}>
+                                  <button
+                                    className="btn btn-sm btn-outline"
+                                    onClick={() => downloadFacture(facture.id, facture.urlFichier?.split('/').pop())}
+                                  >
+                                    <UploadCloud size={12} />
+                                  </button>
+                                  {canEdit && facture.statutApproval === 'EN_ATTENTE' && (
+                                    <>
+                                      <button
+                                        className="btn btn-sm btn-success"
+                                        onClick={() => openFactureApprovalModal(facture)}
+                                      >
+                                        <CheckCircle size={12} />
+                                      </button>
+                                      <button
+                                        className="btn btn-sm btn-danger"
+                                        onClick={() => {
+                                          const motif = prompt('Motif du rejet:');
+                                          if (motif) rejectFacture(motif);
+                                        }}
+                                      >
+                                        <XCircle size={12} />
+                                      </button>
+                                    </>
+                                  )}
+                                </div>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
           )}
 
           {/* Tab: Photos */}
@@ -1892,6 +2136,105 @@ export default function MissionDetailPage() {
                       <Check size={14} /> {t('mission_detail.devis_tab.accord_btn')}
                     </>
                   )}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Facture Approval Modal */}
+        {factureModalOpen && selectedFacture && (
+          <div className="modal-overlay" onClick={() => !factureApprovalLoading && setFactureModalOpen(false)}>
+            <div className="modal" onClick={e => e.stopPropagation()}>
+              <div className="modal-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <CheckCircle size={18} color="var(--success)" /> {tf('mission_detail.factures_tab.approval_title', 'الموافقة على فاتورة', 'Approuver une facture')}
+              </div>
+              
+              {/* Info: Garage et montant actuel */}
+              <div style={{ 
+                background: 'var(--bg-secondary)', 
+                padding: 12, 
+                borderRadius: 8, 
+                marginBottom: 16,
+                fontSize: 13 
+              }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
+                  <span style={{ color: 'var(--text-muted)' }}>
+                    {(selectedFacture.garage && selectedFacture.garage.nom) || '—'}
+                  </span>
+                  <strong style={{ color: 'var(--brand)' }}>
+                    {(selectedFacture.montant || 0).toFixed(2)} DH
+                  </strong>
+                </div>
+                <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                  {tf('mission_detail.factures_tab.current_amount', 'المبلغ الحالي', 'Montant actuel')}: {selectedFacture.montant || 0} DH
+                </div>
+              </div>
+
+              {/* Montant accordé */}
+              <div className="form-group">
+                <label className="form-label">
+                  {tf('mission_detail.factures_tab.montant_accorde', 'المبلغ الموافق عليه', 'Montant accordé')}
+                </label>
+                <input
+                  type="number"
+                  step="0.01"
+                  className="form-control"
+                  placeholder="0.00"
+                  value={factureApprovalForm.montantAccorde}
+                  onChange={e => setFactureApprovalForm(p => ({ ...p, montantAccorde: e.target.value }))}
+                  disabled={factureApprovalLoading}
+                />
+              </div>
+
+              {/* Observations */}
+              <div className="form-group">
+                <label className="form-label">
+                  {tf('mission_detail.factures_tab.observations', 'ملاحظات', 'Observations')}
+                </label>
+                <textarea
+                  className="form-control"
+                  rows={3}
+                  value={factureApprovalForm.observation}
+                  onChange={e => setFactureApprovalForm(p => ({ ...p, observation: e.target.value }))}
+                  placeholder={tf('mission_detail.factures_tab.observations_placeholder', 'ملاحظات حول الموافقة', "Observations sur l'approbation")}
+                  disabled={factureApprovalLoading}
+                />
+              </div>
+
+              <div className="modal-footer">
+                <button
+                  className="btn btn-outline"
+                  type="button"
+                  onClick={() => !factureApprovalLoading && setFactureModalOpen(false)}
+                  disabled={factureApprovalLoading}
+                >
+                  {t('common.cancel')}
+                </button>
+                <button
+                  className="btn btn-success"
+                  type="button"
+                  onClick={approveFacture}
+                  disabled={factureApprovalLoading}
+                >
+                  {factureApprovalLoading ? (
+                    <span className="loading-spin" style={{ width: 16, height: 16 }} />
+                  ) : (
+                    <>
+                      <Check size={14} /> {tf('mission_detail.factures_tab.approve_btn', 'موافق', 'Approuver')}
+                    </>
+                  )}
+                </button>
+                <button
+                  className="btn btn-danger"
+                  type="button"
+                  onClick={() => {
+                    const motif = prompt(tf('mission_detail.factures_tab.reject_prompt', 'سبب الرفض:', 'Motif du rejet:'));
+                    if (motif) rejectFacture(motif);
+                  }}
+                  disabled={factureApprovalLoading}
+                >
+                  <XCircle size={14} /> {tf('mission_detail.factures_tab.reject_btn', 'رفض', 'Rejeter')}
                 </button>
               </div>
             </div>
