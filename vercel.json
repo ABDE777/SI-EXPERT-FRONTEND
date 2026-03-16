@@ -1,13 +1,39 @@
 {
-  "buildCommand": "npm run build",
-  "outputDirectory": "dist",
-  "devCommand": "npm run dev",
-  "installCommand": "npm install",
-  "framework": "vite",
+  "name": "si-expert-frontend",
+  "version": 2,
+  "builds": [
+    {
+      "src": "package.json",
+      "use": "@vercel/static-build",
+      "config": {
+        "distDir": "dist"
+      }
+    }
+  ],
+  "routes": [
+    {
+      "src": "/(.*)",
+      "dest": "/index.html",
+      "headers": {
+        "X-Frame-Options": "DENY",
+        "X-Content-Type-Options": "nosniff",
+        "X-XSS-Protection": "1; mode=block"
+      }
+    }
+  ],
+  "env": {
+    "VITE_API_URL": "https://si-expert-backend.onrender.com/api"
+  },
+  "build": {
+    "env": {
+      "VITE_API_URL": "https://si-expert-backend.onrender.com/api"
+    }
+  },
+  "functions": {},
   "rewrites": [
     {
-      "source": "/(.*)",
-      "destination": "/index.html"
+      "source": "/api/(.*)",
+      "destination": "https://si-expert-backend.onrender.com/api/$1"
     }
   ]
 }
