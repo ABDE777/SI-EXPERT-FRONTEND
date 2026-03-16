@@ -214,7 +214,12 @@ input, select, textarea { font-family: inherit; }
   flex-shrink: 0;
 }
 
-.page { padding: 24px; }
+.page { 
+  padding: 24px; 
+  max-width: 1400px;
+  margin: 0 auto;
+  width: 100%;
+}
 
 /* ============================================================
    CARDS
@@ -241,6 +246,7 @@ input, select, textarea { font-family: inherit; }
   grid-template-columns: repeat(5, 1fr);
   gap: 14px;
   margin-bottom: 22px;
+  max-width: 100%;
 }
 
 .stat-card {
