@@ -119,6 +119,7 @@ export const notificationsAPI = {
 
 // --- Factures Réparation ---
 export const facturesReparationAPI = {
+  getAll: () => api.get('/factures-reparation'),
   getByMission: (missionId) => api.get(`/missions/${missionId}/factures-reparation`),
   create: (missionId, formData) => api.post(`/missions/${missionId}/factures-reparation`, formData, {
     headers: { 'Content-Type': 'multipart/form-data' }

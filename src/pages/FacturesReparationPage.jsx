@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { facturesReparationAPI, garagesAPI } from '../api';
+import { facturesReparationAPI, garagesAPI, missionsAPI } from '../api';
 import CustomFileInput from '../components/CustomFileInput';
 import {
   FileText,
@@ -15,7 +15,8 @@ import {
   AlertCircle,
   CheckCircle,
   Clock,
-  X
+  X,
+  Upload
 } from 'lucide-react';
 import { showSuccess, showError } from '../components/Notification';
 
@@ -52,8 +53,8 @@ export default function FacturesReparationPage() {
   const loadData = async () => {
     try {
       const [facturesRes, missionsRes, garagesRes] = await Promise.all([
-        facturesReparationAPI.getByMission('all').catch(() => ({ data: [] })),
-        missionsAPI.getMission('all').catch(() => ({ data: [] })),
+        facturesReparationAPI.getAll().catch(() => ({ data: [] })),
+        missionsAPI.getAll().catch(() => ({ data: [] })),
         garagesAPI.getAll().catch(() => ({ data: [] }))
       ]);
       
