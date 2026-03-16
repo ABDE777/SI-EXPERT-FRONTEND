@@ -20,7 +20,6 @@ import {
   Building2,
   Users,
   Settings,
-  Shield,
   TrendingUp,
   Receipt,
 } from 'lucide-react';
@@ -287,22 +286,7 @@ export default function Layout() {
             <span className="nav-label">{t('nav.preferences')}</span>
           </NavLink>
 
-          {user?.role === 'admin' && (
-            <NavLink
-              to="/security-tools"
-              className={({ isActive }) =>
-                `nav-item${isActive ? ' active' : ''}`
-              }
-              onClick={() => setMobileOpen(false)}
-              title={t('nav.security')}
-            >
-              <span className="nav-icon">
-                <Shield size={18} />
-              </span>
-              <span className="nav-label">{t('nav.security')}</span>
-            </NavLink>
-          )}
-        </nav>
+                  </nav>
 
         {/* Footer */}
         <div className="sidebar-footer">

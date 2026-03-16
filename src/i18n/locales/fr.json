@@ -10,47 +10,8 @@
     "systeme": "Système",
     "garages": "Garages",
     "users": "Utilisateurs",
-    "security": "Sécurité",
     "preferences": "Préférences",
     "analytics": "Statistiques"
-  },
-  "security_tools": {
-    "title": "Outils de Sécurité & Cryptographie",
-    "subtitle": "Générez et vérifiez des hashs BCrypt sécurisés selon les standards OWASP.",
-    "generate": {
-      "title": "Génération de Hash BCrypt",
-      "password_label": "Mot de passe en clair",
-      "password_placeholder": "Ex: password123",
-      "cost_factor": "Facteur de coût (Rounds)",
-      "fast": "Rapide (4)",
-      "secure": "Sécurisé (12+)",
-      "submit": "Générer le Hash",
-      "result": "Résultat :",
-      "security_level": "NIVEAU :",
-      "duration": "ms",
-      "rounds": "rounds",
-      "success": "Hash généré avec succès",
-      "error": "Erreur lors de la génération du hash"
-    },
-    "verify": {
-      "title": "Vérification de Hash",
-      "password_label": "Mot de passe à tester",
-      "password_placeholder": "Entrez le mot de passe original",
-      "hash_label": "Hash BCrypt ($2a$, $2b$, $2y$)",
-      "hash_placeholder": "Collez le hash complet ici...",
-      "submit": "Vérifier la Correspondance",
-      "match_success": "MATCH RÉUSSI",
-      "match_failure": "ÉCHEC DU MATCH",
-      "error": "Erreur lors de la vérification",
-      "invalid_format": "Format de hash invalide ou erreur serveur"
-    },
-    "best_practices": {
-      "title": "Bonnes pratiques de stockage de mots de passe",
-      "bcrypt": "Bcrypt : Utilise un algorithme de hachage adaptatif (Key Stretching) pour résister aux attaques par force brute.",
-      "salt": "Salage : Bcrypt génère automatiquement un sel unique pour chaque mot de passe, empêchant les attaques par tables arc-en-ciel (Rainbow Tables).",
-      "cost": "Facteur de coût : Un facteur de 12 est actuellement recommandé. Augmenter ce facteur ralentit la vérification pour les attaquants mais consomme plus de CPU sur le serveur.",
-      "versions": "Versions : Les versions $2a, $2b et $2y sont supportées et garantissent la compatibilité avec différents environnements de stockage."
-    }
   },
   "topbar": {
     "title": "Espace Expert",

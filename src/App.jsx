@@ -14,7 +14,6 @@ import NotificationsPage from './pages/NotificationsPage';
 import NotificationPreferencesPage from './pages/NotificationPreferencesPage';
 import GarageManagementPage from './pages/GarageManagementPage';
 import UserManagementPage from './pages/UserManagementPage';
-import SecurityToolsPage from './pages/SecurityToolsPage';
 import AccessDeniedPage from './pages/AccessDeniedPage';
 import NotFoundPage from './pages/NotFoundPage';
 import FacturesReparationPage from './pages/FacturesReparationPage';
@@ -138,15 +137,6 @@ function App() {
                   element={
                     <ProtectedRoute requiredRoles={PagePermissions.USERS}>
                       <UserManagementPage />
-                    </ProtectedRoute>
-                  }
-                />
-
-                <Route
-                  path="security-tools"
-                  element={
-                    <ProtectedRoute requiredRoles={['admin']}>
-                      <SecurityToolsPage />
                     </ProtectedRoute>
                   }
                 />
