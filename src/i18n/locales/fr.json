@@ -374,7 +374,10 @@
     "no": "Non",
     "currency": "MAD",
     "currency_symbol": "د.م.",
-    "currency_name": "Dirham Marocain"
+    "currency_name": "Dirham Marocain",
+    "actions": "Actions",
+    "active": "Actif",
+    "inactive": "Inactif"
   },
   "table": {
     "ref": "Référence",

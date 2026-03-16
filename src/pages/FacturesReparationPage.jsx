@@ -58,8 +58,22 @@ export default function FacturesReparationPage() {
         garagesAPI.getAll().catch(() => ({ data: [] }))
       ]);
       
-      setFactures(Array.isArray(facturesRes.data) ? facturesRes.data : []);
-      setMissions(Array.isArray(missionsRes.data) ? missionsRes.data : []);
+      // Validate UUID format
+      const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+      
+      const validMissions = Array.isArray(missionsRes.data) 
+        ? missionsRes.data.filter(mission => mission.id && uuidRegex.test(mission.id))
+        : [];
+      
+      const validFactures = Array.isArray(facturesRes.data) 
+        ? facturesRes.data.filter(facture => 
+            facture.id && uuidRegex.test(facture.id) && 
+            facture.missionId && uuidRegex.test(facture.missionId)
+          )
+        : [];
+      
+      setFactures(validFactures);
+      setMissions(validMissions);
       setGarages(Array.isArray(garagesRes.data) ? garagesRes.data : []);
     } catch (error) {
       console.error('Error loading data:', error);
@@ -73,6 +87,13 @@ export default function FacturesReparationPage() {
     e.preventDefault();
     if (!uploadForm.file || !selectedMission) {
       showError('Veuillez sélectionner un fichier et une mission');
+      return;
+    }
+
+    // Validate UUID format
+    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+    if (!uuidRegex.test(selectedMission)) {
+      showError('ID de mission invalide');
       return;
     }
 
@@ -101,6 +122,13 @@ export default function FacturesReparationPage() {
   };
 
   const handleDownload = async (facture) => {
+    // Validate UUID format
+    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+    if (!uuidRegex.test(facture.missionId) || !uuidRegex.test(facture.id)) {
+      showError('IDs invalides pour le téléchargement');
+      return;
+    }
+
     try {
       const response = await facturesReparationAPI.download(facture.missionId, facture.id);
       const url = window.URL.createObjectURL(new Blob([response.data]));
@@ -121,6 +149,13 @@ export default function FacturesReparationPage() {
 
   const handleDelete = async (facture) => {
     if (!window.confirm('Êtes-vous sûr de vouloir supprimer cette facture ?')) return;
+    
+    // Validate UUID format
+    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+    if (!uuidRegex.test(facture.missionId) || !uuidRegex.test(facture.id)) {
+      showError('IDs invalides pour la suppression');
+      return;
+    }
     
     try {
       await facturesReparationAPI.delete(facture.missionId, facture.id);

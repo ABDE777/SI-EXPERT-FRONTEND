@@ -374,7 +374,10 @@
     "no": "لا",
     "currency": "د.م.",
     "currency_symbol": "د.م.",
-    "currency_name": "الدرهم المغربي"
+    "currency_name": "الدرهم المغربي",
+    "actions": "الإجراءات",
+    "active": "نشط",
+    "inactive": "غير نشط"
   },
   "table": {
     "ref": "المرجع",

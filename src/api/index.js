@@ -56,6 +56,7 @@ export const authAPI = {
 
 // --- Missions ---
 export const missionsAPI = {
+  getAll: () => api.get('/missions'),
   getNouvelles: () => api.get('/missions/dashboard/nouvelles'),
   getNonCloturees: () => api.get('/missions/dashboard/non-cloturees'),
   getRefusees: () => api.get('/missions/dashboard/refusees'),
