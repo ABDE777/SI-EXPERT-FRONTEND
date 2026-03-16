@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:render": "vite build --config vite.config.render.js",
     "lint": "eslint .",
     "preview": "vite preview",
     "test": "jest",
