@@ -81,8 +81,13 @@ export default function MissionsPage() {
       statut
     );
 
-  // Check if user can assign missions (manager or admin)
-  const canAssignMission = user?.role && ['gestionnaire', 'admin'].includes(user.role);
+  // Check if user can assign missions (manager or admin) and mission has no expert
+  const canAssignMission = (mission) => {
+    return user?.role && 
+           ['gestionnaire', 'admin'].includes(user.role) && 
+           !mission.expertId && 
+           !mission.expert_id;
+  };
 
   const columns = [
     'select',
@@ -93,7 +98,7 @@ export default function MissionsPage() {
     'dateAffectation',
     'parcours',
     'statut',
-    ...(canAssignMission ? ['actions'] : []),
+    'actions', // Always show actions column, will filter in renderCell
   ];
 
   const renderHeader = (col) => {
@@ -202,13 +207,15 @@ export default function MissionsPage() {
       case 'actions':
         return (
           <td key="actions" style={{ textAlign: 'center' }}>
-            <button
-              className="btn btn-sm btn-success"
-              onClick={() => handleAssignMission(m)}
-              title="Assigner cette mission à un expert"
-            >
-              <UserPlus size={14} />
-            </button>
+            {canAssignMission(m) && (
+              <button
+                className="btn btn-sm btn-success"
+                onClick={() => handleAssignMission(m)}
+                title="Assigner cette mission à un expert"
+              >
+                <UserPlus size={14} />
+              </button>
+            )}
           </td>
         );
       default:
@@ -327,7 +334,7 @@ export default function MissionsPage() {
 
   useEffect(() => {
     load();
-  }, [filters]);
+  }, [filters]); // Reload missions when filters change
 
   // Auto-select if only one result
   useEffect(() => {
@@ -348,7 +355,19 @@ export default function MissionsPage() {
   }, [loading, missions, search]);
 
   const handleFilterChange = (key, value) => {
-    setFilters((prev) => ({ ...prev, [key]: value }));
+    const newFilters = { ...filters, [key]: value };
+    setFilters(newFilters);
+    
+    // Update URL parameters
+    const newParams = new URLSearchParams();
+    if (newFilters.dateCreationDu) newParams.set('dateDu', newFilters.dateCreationDu);
+    if (newFilters.dateCreationAu) newParams.set('dateAu', newFilters.dateCreationAu);
+    if (newFilters.referenceSinistre) newParams.set('reference', newFilters.referenceSinistre);
+    if (newFilters.numeroPolice) newParams.set('police', newFilters.numeroPolice);
+    if (newFilters.parcours) newParams.set('parcours', newFilters.parcours);
+    if (newFilters.statut) newParams.set('statut', newFilters.statut);
+    
+    setSearchParams(newParams);
   };
 
   const resetFilters = () => {
@@ -730,7 +749,7 @@ export default function MissionsPage() {
                         {tf('missions.open_full', 'فتح المهمة', 'Ouvrir la mission')}{' '}
                         <ArrowRight size={16} />
                       </button>
-                      {canAssignMission && (
+                      {canAssignMission(selectedMission) && (
                         <button
                           className="btn btn-success"
                           onClick={() => handleAssignMission(selectedMission)}

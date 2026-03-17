@@ -172,10 +172,10 @@ export default function DashboardPage() {
 
   useEffect(() => {
     Promise.all([
-      missionsAPI.getNouvelles(),
-      missionsAPI.getNonCloturees(),
-      missionsAPI.getRefusees(),
-      missionsAPI.getEnCarence(),
+      missionsAPI.getNouvelles().catch(() => ({ data: [] })),
+      missionsAPI.getNonCloturees().catch(() => ({ data: [] })),
+      missionsAPI.getRefusees().catch(() => ({ data: [] })),
+      missionsAPI.getEnCarence().catch(() => ({ data: [] })),
       notesAPI.getMesNotes().catch(() => ({ data: [] })),
       notificationsAPI.getAll().catch(() => ({ data: [] })),
       notificationsAPI.getUnreadCount().catch(() => ({ data: { count: 0 } })),
@@ -190,20 +190,25 @@ export default function DashboardPage() {
           notifs,
           unread,
         ]) => {
+          const nouvellesData = Array.isArray(nouvelles.data?.content) ? nouvelles.data.content : (Array.isArray(nouvelles.data) ? nouvelles.data : []);
+          const nonClotureesData = Array.isArray(nonCloturees.data?.content) ? nonCloturees.data.content : (Array.isArray(nonCloturees.data) ? nonCloturees.data : []);
+          const refuseesData = Array.isArray(refusees.data?.content) ? refusees.data.content : (Array.isArray(refusees.data) ? refusees.data : []);
+          const enCarenceData = Array.isArray(enCarence.data?.content) ? enCarence.data.content : (Array.isArray(enCarence.data) ? enCarence.data : []);
+          
           setCorbeilles({
-            nouvelles: nouvelles.data.length,
-            nonCloturees: nonCloturees.data.length,
-            refusees: refusees.data.length,
-            enCarence: enCarence.data.length,
+            nouvelles: nouvellesData.length,
+            nonCloturees: nonClotureesData.length,
+            refusees: refuseesData.length,
+            enCarence: enCarenceData.length,
           });
           setBucketData({
-            nouvelles: nouvelles.data,
-            nonCloturees: nonCloturees.data,
-            refusees: refusees.data,
-            enCarence: enCarence.data,
+            nouvelles: nouvellesData,
+            nonCloturees: nonClotureesData,
+            refusees: refuseesData,
+            enCarence: enCarenceData,
           });
           // utiliser les nouvelles missions pour le bloc "missions récentes"
-          setMissions(nouvelles.data.slice(0, 5));
+          setMissions(nouvellesData.slice(0, 5));
 
           // Process notes stats
           const notes = n.data || [];
@@ -215,11 +220,22 @@ export default function DashboardPage() {
           });
 
           // Process notifications
-          const allNotifs = notifs.data?.content || [];
+          const allNotifs = notifs.data?.content || notifs.data || [];
           setRecentNotifications(allNotifs.slice(0, 3));
           setNotificationsCount(unread.data?.count || 0);
         }
       )
+      .catch((error) => {
+        console.error('Dashboard data loading error:', error);
+        showError('Erreur lors du chargement des données du tableau de bord');
+        // Set empty data to prevent crashes
+        setCorbeilles({ nouvelles: 0, nonCloturees: 0, refusees: 0, enCarence: 0 });
+        setBucketData({ nouvelles: [], nonCloturees: [], refusees: [], enCarence: [] });
+        setMissions([]);
+        setNotesStats({ total: 0, emises: 0, reglees: 0, impayees: 0 });
+        setRecentNotifications([]);
+        setNotificationsCount(0);
+      })
       .finally(() => setLoading(false));
   }, []);
 

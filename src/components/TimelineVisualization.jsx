@@ -4,6 +4,15 @@ import { CheckCircle, Circle, Clock, AlertTriangle, Calendar } from 'lucide-reac
 export default function TimelineVisualization({ timelines }) {
   const { t, i18n } = useTranslation();
   const langIsAr = (i18n.language || '').toLowerCase().startsWith('ar');
+
+  // 🔍 DÉBOGAGE: Afficher ce qui est reçu
+  console.log('📋 Timeline Debug - timelines reçu:', timelines);
+  if (timelines && timelines.length > 0) {
+    console.log('📋 Timeline Debug - timeline[0]:', timelines[0]);
+    console.log('📋 Timeline Debug - etapes:', timelines[0].etapes);
+    console.log('📋 Timeline Debug - nombre étapes:', timelines[0].etapes?.length || 0);
+  }
+
   const tf = (key, ar, fr) => {
     const val = t(key);
     return (val && val !== key) ? val : (langIsAr ? ar : fr);
