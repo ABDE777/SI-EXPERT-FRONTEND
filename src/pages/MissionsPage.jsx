@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { missionsAPI } from '../api';
+import { missionsAPI, usersAPI } from '../api';
 import {
   Search,
   RefreshCw,
@@ -13,8 +13,11 @@ import {
   Shield,
   Tag,
   PlusCircle,
+  UserPlus,
+  Check,
 } from 'lucide-react';
-import { showError } from '../components/Notification';
+import { showError, showSuccess } from '../components/Notification';
+import { useAuth } from '../context/AuthContext';
 
 const STATUS_BADGE = {
   NOUVELLE: { cls: 'badge-blue' },
@@ -50,6 +53,7 @@ function DetailItem({ label, value, subValue }) {
 
 export default function MissionsPage() {
   const { t, i18n } = useTranslation();
+  const { user } = useAuth();
   const langIsAr = (i18n.language || '').toLowerCase().startsWith('ar');
   const tableDir = langIsAr ? 'rtl' : 'ltr';
   const tableAlign = langIsAr ? 'right' : 'left';
@@ -76,6 +80,10 @@ export default function MissionsPage() {
         : statut,
       statut
     );
+
+  // Check if user can assign missions (manager or admin)
+  const canAssignMission = user?.role && ['gestionnaire', 'admin'].includes(user.role);
+
   const columns = [
     'select',
     'ref',
@@ -85,6 +93,7 @@ export default function MissionsPage() {
     'dateAffectation',
     'parcours',
     'statut',
+    ...(canAssignMission ? ['actions'] : []),
   ];
 
   const renderHeader = (col) => {
@@ -100,6 +109,7 @@ export default function MissionsPage() {
       dateCreation: tf('missions.date_creation', 'تاريخ الإنشاء', 'Créée le'),
       dateAffectation: tf('missions.date_affectation', 'تاريخ الإسناد', 'Affectée le'),
       statut: tf('missions.statut_mission', 'الحالة', 'État'),
+      actions: tf('missions.actions', 'إجراءات', 'Actions'),
     };
     return (
       <th key={col} style={{ textAlign: tableAlign }}>
@@ -189,6 +199,18 @@ export default function MissionsPage() {
             )}
           </td>
         );
+      case 'actions':
+        return (
+          <td key="actions" style={{ textAlign: 'center' }}>
+            <button
+              className="btn btn-sm btn-success"
+              onClick={() => handleAssignMission(m)}
+              title="Assigner cette mission à un expert"
+            >
+              <UserPlus size={14} />
+            </button>
+          </td>
+        );
       default:
         return <td key={col}>—</td>;
     }
@@ -207,6 +229,11 @@ export default function MissionsPage() {
     en_carence: 0,
     notes: 0,
   });
+
+  const [showAssignModal, setShowAssignModal] = useState(false);
+  const [experts, setExperts] = useState([]);
+  const [selectedExpert, setSelectedExpert] = useState('');
+  const [assigningMission, setAssigningMission] = useState(null);
 
   // Advanced search filters
   const [filters, setFilters] = useState({
@@ -260,6 +287,42 @@ export default function MissionsPage() {
         setMissions([]);
       })
       .finally(() => setLoading(false));
+  };
+
+  // Load experts for assignment
+  const loadExperts = async () => {
+    try {
+      const response = await usersAPI.getExperts();
+      setExperts(response.data || []);
+    } catch (err) {
+      console.error('Error loading experts:', err);
+      showError('Erreur lors du chargement des experts');
+    }
+  };
+
+  // Handle mission assignment
+  const handleAssignMission = (mission) => {
+    setAssigningMission(mission);
+    setSelectedExpert('');
+    setShowAssignModal(true);
+    loadExperts();
+  };
+
+  // Confirm assignment
+  const confirmAssignment = async () => {
+    if (!selectedExpert || !assigningMission) return;
+
+    try {
+      await missionsAPI.affecter(assigningMission.id, selectedExpert);
+      showSuccess('Mission assignée avec succès');
+      setShowAssignModal(false);
+      setSelectedExpert('');
+      setAssigningMission(null);
+      load(); // Reload missions to show updated assignment
+    } catch (err) {
+      console.error('Assignment error:', err);
+      showError('Erreur lors de l\'assignation de la mission');
+    }
   };
 
   useEffect(() => {
@@ -667,6 +730,17 @@ export default function MissionsPage() {
                         {tf('missions.open_full', 'فتح المهمة', 'Ouvrir la mission')}{' '}
                         <ArrowRight size={16} />
                       </button>
+                      {canAssignMission && (
+                        <button
+                          className="btn btn-success"
+                          onClick={() => handleAssignMission(selectedMission)}
+                          title="Assigner cette mission à un expert"
+                        >
+                          <UserPlus size={16} />
+                          {' '}
+                          {tf('missions.assign', 'تعيين', 'Assigner')}
+                        </button>
+                      )}
                       <button
                         className="btn btn-outline"
                         onClick={() => setSelectedMission(null)}
@@ -934,6 +1008,111 @@ export default function MissionsPage() {
           )}
         </div>
       </div>
+
+      {/* Assignment Modal */}
+      {showAssignModal && assigningMission && (
+        <div
+          style={{
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            backgroundColor: 'rgba(0, 0, 0, 0.5)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 1000,
+          }}
+        >
+          <div
+            className="card"
+            style={{
+              width: '90%',
+              maxWidth: 500,
+              maxHeight: '80vh',
+              overflow: 'auto',
+            }}
+          >
+            <div className="card-header">
+              <h3>
+                {tf('missions.assign_title', 'تعيين خبير', 'Assigner un expert')}
+              </h3>
+              <button
+                className="btn btn-outline"
+                onClick={() => {
+                  setShowAssignModal(false);
+                  setSelectedExpert('');
+                  setAssigningMission(null);
+                }}
+              >
+                <X size={16} />
+              </button>
+            </div>
+            <div className="card-body">
+              <div style={{ marginBottom: 16 }}>
+                <p>
+                  <strong>
+                    {tf('missions.assign_mission', 'مهمة', 'Mission')}:{' '}
+                    {assigningMission.numeroMission || assigningMission.referenceSinistre}
+                  </strong>
+                </p>
+                <p style={{ color: 'var(--text-muted)', fontSize: 14 }}>
+                  {assigningMission.nomAssure} - {assigningMission.immatriculation}
+                </p>
+              </div>
+
+              <div style={{ marginBottom: 16 }}>
+                <label
+                  style={{
+                    display: 'block',
+                    marginBottom: 8,
+                    fontWeight: 500,
+                  }}
+                >
+                  {tf('missions.select_expert', 'اختر الخبير', 'Sélectionner un expert')}:
+                </label>
+                <select
+                  className="form-control"
+                  value={selectedExpert}
+                  onChange={(e) => setSelectedExpert(e.target.value)}
+                  style={{ width: '100%' }}
+                >
+                  <option value="">
+                    {tf('missions.choose_expert', 'اختر خبير...', 'Choisir un expert...')}
+                  </option>
+                  {experts.map((expert) => (
+                    <option key={expert.id} value={expert.id}>
+                      {expert.nom} {expert.prenom} ({expert.email})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
+                <button
+                  className="btn btn-outline"
+                  onClick={() => {
+                    setShowAssignModal(false);
+                    setSelectedExpert('');
+                    setAssigningMission(null);
+                  }}
+                >
+                  {tf('common.cancel', 'إلغاء', 'Annuler')}
+                </button>
+                <button
+                  className="btn btn-primary"
+                  onClick={confirmAssignment}
+                  disabled={!selectedExpert}
+                >
+                  <Check size={16} style={{ marginRight: 8 }} />
+                  {tf('missions.confirm_assign', 'تأكيد التعيين', 'Confirmer l\'assignation')}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

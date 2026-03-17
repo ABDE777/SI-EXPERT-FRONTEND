@@ -94,7 +94,15 @@
       "etat": "Mission Status"
     },
     "all_parcours": "All Mileages",
-    "tous_etats": "All Statuses"
+    "tous_etats": "All Statuses",
+    "assign": "Assign",
+    "assign_title": "Assign Expert",
+    "assign_mission": "Mission",
+    "select_expert": "Select Expert",
+    "choose_expert": "Choose an expert...",
+    "confirm_assign": "Confirm Assignment",
+    "open_full": "Open Mission",
+    "add_btn": "Add Mission"
   },
   "mission_detail": {
     "back": "Back",
@@ -225,8 +233,8 @@
       "current_amount": "Current amount",
       "pieces_accordees": "Approved parts",
       "peinture_accordee": "Approved paint",
-      "mo_accordee": "Approved labour"
-    },
+      "mo_accordee": "Approved labour",
+
     "timeline": {
       "empty": "No steps for this mission",
       "not_started": "Not started",
@@ -284,6 +292,7 @@
     "active": "Active",
     "inactive": "Inactive",
     "error": "An error occurred",
+    "cancel": "Cancel",
     "create": "Create",
     "update": "Update",
     "yes": "Yes",
