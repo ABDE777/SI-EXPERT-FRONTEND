@@ -1,10 +1,9 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
-import { useSelector } from 'react-redux';
 import { Toaster } from 'react-hot-toast';
-import { selectIsAuthenticated } from './store/slices/authSlice';
 import { NotificationContainer } from './components/Notification';
 import ProtectedRoute, { PagePermissions } from './components/ProtectedRoute';
 import useRealtimeNotifications from './hooks/useRealtimeNotifications.jsx';
+import useKeycloakAuth from './hooks/useKeycloakAuth';
 import LoginPage from './pages/LoginPage';
 import DashboardPage from './pages/DashboardPage';
 import MissionsPage from './pages/MissionsPage';
@@ -22,12 +21,10 @@ import FacturesReparationPage from './pages/FacturesReparationPage';
 import Layout from './components/Layout';
 import './index.css';
 
-function PrivateRoute({ children }) {
-  const isAuthenticated = useSelector(selectIsAuthenticated);
-  return isAuthenticated ? children : <Navigate to="/login" replace />;
-}
-
 function AppContent() {
+  // Sync Keycloak auth state to Redux (single source of truth = Keycloak)
+  useKeycloakAuth();
+
   // Activer les notifications temps réel sur toute l'application
   useRealtimeNotifications();
 

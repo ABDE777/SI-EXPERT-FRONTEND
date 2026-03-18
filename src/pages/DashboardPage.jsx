@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import { selectUser } from '../store/slices/authSlice';
 import { useTranslation } from 'react-i18next';
@@ -16,6 +16,7 @@ import {
   CheckCircle,
   AlertCircle,
   Bell,
+  Lock,
 } from 'lucide-react';
 import { showError } from '../components/Notification';
 
@@ -170,6 +171,18 @@ export default function DashboardPage() {
   const [notificationsCount, setNotificationsCount] = useState(0);
   const [recentNotifications, setRecentNotifications] = useState([]);
   const navigate = useNavigate();
+  const location = useLocation();
+
+  // Check if user was redirected due to limited access
+  const limitedAccess = location.state?.limitedAccess;
+  const attemptedPath = location.state?.attemptedPath;
+
+  // Clear the state after reading it
+  useEffect(() => {
+    if (limitedAccess) {
+      navigate(location.pathname, { replace: true, state: {} });
+    }
+  }, [limitedAccess, location.pathname, navigate]);
 
   useEffect(() => {
     Promise.all([
@@ -302,6 +315,33 @@ export default function DashboardPage() {
           {t('dashboard.all_missions')}
         </button>
       </div>
+
+      {/* Limited Access Alert */}
+      {limitedAccess && (
+        <div
+          className="alert alert-warning"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 12,
+            padding: '12px 16px',
+            marginBottom: 16,
+            background: 'var(--warning-bg, #fff3cd)',
+            border: '1px solid var(--warning-border, #ffc107)',
+            borderRadius: 8,
+            color: 'var(--warning-text, #856404)',
+          }}
+        >
+          <Lock size={20} />
+          <div style={{ flex: 1 }}>
+            <strong>Accès limité</strong>
+            <p style={{ margin: '4px 0 0', fontSize: 14 }}>
+              Vous n'avez pas les permissions nécessaires pour accéder à{' '}
+              <code>{attemptedPath}</code>. Vous avez été redirigé vers le tableau de bord avec un accès limité.
+            </p>
+          </div>
+        </div>
+      )}
 
       <div className="stats-grid">
         {cards.map((c) => (

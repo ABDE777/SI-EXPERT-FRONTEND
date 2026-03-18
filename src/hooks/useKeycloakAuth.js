@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
-import { useDispatch, useSelector } from 'react-redux';
+import { useDispatch } from 'react-redux';
 import { useKeycloak } from '../context/KeycloakProvider';
-import { setUser, logout as logoutAction, selectIsAuthenticated, selectUser } from '../store/slices/authSlice';
+import { setUser } from '../store/slices/authSlice';
 
 /**
  * Hook pour synchroniser Keycloak avec Redux auth state
@@ -10,25 +10,20 @@ import { setUser, logout as logoutAction, selectIsAuthenticated, selectUser } fr
 export const useKeycloakAuth = () => {
   const dispatch = useDispatch();
   const { initialized, authenticated, user: keycloakUser, token, logout, updateToken } = useKeycloak();
-  const isAuthenticated = useSelector(selectIsAuthenticated);
-  const reduxUser = useSelector(selectUser);
 
   // Sync Keycloak state to Redux when initialized
   useEffect(() => {
-    if (initialized) {
-      if (authenticated && keycloakUser) {
-        // User is authenticated in Keycloak, update Redux
-        dispatch(setUser({ 
-          user: keycloakUser, 
-          token,
-          isAuthenticated: true 
-        }));
-      } else if (!authenticated && isAuthenticated) {
-        // User logged out from Keycloak, update Redux
-        dispatch(logoutAction());
-      }
+    if (!initialized) return;
+
+    // Only dispatch when authenticated - never auto-logout (causes loop)
+    if (authenticated && keycloakUser) {
+      dispatch(setUser({ 
+        user: keycloakUser, 
+        token,
+        isAuthenticated: true 
+      }));
     }
-  }, [initialized, authenticated, keycloakUser, token, dispatch, isAuthenticated]);
+  }, [initialized, authenticated, keycloakUser, token, dispatch]);
 
   // Helper to get valid token (auto-refresh if needed)
   const getValidToken = async () => {
@@ -40,8 +35,8 @@ export const useKeycloakAuth = () => {
 
   return {
     initialized,
-    isAuthenticated: authenticated || isAuthenticated,
-    user: keycloakUser || reduxUser,
+    isAuthenticated: authenticated,  // Keycloak is source of truth
+    user: keycloakUser,
     token,
     logout,
     getValidToken,

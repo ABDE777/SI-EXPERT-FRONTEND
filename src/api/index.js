@@ -13,6 +13,9 @@ api.interceptors.request.use((config) => {
   const token = localStorage.getItem('token');
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
+    console.log('[API] Adding token to request:', config.url, 'Token exists:', !!token);
+  } else {
+    console.warn('[API] No token found for request:', config.url);
   }
   // Ensure JSON content type for non-multipart requests
   if (!config.headers['Content-Type']) {
@@ -36,12 +39,14 @@ api.interceptors.response.use(
   },
   (error) => {
     if (error.response?.status === 401) {
+      // Clear stored auth data but DON'T redirect - let KeycloakProvider handle it
       localStorage.removeItem('token');
       localStorage.removeItem('user');
-      // Éviter une boucle infinie de redirection si déjà sur login
-      if (window.location.pathname !== '/login') {
-        window.location.href = '/login';
-      }
+      // Set flag to prevent LoginPage from redirecting back to dashboard
+      sessionStorage.setItem('lastLogout', Date.now().toString());
+      console.log('[API] 401 received - auth cleared, KeycloakProvider will handle redirect');
+      // Dispatch event for KeycloakProvider to handle
+      window.dispatchEvent(new Event('unauthorized'));
     }
     return Promise.reject(error);
   }

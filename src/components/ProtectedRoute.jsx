@@ -1,28 +1,27 @@
-import { Navigate } from 'react-router-dom';
-import { useSelector } from 'react-redux';
-import { selectIsAuthenticated, selectUser } from '../store/slices/authSlice';
+import { Navigate, useLocation } from 'react-router-dom';
+import { useKeycloak } from '../context/KeycloakProvider';
 
 /**
  * Protected Route Component - Role-Based Access Control
- * 
- * Usage:
- * <ProtectedRoute requiredRoles={['ROLE_ADMIN']}>
- *   <YourComponent />
- * </ProtectedRoute>
+ * Uses Keycloak as source of truth (not Redux)
+ * Redirects to dashboard with limited access instead of /403 dead-end
  */
 export default function ProtectedRoute({ children, requiredRoles = [] }) {
-    const isAuthenticated = useSelector(selectIsAuthenticated);
-    const user = useSelector(selectUser);
+    const { initialized, authenticated, user } = useKeycloak();
+    const location = useLocation();
 
-    // Check if user is authenticated
-    if (!isAuthenticated) {
+    if (!initialized) {
+        return <div>Loading...</div>;
+    }
+
+    if (!authenticated) {
         return <Navigate to="/login" replace />;
     }
 
-    // Check if user has required role
-    if (requiredRoles.length > 0 && !requiredRoles.includes(user?.role)) {
-        // Redirect to 403 page or dashboard
-        return <Navigate to="/403" replace />;
+    if (requiredRoles.length > 0 && !user?.roles?.some(role => requiredRoles.includes(role))) {
+        // Redirect to dashboard with a state flag indicating limited access
+        // This shows users a functional dashboard instead of a dead-end 403 page
+        return <Navigate to="/dashboard" state={{ limitedAccess: true, attemptedPath: location.pathname }} replace />;
     }
 
     return children;

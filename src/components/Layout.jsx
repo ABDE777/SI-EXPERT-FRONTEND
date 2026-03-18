@@ -6,6 +6,7 @@ import { selectTheme, toggleTheme } from '../store/slices/themeSlice';
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import i18n from '../i18n/index.js';
+import { useKeycloak } from '../context/KeycloakProvider';
 import {
   LayoutDashboard,
   ClipboardList,
@@ -33,8 +34,8 @@ const LANGS = [
 
 export default function Layout() {
   const dispatch = useDispatch();
-  const user = useSelector(selectUser);
-  const isAuthenticated = useSelector(selectIsAuthenticated);
+  const reduxUser = useSelector(selectUser);
+  const reduxIsAuthenticated = useSelector(selectIsAuthenticated);
   const theme = useSelector(selectTheme);
   const unread = useSelector(selectUnreadCount);
   const { t } = useTranslation();
@@ -42,11 +43,19 @@ export default function Layout() {
   const location = useLocation();
   const [langOpen, setLangOpen] = useState(false);
 
-  // Role-based navigation items
-  const canAccessGarages =
-    user?.role && ['expert', 'gestionnaire', 'admin'].includes(user.role);
-  const canAccessUsers = user?.role === 'admin';
-  const canAccessNotes = user?.role && ['expert', 'admin'].includes(user.role);
+  // Keycloak is source of truth for authentication
+  const { initialized, authenticated: keycloakAuthenticated, user: keycloakUser, logout: keycloakLogout } = useKeycloak();
+
+  // Use Keycloak user if available, fallback to Redux for compatibility
+  const user = keycloakUser || reduxUser;
+  const isAuthenticated = keycloakAuthenticated || reduxIsAuthenticated;
+
+  // Role-based navigation items using Keycloak roles array
+  const userRoles = user?.roles || (user?.role ? [user.role] : []);
+  const canAccessGarages = userRoles.some(r => ['expert', 'gestionnaire', 'admin'].includes(r));
+  const canAccessUsers = userRoles.includes('admin');
+  const canAccessNotes = userRoles.some(r => ['expert', 'admin'].includes(r));
+  const canAccessAnalytics = userRoles.some(r => ['admin', 'gestionnaire'].includes(r));
 
   const [collapsed, setCollapsed] = useState(() => {
     const saved = localStorage.getItem('sidebar-collapsed');
@@ -81,8 +90,11 @@ export default function Layout() {
   };
 
   const handleLogout = () => {
+    // Keycloak logout first (redirects to Keycloak server), then clear Redux
+    if (keycloakLogout) {
+      keycloakLogout();
+    }
     dispatch(logout());
-    navigate('/login');
   };
   const currentLang = LANGS.find((l) => l.code === i18n.language) || LANGS[0];
   const initials = user
@@ -203,7 +215,7 @@ export default function Layout() {
             <span className="nav-label">{t('nav.factures_reparation') || 'Factures de Réparation'}</span>
           </NavLink>
 
-          {user?.role === 'admin' || user?.role === 'gestionnaire' ? (
+          {canAccessAnalytics && (
             <NavLink
               to="/analytics"
               className={({ isActive }) =>
@@ -217,7 +229,7 @@ export default function Layout() {
               </span>
               <span className="nav-label">{t('nav.analytics') || 'Analytics'}</span>
             </NavLink>
-          ) : null}
+          )}
 
           {!isCollapsed && (
             <div className="nav-section" style={{ marginTop: 8 }}>

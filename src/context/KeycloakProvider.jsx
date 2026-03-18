@@ -1,6 +1,15 @@
-import { createContext, useContext, useEffect, useState, useCallback } from 'react';
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  useCallback,
+  useRef,
+} from 'react';
+import { useDispatch } from 'react-redux';
 import Keycloak from 'keycloak-js';
 import { keycloakConfig } from '../config/keycloak';
+import { setUser } from '../store/slices/authSlice';
 
 const KeycloakContext = createContext(null);
 
@@ -13,61 +22,114 @@ export const useKeycloak = () => {
 };
 
 export const KeycloakProvider = ({ children }) => {
+  const dispatch = useDispatch();
+
   const [keycloak, setKeycloak] = useState(null);
+  const keycloakRef = useRef(null);
+
   const [authenticated, setAuthenticated] = useState(false);
   const [initialized, setInitialized] = useState(false);
-  const [user, setUser] = useState(null);
+  const [user, setUserState] = useState(null);
   const [token, setToken] = useState(null);
 
+  const initStarted = useRef(false);
+
   useEffect(() => {
+    if (initStarted.current) return;
+    initStarted.current = true;
+
     const initKeycloak = async () => {
       try {
         const kc = new Keycloak(keycloakConfig);
-        
+
         const auth = await kc.init({
           onLoad: 'check-sso',
-          silentCheckSsoRedirectUri: window.location.origin + '/silent-check-sso.html',
           pkceMethod: 'S256',
           checkLoginIframe: false,
         });
 
         setKeycloak(kc);
+        keycloakRef.current = kc;
         setAuthenticated(auth);
         setInitialized(true);
 
         if (auth) {
           setToken(kc.token);
+
+          const roles = (kc.tokenParsed?.realm_access?.roles || [])
+            .map(r => r.toLowerCase());
+
           const userInfo = {
             id: kc.tokenParsed?.sub,
             email: kc.tokenParsed?.email,
-            nom: kc.tokenParsed?.family_name || kc.tokenParsed?.lastName,
-            prenom: kc.tokenParsed?.given_name || kc.tokenParsed?.firstName,
-            username: kc.tokenParsed?.preferred_username,
-            roles: kc.tokenParsed?.realm_access?.roles || [],
+            nom: kc.tokenParsed?.family_name || '',
+            prenom: kc.tokenParsed?.given_name || '',
+            username: kc.tokenParsed?.preferred_username || '',
+            roles,
           };
-          setUser(userInfo);
+
+          setUserState(userInfo);
+
+          // (dev only) store token
           localStorage.setItem('token', kc.token);
           localStorage.setItem('user', JSON.stringify(userInfo));
+
+          dispatch(
+            setUser({
+              user: userInfo,
+              token: kc.token,
+              isAuthenticated: true,
+            })
+          );
+
+          // Clean URL after login
+          if (window.location.hash.includes('state=')) {
+            window.history.replaceState(
+              {},
+              document.title,
+              window.location.pathname
+            );
+          }
         }
 
-        // Refresh token before expiry
+        // Auto refresh token
         kc.onTokenExpired = () => {
-          kc.updateToken(30).then((refreshed) => {
-            if (refreshed) {
-              setToken(kc.token);
-              localStorage.setItem('token', kc.token);
-            }
-          });
+          kc.updateToken(30)
+            .then((refreshed) => {
+              if (refreshed) {
+                setToken(kc.token);
+                localStorage.setItem('token', kc.token);
+              }
+            })
+            .catch(() => logout());
         };
-
-      } catch (error) {
-        console.error('Keycloak init error:', error);
+      } catch (err) {
+        console.error('[Keycloak] Init error:', err);
         setInitialized(true);
       }
     };
 
     initKeycloak();
-  }, []);
+
+    // Unauthorized handler
+    const handleUnauthorized = () => {
+      console.log('[Keycloak] Unauthorized → logout');
+
+      if (keycloakRef.current) {
+        sessionStorage.setItem('lastLogout', Date.now().toString());
+
+        keycloakRef.current.logout({
+          redirectUri: window.location.origin + '/login',
+        });
+      }
+    };
+
+    window.addEventListener('unauthorized', handleUnauthorized);
+
+    return () => {
+      window.removeEventListener('unauthorized', handleUnauthorized);
+    };
+  }, [dispatch]);
 
   const login = useCallback(() => {
     if (keycloak) {
@@ -77,14 +139,18 @@ export const KeycloakProvider = ({ children }) => {
 
   const logout = useCallback(() => {
     if (keycloak) {
-      localStorage.removeItem('token');
-      localStorage.removeItem('user');
-      keycloak.logout({ redirectUri: window.location.origin });
+      sessionStorage.setItem('lastLogout', Date.now().toString());
+
+      keycloak.logout({
+        redirectUri: window.location.origin + '/login',
+      });
     }
   }, [keycloak]);
 
-  const updateToken = useCallback(async (minValidity = 30) => {
-    if (keycloak) {
+  const updateToken = useCallback(
+    async (minValidity = 30) => {
+      if (!keycloak) return null;
+
       try {
         const refreshed = await keycloak.updateToken(minValidity);
         if (refreshed) {
@@ -92,14 +158,13 @@ export const KeycloakProvider = ({ children }) => {
           localStorage.setItem('token', keycloak.token);
         }
         return keycloak.token;
-      } catch (error) {
-        console.error('Token refresh failed:', error);
+      } catch (err) {
         logout();
         return null;
       }
-    }
-    return null;
-  }, [keycloak, logout]);
+    },
+    [keycloak, logout]
+  );
 
   const value = {
     keycloak,
@@ -114,12 +179,14 @@ export const KeycloakProvider = ({ children }) => {
 
   if (!initialized) {
     return (
-      <div style={{ 
-        display: 'flex', 
-        justifyContent: 'center', 
-        alignItems: 'center', 
-        height: '100vh' 
-      }}>
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'center',
+          alignItems: 'center',
+          height: '100vh',
+        }}
+      >
         Chargement de l'authentification...
       </div>
     );
