@@ -1,5 +1,5 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
-import { authAPI } from '../api';
+import { authAPI } from '../../api';
 
 // Thunk pour le login
 export const loginUser = createAsyncThunk(
