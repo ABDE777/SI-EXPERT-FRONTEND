@@ -2,6 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Provider } from 'react-redux'
 import { store } from './store/store.js'
+import { KeycloakProvider } from './context/KeycloakProvider.jsx'
 import './index.css'
 import './App-responsive.css'
 import './i18n/index.js'
@@ -13,7 +14,9 @@ document.documentElement.setAttribute('data-theme', localStorage.getItem('theme'
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <Provider store={store}>
-      <App />
+      <KeycloakProvider>
+        <App />
+      </KeycloakProvider>
     </Provider>
   </StrictMode>,
 )

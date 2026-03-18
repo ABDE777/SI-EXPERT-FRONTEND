@@ -59,8 +59,8 @@ export function useRealtimeNotifications() {
     dispatch(fetchNotifications());
     dispatch(fetchUnreadCount());
 
-    // Configurer WebSocket
-    const socket = new SockJS('http://localhost:8081/ws-notifications');
+    // Configurer WebSocket avec le nouvel endpoint
+    const socket = new SockJS('http://localhost:8081/ws');
     const client = new Client({
       webSocketFactory: () => socket,
       debug: (str) => console.log('[WebSocket]', str),
@@ -72,8 +72,8 @@ export function useRealtimeNotifications() {
     client.onConnect = () => {
       console.log('[WebSocket] Connecté aux notifications');
       
-      // S'abonner aux notifications personnelles
-      client.subscribe(`/user/${user.id}/queue/notifications`, (message) => {
+      // S'abonner aux notifications personnelles (endpoint utilisateur)
+      client.subscribe('/user/queue/notifications', (message) => {
         const newNotif = JSON.parse(message.body);
         console.log('[WebSocket] Nouvelle notification:', newNotif);
 
