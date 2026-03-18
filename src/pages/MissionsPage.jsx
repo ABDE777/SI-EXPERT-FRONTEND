@@ -17,7 +17,8 @@ import {
   Check,
 } from 'lucide-react';
 import { showError, showSuccess } from '../components/Notification';
-import { useAuth } from '../context/AuthContext';
+import { useSelector } from 'react-redux';
+import { selectUser } from '../store/slices/authSlice';
 
 const STATUS_BADGE = {
   NOUVELLE: { cls: 'badge-blue' },
@@ -53,7 +54,7 @@ function DetailItem({ label, value, subValue }) {
 
 export default function MissionsPage() {
   const { t, i18n } = useTranslation();
-  const { user } = useAuth();
+  const user = useSelector(selectUser);
   const langIsAr = (i18n.language || '').toLowerCase().startsWith('ar');
   const tableDir = langIsAr ? 'rtl' : 'ltr';
   const tableAlign = langIsAr ? 'right' : 'left';

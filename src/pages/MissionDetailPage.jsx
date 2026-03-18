@@ -1,7 +1,8 @@
 import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { useAuth } from '../context/AuthContext';
+import { useSelector } from 'react-redux';
+import { selectUser } from '../store/slices/authSlice';
 import { Calendar, UploadCloud, FileText, Trash2, Edit, Plus, Search, Filter, X, ChevronDown, Building2, Upload } from 'lucide-react';
 import { missionsAPI, documentsAPI, photosAPI, devisAPI, rapportsAPI, garagesAPI, expertiseAvantAPI, expertiseContradictoireAPI, arbitrageAPI, timelineAPI, usersAPI, facturesReparationAPI } from '../api';
 import api from '../api';
@@ -25,7 +26,7 @@ export default function MissionDetailPage() {
       const { id } = useParams();
       const navigate = useNavigate();
       const { t, i18n } = useTranslation();
-      const { user } = useAuth();
+      const user = useSelector(selectUser);
       const langIsAr = (i18n.language || '').toLowerCase().startsWith('ar');
       const tf = (key, ar, fr) => {
         const val = t(key);

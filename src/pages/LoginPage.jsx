@@ -1,30 +1,34 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
+import { useDispatch, useSelector } from 'react-redux';
+import { loginUser, selectAuthLoading, selectAuthError, clearError } from '../store/slices/authSlice';
 import { useTranslation } from 'react-i18next';
 import { AlertCircle } from 'lucide-react';
 
 export default function LoginPage() {
-  const { login } = useAuth();
+  const dispatch = useDispatch();
   const navigate = useNavigate();
   const { t } = useTranslation();
+  const loading = useSelector(selectAuthLoading);
+  const reduxError = useSelector(selectAuthError);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+
+  // Sync redux error to local error state
+  if (reduxError && error !== reduxError) {
+    setError(reduxError);
+    dispatch(clearError());
+  }
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
     if (!email || !password) { setError(t('login.error_empty')); return; }
-    setLoading(true);
-    try {
-      await login(email, password);
+    
+    const resultAction = await dispatch(loginUser({ email, password }));
+    if (loginUser.fulfilled.match(resultAction)) {
       navigate('/dashboard');
-    } catch (err) {
-      setError(err.response?.data?.message || t('login.error_invalid'));
-    } finally {
-      setLoading(false);
     }
   };
 

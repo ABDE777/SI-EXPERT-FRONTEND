@@ -1,6 +1,7 @@
 import { useState, useRef } from 'react';
 import { Upload } from 'lucide-react';
-import { useTheme } from '../context/ThemeContext';
+import { useSelector } from 'react-redux';
+import { selectTheme } from '../store/slices/themeSlice';
 
 const CustomFileInput = ({ 
   value, 
@@ -13,7 +14,7 @@ const CustomFileInput = ({
 }) => {
   const [fileName, setFileName] = useState('');
   const fileInputRef = useRef(null);
-  const { theme } = useTheme();
+  const theme = useSelector(selectTheme);
   const isDarkTheme = theme === 'dark';
 
   const handleFileChange = (e) => {

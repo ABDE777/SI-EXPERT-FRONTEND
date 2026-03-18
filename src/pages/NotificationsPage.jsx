@@ -1,6 +1,18 @@
 import { useEffect } from 'react';
-import { useNotifications } from '../context/NotificationContext';
+import { useDispatch, useSelector } from 'react-redux';
+import {
+  selectNotifications,
+  selectUnreadCount,
+  markNotificationAsRead,
+  markAllNotificationsAsRead,
+  fetchNotifications,
+  fetchUnreadCount,
+} from '../store/slices/notificationSlice';
+import { selectIsAuthenticated, selectUser } from '../store/slices/authSlice';
 import { useTranslation } from 'react-i18next';
+import { Client } from '@stomp/stompjs';
+import SockJS from 'sockjs-client';
+import { toast } from 'react-hot-toast';
 import {
   Bell,
   BellOff,
@@ -26,17 +38,62 @@ const TYPE_ICON = {
 
 export default function NotificationsPage() {
   const { t } = useTranslation();
-  const {
-    notifications,
-    unreadCount,
-    markAsRead,
-    markAllAsRead,
-    loadNotifications,
-  } = useNotifications();
+  const dispatch = useDispatch();
+  const notifications = useSelector(selectNotifications);
+  const unreadCount = useSelector(selectUnreadCount);
+  const isAuthenticated = useSelector(selectIsAuthenticated);
+  const user = useSelector(selectUser);
 
   useEffect(() => {
-    loadNotifications();
-  }, [loadNotifications]);
+    if (isAuthenticated) {
+      dispatch(fetchNotifications());
+      dispatch(fetchUnreadCount());
+    }
+  }, [dispatch, isAuthenticated]);
+
+  // WebSocket connection for real-time notifications
+  useEffect(() => {
+    if (!isAuthenticated || !user) return;
+
+    const socket = new SockJS('http://localhost:8081/ws-notifications');
+    const client = new Client({
+      webSocketFactory: () => socket,
+      debug: (str) => console.log(str),
+      reconnectDelay: 5000,
+      heartbeatIncoming: 4000,
+      heartbeatOutgoing: 4000,
+    });
+
+    client.onConnect = () => {
+      console.log('Connected to WebSocket');
+      client.subscribe(`/user/${user.id}/queue/notifications`, (message) => {
+        const newNotif = JSON.parse(message.body);
+        toast.success(newNotif.titre + ': ' + newNotif.message, {
+          duration: 5000,
+          position: 'top-right',
+        });
+        dispatch(fetchUnreadCount());
+      });
+    };
+
+    client.onStompError = (frame) => {
+      console.error('STOMP error', frame);
+    };
+
+    client.activate();
+
+    return () => {
+      if (client) client.deactivate();
+    };
+  }, [dispatch, isAuthenticated, user]);
+
+  const handleMarkAsRead = (id) => {
+    dispatch(markNotificationAsRead(id));
+  };
+
+  const handleMarkAllAsRead = () => {
+    dispatch(markAllNotificationsAsRead());
+  };
 
   return (
     <div className="page">
@@ -52,7 +109,7 @@ export default function NotificationsPage() {
           </p>
         </div>
         {unreadCount > 0 && (
-          <button className="btn btn-outline" onClick={markAllAsRead}>
+          <button className="btn btn-outline" onClick={handleMarkAllAsRead}>
             <CheckCheck size={15} /> {t('notif.mark_all')}
           </button>
         )}
@@ -79,7 +136,7 @@ export default function NotificationsPage() {
                   cursor: !n.lu ? 'pointer' : 'default',
                   borderBottom: '1px solid var(--border)',
                 }}
-                onClick={() => !n.lu && markAsRead(n.id)}
+                onClick={() => !n.lu && handleMarkAsRead(n.id)}
               >
                 <div style={{ flexShrink: 0, color: 'var(--text-muted)' }}>
                   {TYPE_ICON[n.type] || TYPE_ICON.DEFAULT}

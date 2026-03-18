@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { useAuth } from '../context/AuthContext';
+import { useSelector } from 'react-redux';
+import { selectUser } from '../store/slices/authSlice';
 import api from '../api';
 import { showError } from '../components/Notification';
 import {
@@ -11,7 +12,7 @@ import {
 
 export default function AnalyticsDashboardPage() {
   const { t, i18n } = useTranslation();
-  const { user } = useAuth();
+  const user = useSelector(selectUser);
   const navigate = useNavigate();
   const langIsAr = (i18n.language || '').toLowerCase().startsWith('ar');
   const pageDir = langIsAr ? 'rtl' : 'ltr';

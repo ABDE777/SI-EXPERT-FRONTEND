@@ -1,7 +1,8 @@
 import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
-import { useNotifications } from '../context/NotificationContext';
-import { useTheme } from '../context/ThemeContext';
+import { useSelector, useDispatch } from 'react-redux';
+import { selectUser, logout, selectIsAuthenticated } from '../store/slices/authSlice';
+import { selectUnreadCount, fetchNotifications, fetchUnreadCount } from '../store/slices/notificationSlice';
+import { selectTheme, toggleTheme } from '../store/slices/themeSlice';
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import i18n from '../i18n/index.js';
@@ -31,9 +32,11 @@ const LANGS = [
 ];
 
 export default function Layout() {
-  const { user, logout } = useAuth();
-  const { theme, toggle: toggleTheme } = useTheme();
-  const { unreadCount: unread } = useNotifications();
+  const dispatch = useDispatch();
+  const user = useSelector(selectUser);
+  const isAuthenticated = useSelector(selectIsAuthenticated);
+  const theme = useSelector(selectTheme);
+  const unread = useSelector(selectUnreadCount);
   const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
@@ -78,7 +81,7 @@ export default function Layout() {
   };
 
   const handleLogout = () => {
-    logout();
+    dispatch(logout());
     navigate('/login');
   };
   const currentLang = LANGS.find((l) => l.code === i18n.language) || LANGS[0];
@@ -336,7 +339,7 @@ export default function Layout() {
             {/* Theme toggle */}
             <button
               className="topbar-icon-btn"
-              onClick={toggleTheme}
+              onClick={() => dispatch(toggleTheme())}
               title={theme === 'light' ? t('theme.dark') : t('theme.light')}
             >
               {theme === 'light' ? <Moon size={18} /> : <Sun size={18} />}

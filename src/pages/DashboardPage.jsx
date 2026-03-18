@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
+import { useSelector } from 'react-redux';
+import { selectUser } from '../store/slices/authSlice';
 import { useTranslation } from 'react-i18next';
 import { missionsAPI, notesAPI, notificationsAPI } from '../api';
 import {
@@ -144,7 +145,7 @@ export default function DashboardPage() {
         : statut,
       statut
     );
-  const { user } = useAuth();
+  const user = useSelector(selectUser);
   const [corbeilles, setCorbeilles] = useState({
     nouvelles: 0,
     nonCloturees: 0,

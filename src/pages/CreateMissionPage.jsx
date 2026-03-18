@@ -1,14 +1,15 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { useAuth } from '../context/AuthContext';
+import { useSelector } from 'react-redux';
+import { selectUser } from '../store/slices/authSlice';
 import { missionsAPI, usersAPI, garagesAPI } from '../api';
 import { showError, showSuccess } from '../components/Notification';
 import { ArrowLeft, Save, User, Car, Calendar, FileText, Building2 } from 'lucide-react';
 
 export default function CreateMissionPage() {
   const { t, i18n } = useTranslation();
-  const { user } = useAuth();
+  const user = useSelector(selectUser);
   const navigate = useNavigate();
   const langIsAr = (i18n.language || '').toLowerCase().startsWith('ar');
   const pageDir = langIsAr ? 'rtl' : 'ltr';

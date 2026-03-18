@@ -1,5 +1,6 @@
 import { Navigate } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
+import { useSelector } from 'react-redux';
+import { selectIsAuthenticated, selectUser } from '../store/slices/authSlice';
 
 /**
  * Protected Route Component - Role-Based Access Control
@@ -10,7 +11,8 @@ import { useAuth } from '../context/AuthContext';
  * </ProtectedRoute>
  */
 export default function ProtectedRoute({ children, requiredRoles = [] }) {
-    const { isAuthenticated, user } = useAuth();
+    const isAuthenticated = useSelector(selectIsAuthenticated);
+    const user = useSelector(selectUser);
 
     // Check if user is authenticated
     if (!isAuthenticated) {
