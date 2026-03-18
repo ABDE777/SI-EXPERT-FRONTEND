@@ -1,8 +1,10 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
+import { Toaster } from 'react-hot-toast';
 import { selectIsAuthenticated } from './store/slices/authSlice';
 import { NotificationContainer } from './components/Notification';
 import ProtectedRoute, { PagePermissions } from './components/ProtectedRoute';
+import useRealtimeNotifications from './hooks/useRealtimeNotifications.jsx';
 import LoginPage from './pages/LoginPage';
 import DashboardPage from './pages/DashboardPage';
 import MissionsPage from './pages/MissionsPage';
@@ -25,7 +27,10 @@ function PrivateRoute({ children }) {
   return isAuthenticated ? children : <Navigate to="/login" replace />;
 }
 
-function App() {
+function AppContent() {
+  // Activer les notifications temps réel sur toute l'application
+  useRealtimeNotifications();
+
   return (
     <NotificationContainer>
       <BrowserRouter>
@@ -148,6 +153,26 @@ function App() {
         </Routes>
       </BrowserRouter>
     </NotificationContainer>
+  );
+}
+
+function App() {
+  return (
+    <>
+      <AppContent />
+      <Toaster
+        position="top-right"
+        toastOptions={{
+          duration: 5000,
+          style: {
+            background: 'var(--surface)',
+            color: 'var(--text)',
+            border: '1px solid var(--border)',
+            boxShadow: '0 4px 20px rgba(0,0,0,0.15)',
+          },
+        }}
+      />
+    </>
   );
 }
 
