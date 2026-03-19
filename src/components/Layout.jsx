@@ -313,8 +313,15 @@ export default function Layout() {
                   {user?.nom} {user?.prenom}
                 </div>
                 <div className="user-role">
-                  {t(`roles.${user?.role?.toLowerCase()}`) ||
-                    user?.role?.replace('ROLE_', '')}
+                  {(() => {
+                    // Filter out Keycloak system roles
+                    const systemRoles = ['offline_access', 'uma_authorization', 'default-roles'];
+                    const businessRoles = (user?.roles || []).filter(r => 
+                      !systemRoles.some(sys => r.toLowerCase().includes(sys))
+                    );
+                    const displayRole = businessRoles[0] || user?.role || '';
+                    return t(`roles.${displayRole.toLowerCase()}`) || displayRole.replace('ROLE_', '');
+                  })()}
                 </div>
               </div>
             )}

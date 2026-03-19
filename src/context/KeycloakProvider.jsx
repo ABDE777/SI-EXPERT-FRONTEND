@@ -82,6 +82,46 @@ export const KeycloakProvider = ({ children }) => {
             })
           );
 
+          // 🔄 SYNC USER WITH DATABASE
+          // This ensures the user exists in DB for business data (missions, notes, etc.)
+          try {
+            const response = await fetch('http://localhost:8081/api/auth/sync', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${kc.token}`,
+              },
+              body: JSON.stringify({
+                keycloakId: kc.tokenParsed?.sub,
+                email: kc.tokenParsed?.email,
+                nom: kc.tokenParsed?.family_name || '',
+                prenom: kc.tokenParsed?.given_name || '',
+                username: kc.tokenParsed?.preferred_username || '',
+                roles: roles,
+              }),
+            });
+
+            if (response.ok) {
+              const result = await response.json();
+              console.log('✅ User synced with database:', result.data);
+              
+              // Update user state with DB user ID (important for foreign keys)
+              if (result.data?.id) {
+                const dbUserInfo = {
+                  ...userInfo,
+                  dbId: result.data.id, // Database UUID for foreign keys
+                };
+                setUserState(dbUserInfo);
+                localStorage.setItem('user', JSON.stringify(dbUserInfo));
+              }
+            } else {
+              console.warn('⚠️ Failed to sync user with database');
+            }
+          } catch (syncError) {
+            console.error('❌ Error syncing user with database:', syncError);
+            // Don't block login if sync fails
+          }
+
           // Clean URL after login
           if (window.location.hash.includes('state=')) {
             window.history.replaceState(

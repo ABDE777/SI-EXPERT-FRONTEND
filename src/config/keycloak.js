@@ -1,6 +1,6 @@
 // Configuration Keycloak pour le frontend
 export const keycloakConfig = {
-  url: import.meta.env.VITE_KEYCLOAK_URL || 'http://localhost:8080',
+  url: import.meta.env.VITE_KEYCLOAK_URL || 'http://localhost:8180',
   realm: import.meta.env.VITE_KEYCLOAK_REALM || 'si-expert',
   clientId: import.meta.env.VITE_KEYCLOAK_CLIENT_ID || 'si-expert-frontend',
 };
