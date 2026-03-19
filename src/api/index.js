@@ -1,7 +1,7 @@
 import axios from 'axios';
 
-// Local development API URL
-const API_BASE = 'http://localhost:8081/api';
+// Local development API URL with version
+const API_BASE = 'http://localhost:8081/api/v1';
 
 const api = axios.create({
   baseURL: API_BASE,
@@ -61,19 +61,19 @@ export const authAPI = {
 
 // --- Missions ---
 export const missionsAPI = {
-  getAll: () => api.get('/missions'),
-  getNouvelles: () => api.get('/missions/dashboard/nouvelles'),
-  getNonCloturees: () => api.get('/missions/dashboard/non-cloturees'),
-  getRefusees: () => api.get('/missions/dashboard/refusees'),
-  getEnCarence: () => api.get('/missions/dashboard/en-carence'),
-  getMissions: (statut) => api.get('/missions', { params: { statut } }),
-  getMission: (id) => api.get(`/missions/${id}`),
-  rechercher: (params) => api.get('/missions', { params }),
-  create: (data) => api.post('/missions', data),
-  accepter: (id, signaler = false) => api.post(`/missions/${id}/accepter`, { signaler }),
-  refuser: (id, motif) => api.post(`/missions/${id}/refuser`, { motif }),
+  getAll: (fields) => api.get('missions', { params: fields ? { fields } : {} }),
+  getNouvelles: () => api.get('missions/dashboard/nouvelles'),
+  getNonCloturees: () => api.get('missions/dashboard/non-cloturees'),
+  getRefusees: () => api.get('missions/dashboard/refusees'),
+  getEnCarence: () => api.get('missions/dashboard/en-carence'),
+  getMissions: (statut) => api.get('missions', { params: { statut } }),
+  getMission: (id, fields) => api.get(`missions/${id}`, { params: fields ? { fields } : {} }),
+  rechercher: (params) => api.get('missions', { params }),
+  create: (data) => api.post('missions', data),
+  accepter: (id, signaler = false) => api.post(`missions/${id}/accepter`, { signaler }),
+  refuser: (id, motif) => api.post(`missions/${id}/refuser`, { motif }),
   affecter: (id, expertId) =>
-    api.post(`/missions/${id}/affecter`, { expertId }),
+    api.post(`missions/${id}/affecter`, { expertId }),
 };
 
 export const timelineAPI = {
@@ -115,12 +115,12 @@ export const garagesAPI = {
 
 // --- Notifications ---
 export const notificationsAPI = {
-  getAll: () => api.get('/notifications'),
-  getUnreadCount: () => api.get('/notifications/unread-count'),
-  markAsRead: (id) => api.post(`/notifications/${id}/read`),
-  markAllAsRead: () => api.post('/notifications/read-all'),
-  getPreferences: () => api.get('/notifications/preferences'),
-  updatePreferences: (data) => api.put('/notifications/preferences', data),
+  getAll: () => api.get('notifications'),
+  getUnreadCount: () => api.get('notifications/unread-count'),
+  markAsRead: (id) => api.post(`notifications/${id}/read`),
+  markAllAsRead: () => api.post('notifications/read-all'),
+  getPreferences: () => api.get('notifications/preferences'),
+  updatePreferences: (data) => api.put('notifications/preferences', data),
 };
 
 // --- Factures Réparation ---
@@ -247,12 +247,12 @@ export const documentsAPI = {
 
 // --- Users ---
 export const usersAPI = {
-  getAll: () => api.get('/users'),
-  getExperts: () => api.get('/users/experts'),
-   getStats: () => api.get('/users/stats'),
-  getById: (id) => api.get(`/users/${id}`),
-  create: (data) => api.post('/users', data),
-  update: (id, data) => api.put(`/users/${id}`, data),
-  delete: (id) => api.delete(`/users/${id}`),
-  toggleActif: (id, actif) => api.patch(`/users/${id}/actif`, { actif }),
+  getAll: (fields) => api.get('users', { params: fields ? { fields } : {} }),
+  getExperts: (fields) => api.get('users/experts', { params: fields ? { fields } : {} }),
+  getStats: () => api.get('users/stats'),
+  getById: (id, fields) => api.get(`users/${id}`, { params: fields ? { fields } : {} }),
+  create: (data) => api.post('users', data),
+  update: (id, data) => api.put(`users/${id}`, data),
+  delete: (id) => api.delete(`users/${id}`),
+  toggleActif: (id, actif) => api.patch(`users/${id}/actif`, { actif }),
 };
