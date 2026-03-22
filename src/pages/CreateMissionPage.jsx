@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useSelector } from 'react-redux';
 import { selectUser } from '../store/slices/authSlice';
 import { missionsAPI, usersAPI, garagesAPI } from '../api';
+import carsData from '../data/cars.json';
 import { showError, showSuccess } from '../components/Notification';
 import { ArrowLeft, Save, User, Car, Calendar, FileText, Building2 } from 'lucide-react';
 
@@ -39,6 +40,13 @@ export default function CreateMissionPage() {
     expertId: '',
     garageId: '',
   });
+
+  const availableModels = formData.marqueVehicule
+    ? carsData.find(c => c.brand.toLowerCase() === formData.marqueVehicule.toLowerCase())?.models || []
+    : [];
+
+  const currentYear = new Date().getFullYear();
+  const yearsList = Array.from(new Array(40), (_, index) => currentYear + 1 - index);
 
   useEffect(() => {
     loadExperts();
@@ -111,6 +119,22 @@ export default function CreateMissionPage() {
           <p>{tf('missions.create_subtitle', 'أدخل معلومات الحادث والمركبة', 'Remplissez les informations du sinistre et du véhicule')}</p>
         </div>
       </div>
+
+      <datalist id="makes-list">
+        {carsData.map(car => (
+          <option key={car.brand} value={car.brand} />
+        ))}
+      </datalist>
+      <datalist id="models-list">
+        {availableModels.map(model => (
+          <option key={model} value={model} />
+        ))}
+      </datalist>
+      <datalist id="years-list">
+        {yearsList.map(year => (
+          <option key={year} value={year} />
+        ))}
+      </datalist>
 
       <form onSubmit={handleSubmit}>
         <div className="card" style={{ marginBottom: 20 }}>
@@ -241,7 +265,8 @@ export default function CreateMissionPage() {
                 className={inputClass}
                 value={formData.marqueVehicule}
                 onChange={(e) => handleInputChange('marqueVehicule', e.target.value)}
-                placeholder="RENAULT, PEUGEOT..."
+                placeholder="RENAULT, DACIA..."
+                list="makes-list"
                 required
               />
             </div>
@@ -255,7 +280,8 @@ export default function CreateMissionPage() {
                 className={inputClass}
                 value={formData.modeleVehicule}
                 onChange={(e) => handleInputChange('modeleVehicule', e.target.value)}
-                placeholder="CLIO 5, 308..."
+                placeholder="CLIO 5, LOGAN..."
+                list="models-list"
                 required
               />
             </div>
@@ -272,6 +298,7 @@ export default function CreateMissionPage() {
                 placeholder="2020"
                 min="1900"
                 max="2030"
+                list="years-list"
               />
             </div>
           </div>

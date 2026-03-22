@@ -3,7 +3,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import { selectUser } from '../store/slices/authSlice';
 import { useTranslation } from 'react-i18next';
-import { missionsAPI, notesAPI, notificationsAPI } from '../api';
+import { missionsAPI, notificationsAPI } from '../api';
 import {
   Inbox,
   Settings,
@@ -152,22 +152,18 @@ export default function DashboardPage() {
     nonCloturees: 0,
     refusees: 0,
     enCarence: 0,
+    cloturees: 0,
   });
   const [bucketData, setBucketData] = useState({
     nouvelles: [],
     nonCloturees: [],
     refusees: [],
     enCarence: [],
+    cloturees: [],
   });
   const [selectedBucket, setSelectedBucket] = useState('nouvelles');
   const [missions, setMissions] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [notesStats, setNotesStats] = useState({
-    total: 0,
-    emises: 0,
-    reglees: 0,
-    impayees: 0,
-  });
   const [notificationsCount, setNotificationsCount] = useState(0);
   const [recentNotifications, setRecentNotifications] = useState([]);
   const navigate = useNavigate();
@@ -190,7 +186,7 @@ export default function DashboardPage() {
       missionsAPI.getNonCloturees().catch(() => ({ data: [] })),
       missionsAPI.getRefusees().catch(() => ({ data: [] })),
       missionsAPI.getEnCarence().catch(() => ({ data: [] })),
-      notesAPI.getMesNotes().catch(() => ({ data: [] })),
+      missionsAPI.getMissions('CLOTUREE').catch(() => ({ data: [] })),
       notificationsAPI.getAll().catch(() => ({ data: [] })),
       notificationsAPI.getUnreadCount().catch(() => ({ data: { count: 0 } })),
     ])
@@ -200,41 +196,43 @@ export default function DashboardPage() {
           nonCloturees,
           refusees,
           enCarence,
-          n,
+          clotureesResp,
           notifs,
           unread,
         ]) => {
-          const nouvellesData = Array.isArray(nouvelles.data?.content) ? nouvelles.data.content : (Array.isArray(nouvelles.data) ? nouvelles.data : []);
-          const nonClotureesData = Array.isArray(nonCloturees.data?.content) ? nonCloturees.data.content : (Array.isArray(nonCloturees.data) ? nonCloturees.data : []);
-          const refuseesData = Array.isArray(refusees.data?.content) ? refusees.data.content : (Array.isArray(refusees.data) ? refusees.data : []);
-          const enCarenceData = Array.isArray(enCarence.data?.content) ? enCarence.data.content : (Array.isArray(enCarence.data) ? enCarence.data : []);
+          const extractData = (res) => {
+            if (Array.isArray(res)) return res;
+            if (Array.isArray(res?.data?.content)) return res.data.content;
+            if (Array.isArray(res?.data?.data)) return res.data.data;
+            if (Array.isArray(res?.data)) return res.data;
+            return [];
+          };
+
+          const nouvellesData = extractData(nouvelles);
+          const nonClotureesData = extractData(nonCloturees);
+          const refuseesData = extractData(refusees);
+          const enCarenceData = extractData(enCarence);
+          const clotureesData = extractData(clotureesResp);
           
           setCorbeilles({
             nouvelles: nouvellesData.length,
             nonCloturees: nonClotureesData.length,
             refusees: refuseesData.length,
             enCarence: enCarenceData.length,
+            cloturees: clotureesResp?.data?.totalElements ?? clotureesData.length,
           });
           setBucketData({
             nouvelles: nouvellesData,
             nonCloturees: nonClotureesData,
             refusees: refuseesData,
             enCarence: enCarenceData,
+            cloturees: clotureesData,
           });
           // utiliser les nouvelles missions pour le bloc "missions récentes"
           setMissions(nouvellesData.slice(0, 5));
 
-          // Process notes stats
-          const notes = n.data || [];
-          setNotesStats({
-            total: notes.length,
-            emises: notes.filter((note) => note.statut === 'EMISE').length,
-            reglees: notes.filter((note) => note.statut === 'REGLEE').length,
-            impayees: notes.filter((note) => note.statut === 'IMPAYEE').length,
-          });
-
           // Process notifications
-          const allNotifs = notifs.data?.content || notifs.data || [];
+          const allNotifs = Array.isArray(notifs.data?.content) ? notifs.data.content : (Array.isArray(notifs.data) ? notifs.data : []);
           setRecentNotifications(allNotifs.slice(0, 3));
           setNotificationsCount(unread.data?.count || 0);
         }
@@ -243,10 +241,9 @@ export default function DashboardPage() {
         console.error('Dashboard data loading error:', error);
         showError('Erreur lors du chargement des données du tableau de bord');
         // Set empty data to prevent crashes
-        setCorbeilles({ nouvelles: 0, nonCloturees: 0, refusees: 0, enCarence: 0 });
-        setBucketData({ nouvelles: [], nonCloturees: [], refusees: [], enCarence: [] });
+        setCorbeilles({ nouvelles: 0, nonCloturees: 0, refusees: 0, enCarence: 0, cloturees: 0 });
+        setBucketData({ nouvelles: [], nonCloturees: [], refusees: [], enCarence: [], cloturees: [] });
         setMissions([]);
-        setNotesStats({ total: 0, emises: 0, reglees: 0, impayees: 0 });
         setRecentNotifications([]);
         setNotificationsCount(0);
       })
@@ -292,11 +289,11 @@ export default function DashboardPage() {
       bucket: 'refusees',
     },
     {
-      label: tf('dashboard.notes_honoraires', 'مذكرات الأتعاب', "Notes d'honoraires"),
-      value: notesStats.total,
-      Icon: Receipt,
-      cls: 'purple',
-      bucket: 'notes',
+      label: tf('dashboard.cloturees', 'المهام المغلقة', 'Missions clôturées'),
+      value: corbeilles.cloturees,
+      Icon: CheckCircle,
+      cls: 'gray',
+      bucket: 'cloturees',
     },
   ];
 
@@ -371,138 +368,26 @@ export default function DashboardPage() {
         </span>
           </div>
             <div className="card-body table-wrap">
-              {selectedBucket === 'notes' ? (
-                <div className="empty-state" style={{ padding: 16 }}>
-                  {tf('dashboard.notes_hint', 'يمكنك الاطلاع على مذكرات الأتعاب من تبويب المذكرات.', "Consultez les notes d'honoraires dans l'onglet Notes.")}
-                  <button className="btn btn-sm btn-primary" style={{ marginLeft: 12 }} onClick={() => navigate('/notes')}>
-                    {tf('dashboard.go_to_notes', 'فتح المذكرات', 'Ouvrir Notes')}
-                  </button>
-                </div>
-              ) : (
-                <table dir={tableDir} style={{ textAlign: tableAlign }}>
-                  <thead>
-                    <tr>{columns.map(renderHeader)}</tr>
-                  </thead>
-                  <tbody>
-                    {(bucketData[selectedBucket] || []).length === 0 ? (
-                      <tr>
-                        <td colSpan={columns.length} style={{ textAlign: 'center', padding: 12 }}>
-                          {tf('common.empty', 'لا توجد مهام', 'Aucune mission')}
-                        </td>
-                      </tr>
-                    ) : (
-                      (bucketData[selectedBucket] || []).map((m) => (
-                        <tr key={m.id}>{columns.map((c) => renderCell(c, m))}</tr>
-                      ))
-                    )}
-                  </tbody>
-                </table>
-              )}
+              <table dir={tableDir} style={{ textAlign: tableAlign }}>
+                <thead>
+                  <tr>{columns.map(renderHeader)}</tr>
+                </thead>
+                <tbody>
+                  {(bucketData[selectedBucket] || []).length === 0 ? (
+                    <tr>
+                      <td colSpan={columns.length} style={{ textAlign: 'center', padding: 12 }}>
+                        {tf('common.empty', 'لا توجد مهام', 'Aucune mission')}
+                      </td>
+                    </tr>
+                  ) : (
+                    (bucketData[selectedBucket] || []).map((m) => (
+                      <tr key={m.id}>{columns.map((c) => renderCell(c, m))}</tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
             </div>
           </div>
-
-          {/* Notes Honoraires Breakdown */}
-          {notesStats.total > 0 && (
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-                gap: 16,
-                marginTop: 20,
-              }}
-            >
-              <div className="stat-card" style={{ background: 'var(--bg)' }}>
-                <div className="stat-icon">
-                  <Receipt
-                    size={22}
-                    strokeWidth={1.5}
-                    color="var(--text-muted)"
-                  />
-                </div>
-                <div
-                  className="stat-value"
-                  style={{ color: 'var(--text)', fontSize: 24 }}
-                >
-                  {notesStats.emises}
-                </div>
-                <div
-                  className="stat-label"
-                  style={{ color: 'var(--text-muted)' }}
-                >
-                  {tf('dashboard.notes_emises', 'مصدرَة', 'Émises')}
-                </div>
-              </div>
-              <div className="stat-card" style={{ background: 'var(--bg)' }}>
-                <div className="stat-icon">
-                  <CheckCircle
-                    size={22}
-                    strokeWidth={1.5}
-                    color="var(--success)"
-                  />
-                </div>
-                <div
-                  className="stat-value"
-                  style={{ color: 'var(--text)', fontSize: 24 }}
-                >
-                  {notesStats.reglees}
-                </div>
-                <div
-                  className="stat-label"
-                  style={{ color: 'var(--text-muted)' }}
-                >
-                  {tf('dashboard.notes_reglees', 'مُسدَّدة', 'Réglées')}
-                </div>
-              </div>
-              <div className="stat-card" style={{ background: 'var(--bg)' }}>
-                <div className="stat-icon">
-                  <AlertCircle
-                    size={22}
-                    strokeWidth={1.5}
-                    color="var(--danger)"
-                  />
-                </div>
-                <div
-                  className="stat-value"
-                  style={{ color: 'var(--text)', fontSize: 24 }}
-                >
-                  {notesStats.impayees}
-                </div>
-                <div
-                  className="stat-label"
-                  style={{ color: 'var(--text-muted)' }}
-                >
-                  {tf('dashboard.notes_impayees', 'غير مدفوعة', 'Impayées')}
-                </div>
-              </div>
-              {notesStats.total > 0 && (
-                <div
-                  className="stat-card"
-                  style={{
-                    background: 'var(--brand)',
-                    color: 'white',
-                    cursor: 'pointer',
-                  }}
-                  onClick={() => navigate('/notes')}
-                >
-                  <div className="stat-icon">
-                    <TrendingUp size={22} strokeWidth={1.5} color="white" />
-                  </div>
-                  <div
-                    className="stat-value"
-                    style={{ color: 'white', fontSize: 24 }}
-                  >
-                    {notesStats.total}
-                  </div>
-                <div
-                  className="stat-label"
-                  style={{ color: 'rgba(255,255,255,0.9)' }}
-                >
-                  {tf('dashboard.view_all_notes', 'عرض الكل', 'Voir tout')}
-                </div>
-              </div>
-            )}
-          </div>
-        )}
 
           {/* Recent Notifications */}
           {notificationsCount > 0 && recentNotifications.length > 0 && (

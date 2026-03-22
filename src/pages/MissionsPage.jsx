@@ -66,20 +66,18 @@ export default function MissionsPage() {
   const statusLabel = (statut) =>
     tf(
       `statuts.${statut}`,
-      statut === 'NOUVELLE'
-        ? 'جديدة'
-        : statut === 'ACCEPTEE'
-        ? 'مقبولة'
-        : statut === 'EN_COURS'
-        ? 'جارية'
-        : statut === 'REFUSEE'
-        ? 'مرفوضة'
-        : statut === 'EN_CARENCE'
-        ? 'في حالة عجز'
-        : statut === 'CLOTUREE'
-        ? 'مغلقة'
-        : statut,
-      statut
+      statut === 'NOUVELLE' ? 'جديدة' :
+      statut === 'ACCEPTEE' ? 'مقبولة' :
+      statut === 'EN_COURS' ? 'جارية' :
+      statut === 'REFUSEE' ? 'مرفوضة' :
+      statut === 'EN_CARENCE' ? 'في حالة عجز' :
+      statut === 'CLOTUREE' ? 'مغلقة' : statut,
+      statut === 'NOUVELLE' ? 'Nouvelle' :
+      statut === 'ACCEPTEE' ? 'Acceptée' :
+      statut === 'EN_COURS' ? 'En cours' :
+      statut === 'REFUSEE' ? 'Refusée' :
+      statut === 'EN_CARENCE' ? 'En carence' :
+      statut === 'CLOTUREE' ? 'Clôturée' : statut
     );
 
   // Check if user can assign missions (manager or admin) and mission has no expert
@@ -91,7 +89,6 @@ export default function MissionsPage() {
   };
 
   const columns = [
-    'select',
     'ref',
     'immatriculation',
     'dateSinistre',
@@ -132,17 +129,6 @@ export default function MissionsPage() {
     const fmtDateTime = (d) =>
       d ? new Date(d).toLocaleString(locale) : '—';
     switch (col) {
-      case 'select':
-        return (
-          <td key="select" style={{ width: 40, textAlign: 'center' }}>
-            <input
-              type="radio"
-              name="mission-select"
-              checked={selectedMission?.id === m.id}
-              onChange={() => setSelectedMission(m)}
-            />
-          </td>
-        );
       case 'ref':
         return (
           <td key="ref">
@@ -195,7 +181,7 @@ export default function MissionsPage() {
         return (
           <td key="statut">
             <span className={`badge ${s.cls}`}>{statusLabel(m.statut)}</span>
-            {m.enCarence && (
+            {m.enCarence && m.statut !== 'EN_CARENCE' && (
               <span
                 className="badge badge-orange"
                 style={{ marginLeft: 4, gap: 3 }}
@@ -208,15 +194,24 @@ export default function MissionsPage() {
       case 'actions':
         return (
           <td key="actions" style={{ textAlign: 'center' }}>
-            {canAssignMission(m) && (
+            <div style={{ display: 'flex', gap: 8, justifyContent: 'center' }} onClick={e => e.stopPropagation()}>
               <button
-                className="btn btn-sm btn-success"
-                onClick={() => handleAssignMission(m)}
-                title="Assigner cette mission à un expert"
+                className="btn btn-sm btn-outline"
+                onClick={() => setSelectedMission(m)}
+                title={tf('missions.detail_mission', 'تفاصيل المهمة', 'Détail de la mission')}
               >
-                <UserPlus size={14} />
+                <ArrowRight size={14} />
               </button>
-            )}
+              {canAssignMission(m) && (
+                <button
+                  className="btn btn-sm btn-success"
+                  onClick={() => handleAssignMission(m)}
+                  title="Assigner cette mission à un expert"
+                >
+                  <UserPlus size={14} />
+                </button>
+              )}
+            </div>
           </td>
         );
       default:
@@ -700,7 +695,13 @@ export default function MissionsPage() {
                   {filtered.map((m) => {
                     const locale = langIsAr ? 'ar' : 'fr-FR';
                     return (
-                      <tr key={m.id}>
+                      <tr 
+                        key={m.id}
+                        onClick={() => setSelectedMission(m)}
+                        style={{ cursor: 'pointer' }}
+                        className="hover-row"
+                        title={tf('missions.detail_mission', 'انقر لعرض التفاصيل', 'Cliquer pour voir les détails')}
+                      >
                         {columns.map((c) => renderCell(c, m, locale))}
                       </tr>
                     );
@@ -708,147 +709,166 @@ export default function MissionsPage() {
                 </tbody>
               </table>
 
-              {/* Mission Detail Section */}
+              {/* Mission Detail Modal */}
               {selectedMission && (
-                <div
-                  className="mission-detail-panel animate-fade-in"
-                  style={{
-                    marginTop: 24,
-                    padding: '24px',
-                    borderTop: '3px solid var(--primary)',
-                    backgroundColor: 'var(--card-bg)',
-                    borderRadius: '0 0 12px 12px',
-                    boxShadow: '0 -4px 20px rgba(0,0,0,0.05)',
-                    direction: detailDir,
-                  }}
+                <div 
+                  className="modal-overlay" 
+                  onClick={() => setSelectedMission(null)}
+                  style={{ padding: 16 }}
                 >
                   <div
+                    className="modal animate-fade-in"
+                    onClick={e => e.stopPropagation()}
                     style={{
+                      maxWidth: 950,
+                      width: '100%',
+                      maxHeight: '90vh',
                       display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      marginBottom: 20,
+                      flexDirection: 'column',
+                      padding: 0,
+                      overflow: 'hidden',
+                      direction: detailDir,
                     }}
                   >
-                    <h3
+                    <div
                       style={{
-                        margin: 0,
-                        color: 'var(--primary)',
-                        fontSize: 18,
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        flexWrap: 'wrap',
+                        gap: 16,
+                        padding: '20px 24px',
+                        borderBottom: '1px solid var(--border-color)',
+                        flexShrink: 0,
+                        backgroundColor: 'var(--card-bg)',
                       }}
                     >
-                      {tf('missions.detail_mission', 'تفاصيل المهمة', 'Détail de la mission')} :{' '}
-                      {selectedMission.numeroMission}
-                    </h3>
-                    <div style={{ display: 'flex', gap: 10 }}>
-                      <button
-                        className="btn btn-primary"
-                        onClick={() =>
-                          navigate(`/missions/${selectedMission.id}`)
-                        }
-                      >
-                        {tf('missions.open_full', 'فتح المهمة', 'Ouvrir la mission')}{' '}
-                        <ArrowRight size={16} />
-                      </button>
-                      {canAssignMission(selectedMission) && (
-                        <button
-                          className="btn btn-success"
-                          onClick={() => handleAssignMission(selectedMission)}
-                          title="Assigner cette mission à un expert"
-                        >
-                          <UserPlus size={16} />
-                          {' '}
-                          {tf('missions.assign', 'تعيين', 'Assigner')}
-                        </button>
-                      )}
-                      <button
-                        className="btn btn-outline"
-                        onClick={() => setSelectedMission(null)}
-                      >
-                        <X size={16} />
-                      </button>
-                    </div>
-                  </div>
-
-                  <div
-                    style={{
-                      display: 'grid',
-                      gridTemplateColumns:
-                        'repeat(auto-fit, minmax(250px, 1fr))',
-                      gap: 24,
-                      textAlign: detailTextAlign,
-                    }}
-                  >
-                    {/* Colonne 1 : Infos Sinistre */}
-                    <div className="detail-group">
-                      <h4
+                      <h3
                         style={{
-                          fontSize: 14,
-                          textTransform: 'uppercase',
-                          color: 'var(--text-muted)',
-                          marginBottom: 12,
-                          borderBottom: '1px solid var(--border-color)',
-                          paddingBottom: 4,
+                          margin: 0,
+                          color: 'var(--primary)',
+                          fontSize: 18,
                         }}
                       >
-                        Informations Sinistre
-                      </h4>
-                      <div style={{ display: 'grid', gap: 12 }}>
-                        <DetailItem
-                          label={tf('missions.num_mission', 'رقم المهمة', 'N° Mission')}
-                          value={selectedMission.numeroMission}
-                        />
-                        <DetailItem
-                          label={tf('missions.ref_sinistre', 'مرجع الحادث', 'Référence Sinistre')}
-                          value={selectedMission.sinistre?.referenceSinistre || selectedMission.referenceSinistre}
-                        />
-                        <DetailItem
-                          label={tf('missions.date_sinistre', 'تاريخ الحادث', 'Date du sinistre')}
-                          value={
-                            selectedMission.dateSinistre ||
-                            selectedMission.date_sinistre ||
-                            selectedMission.sinistre?.dateSinistre ||
-                            selectedMission.sinistre?.date_sinistre
-                              ? new Date(
-                                  selectedMission.dateSinistre ||
-                                    selectedMission.date_sinistre ||
-                                    selectedMission.sinistre?.dateSinistre ||
-                                    selectedMission.sinistre?.date_sinistre
-                                ).toLocaleDateString(langIsAr ? 'ar' : 'fr-FR')
-                              : '—'
+                        {tf('missions.detail_mission', 'تفاصيل المهمة', 'Détail de la mission')} :{' '}
+                        {selectedMission.numeroMission}
+                      </h3>
+                      <div style={{ display: 'flex', gap: 10 }}>
+                        <button
+                          className="btn btn-primary"
+                          onClick={() =>
+                            navigate(`/missions/${selectedMission.id}`)
                           }
-                        />
-                        <DetailItem
-                          label={tf('missions.assure', 'المؤمَّن', 'Assuré')}
-                          value={selectedMission.nomAssure}
-                          subValue={selectedMission.telephoneAssure}
-                        />
+                        >
+                          {tf('missions.open_full', 'فتح المهمة', 'Ouvrir la mission')}{' '}
+                          <ArrowRight size={16} />
+                        </button>
+                        {canAssignMission(selectedMission) && (
+                          <button
+                            className="btn btn-success"
+                            onClick={() => handleAssignMission(selectedMission)}
+                            title="Assigner cette mission à un expert"
+                          >
+                            <UserPlus size={16} />
+                            {' '}
+                            {tf('missions.assign', 'تعيين', 'Assigner')}
+                          </button>
+                        )}
+                        <button
+                          className="btn btn-outline btn-icon"
+                          onClick={() => setSelectedMission(null)}
+                        >
+                          <X size={16} />
+                        </button>
                       </div>
                     </div>
 
-                    {/* Colonne 2 : Infos Véhicule */}
-                    <div className="detail-group">
-                      <h4
+                    <div
+                      style={{
+                        flex: 1,
+                        overflowY: 'auto',
+                        padding: '24px',
+                        textAlign: detailTextAlign,
+                      }}
+                    >
+                      <div
                         style={{
-                          fontSize: 14,
-                          textTransform: 'uppercase',
-                          color: 'var(--text-muted)',
-                          marginBottom: 12,
-                          borderBottom: '1px solid var(--border-color)',
-                          paddingBottom: 4,
+                          display: 'grid',
+                          gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
+                          gap: 24,
                         }}
                       >
-                        {tf('missions.detail.vehicle', 'المركبة', 'Véhicule')}
-                      </h4>
-                      <div style={{ display: 'grid', gap: 12 }}>
-                        <DetailItem
-                          label={tf('missions.detail.marque_modele', 'الطراز والماركة', 'Marque & Modèle')}
-                          value={`${selectedMission.marqueVehicule || ''} ${selectedMission.modeleVehicule || ''}`}
-                        />
-                        <DetailItem
-                          label={tf('missions.immatriculation', 'الترقيم', 'Immatriculation')}
-                          value={selectedMission.immatriculation}
-                        />
+                      {/* Colonne 1 : Infos Sinistre */}
+                      <div className="detail-group">
+                        <h4
+                          style={{
+                            fontSize: 14,
+                            textTransform: 'uppercase',
+                            color: 'var(--text-muted)',
+                            marginBottom: 12,
+                            borderBottom: '1px solid var(--border-color)',
+                            paddingBottom: 4,
+                          }}
+                        >
+                          {tf('missions.detail.sinistre', 'معلومات الحادث', 'Informations Sinistre')}
+                        </h4>
+                        <div style={{ display: 'grid', gap: 12 }}>
+                          <DetailItem
+                            label={tf('missions.num_mission', 'رقم المهمة', 'N° Mission')}
+                            value={selectedMission.numeroMission}
+                          />
+                          <DetailItem
+                            label={tf('missions.ref_sinistre', 'مرجع الحادث', 'Référence Sinistre')}
+                            value={selectedMission.sinistre?.referenceSinistre || selectedMission.referenceSinistre}
+                          />
+                          <DetailItem
+                            label={tf('missions.date_sinistre', 'تاريخ الحادث', 'Date du sinistre')}
+                            value={
+                              selectedMission.dateSinistre ||
+                              selectedMission.date_sinistre ||
+                              selectedMission.sinistre?.dateSinistre ||
+                              selectedMission.sinistre?.date_sinistre
+                                ? new Date(
+                                    selectedMission.dateSinistre ||
+                                      selectedMission.date_sinistre ||
+                                      selectedMission.sinistre?.dateSinistre ||
+                                      selectedMission.sinistre?.date_sinistre
+                                  ).toLocaleDateString(langIsAr ? 'ar' : 'fr-FR')
+                                : '—'
+                            }
+                          />
+                          <DetailItem
+                            label={tf('missions.assure', 'المؤمَّن', 'Assuré')}
+                            value={selectedMission.nomAssure}
+                            subValue={selectedMission.telephoneAssure}
+                          />
+                        </div>
+                      </div>
+
+                      {/* Colonne 2 : Infos Véhicule */}
+                      <div className="detail-group">
+                        <h4
+                          style={{
+                            fontSize: 14,
+                            textTransform: 'uppercase',
+                            color: 'var(--text-muted)',
+                            marginBottom: 12,
+                            borderBottom: '1px solid var(--border-color)',
+                            paddingBottom: 4,
+                          }}
+                        >
+                          {tf('missions.detail.vehicle', 'المركبة', 'Véhicule')}
+                        </h4>
+                        <div style={{ display: 'grid', gap: 12 }}>
+                          <DetailItem
+                            label={tf('missions.detail.marque_modele', 'الطراز والماركة', 'Marque & Modèle')}
+                            value={`${selectedMission.marqueVehicule || ''} ${selectedMission.modeleVehicule || ''}`}
+                          />
+                          <DetailItem
+                            label={tf('missions.immatriculation', 'الترقيم', 'Immatriculation')}
+                            value={selectedMission.immatriculation}
+                          />
+                        <DetailItem/>
                         <DetailItem
                           label={tf('missions.detail.annee', 'السنة', 'Année')}
                           value={selectedMission.anneeVehicule}
@@ -875,14 +895,16 @@ export default function MissionsPage() {
                           label={tf('missions.parcours', 'المسار', 'Parcours')}
                           value={
                             <span className="badge badge-purple">
-                              {t(`parcours.${selectedMission.parcours}`) ||
-                                selectedMission.parcours}
+                              {tf(`parcours.${selectedMission.parcours}`,
+                                { 'COMPLET': 'كامل', 'SIMPLIFIE': 'مبسّط', 'HONORAIRE': 'أتعاب' }[selectedMission.parcours] || selectedMission.parcours,
+                                { 'COMPLET': 'Complet', 'SIMPLIFIE': 'Simplifié', 'HONORAIRE': 'Honoraire' }[selectedMission.parcours] || selectedMission.parcours
+                              )}
                             </span>
                           }
                         />
                         <DetailItem
                           label={tf('missions.type_mission', 'نوع المهمة', 'Type de mission')}
-                          value={selectedMission.typeMission}
+                          value={selectedMission.typeMission || '—'}
                         />
                         <DetailItem
                           label={tf('missions.detail.statut_actuel', 'الحالة الحالية', 'Statut actuel')}
@@ -891,13 +913,12 @@ export default function MissionsPage() {
                               <span
                                 className={`badge ${STATUS_BADGE[selectedMission.statut]?.cls || 'badge-gray'}`}
                               >
-                                {t(`statuts.${selectedMission.statut}`) ||
-                                  selectedMission.statut}
+                                {statusLabel(selectedMission.statut)}
                               </span>
-                              {selectedMission.enCarence && (
+                              {selectedMission.enCarence && selectedMission.statut !== 'EN_CARENCE' && (
                                 <span className="badge badge-orange">
                                   <AlertTriangle size={10} />{' '}
-                                  {t('common.carence')}
+                                  {tf('common.carence', 'عجز', 'Carence')}
                                 </span>
                               )}
                             </div>
@@ -953,18 +974,7 @@ export default function MissionsPage() {
                         />
                       </div>
                     </div>
-                  </div>
 
-                  {/* Colonne 4 : Liens & motifs */}
-                  <div
-                    style={{
-                      display: 'grid',
-                      gridTemplateColumns:
-                        'repeat(auto-fit, minmax(250px, 1fr))',
-                      gap: 24,
-                      marginTop: 16,
-                    }}
-                  >
                     <div className="detail-group">
                       <h4
                         style={{
@@ -1019,6 +1029,8 @@ export default function MissionsPage() {
                           label={tf('missions.parcours', 'المسار', 'Parcours')}
                           value={selectedMission.parcours || '—'}
                         />
+                      </div>
+                    </div>
                       </div>
                     </div>
                   </div>

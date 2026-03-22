@@ -156,6 +156,10 @@ export const notesAPI = {
     api.get(`/missions/${missionId}/notes-honoraires`),
   create: (missionId, data) =>
     api.post(`/missions/${missionId}/notes-honoraires`, data),
+  delete: (missionId, noteId) =>
+    api.delete(`/missions/${missionId}/notes-honoraires/${noteId}`),
+  deleteById: (noteId) =>
+    api.delete(`/notes-honoraires/${noteId}`),
 };
 
 // --- Frais ---
@@ -255,4 +259,5 @@ export const usersAPI = {
   update: (id, data) => api.put(`users/${id}`, data),
   delete: (id) => api.delete(`users/${id}`),
   toggleActif: (id, actif) => api.patch(`users/${id}/actif`, { actif }),
+  syncKeycloak: () => api.post('users/sync-keycloak'),
 };

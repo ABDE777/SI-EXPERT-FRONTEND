@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 import { notificationsAPI } from '../api';
 import {
   Bell,
-  Mail,
   Smartphone,
   Save,
   Shield,
@@ -62,7 +61,7 @@ export default function NotificationPreferencesPage() {
   const activeChannelsCount = useMemo(() => {
     if (!prefs) return 0;
     return Object.keys(prefs)
-      .filter((key) => key.startsWith('email') || key.startsWith('push'))
+      .filter((key) => key.startsWith('push'))
       .filter((key) => prefs[key] === true).length;
   }, [prefs]);
 
@@ -322,26 +321,6 @@ export default function NotificationPreferencesPage() {
                           gap: 8,
                         }}
                       >
-                        <Mail size={16} color="var(--text-muted)" />
-                        {t('notifications.preferences.table.email')}
-                      </div>
-                    </th>
-                    <th
-                      scope="col"
-                      style={{
-                        textAlign: 'center',
-                        width: 140,
-                        padding: '16px 12px',
-                      }}
-                    >
-                      <div
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          gap: 8,
-                        }}
-                      >
                         <Smartphone size={16} color="var(--text-muted)" />
                         {t('notifications.preferences.table.push')}
                       </div>
@@ -397,20 +376,6 @@ export default function NotificationPreferencesPage() {
                             </div>
                           </div>
                         </div>
-                      </td>
-                      <td style={{ textAlign: 'center', padding: '20px 12px' }}>
-                        <label className="switch-container">
-                          <input
-                            type="checkbox"
-                            id={`email-${key}`}
-                            name={`email-${key}`}
-                            className="switch-input"
-                            aria-label={`${t('notifications.preferences.table.email')} - ${key}`}
-                            checked={!!prefs[`email${key}`]}
-                            onChange={() => handleToggle(`email${key}`)}
-                          />
-                          <span className="switch-slider"></span>
-                        </label>
                       </td>
                       <td style={{ textAlign: 'center', padding: '20px 12px' }}>
                         <label className="switch-container">

@@ -251,6 +251,8 @@
     "subtitle": "Billing management",
     "create_title": "Create a fee note",
     "mission_id_label": "Closed mission ID",
+    "select_mission": "Select a mission",
+    "mission_placeholder": "Ex: MIS-DEMO3-001",
     "create_btn": "Create",
     "my_notes": "My fee notes",
     "no_notes": "No fee notes",
@@ -263,7 +265,11 @@
     "statut": "Status",
     "date_emission": "Issue Date",
     "date_reglement": "Payment Date",
-    "gerer_frais": "Manage fees"
+    "gerer_frais": "Manage fees",
+    "new_note": "New Note",
+    "emises": "Issued",
+    "reglees": "Paid",
+    "impayees": "Unpaid"
   },
   "notif": {
     "all_read": "All caught up",
@@ -276,8 +282,6 @@
     "save": "Save",
     "submit": "Submit",
     "confirm": "Confirm",
-    "create": "Create",
-    "update": "Update",
     "delete": "Delete",
     "edit": "Edit",
     "close": "Close",
@@ -329,7 +333,11 @@
     "CLOTUREE": "Closed",
     "EMISE": "Issued",
     "REGLEE": "Paid",
-    "IMPAYEE": "Unpaid"
+    "IMPAYEE": "Unpaid",
+    "NON_REGLEE": "Unpaid",
+    "EN_ATTENTE": "Pending",
+    "PARTIELLEMENT_REGLEE": "Partially Paid",
+    "ANNULEE": "Cancelled"
   },
   "type_mission": {
     "EXPERTISE_AVANT": "Pre-Repair Expertise",
@@ -392,6 +400,7 @@
   "users": {
     "title": "Users",
     "subtitle": "User administration",
+    "sync_btn": "Sync with Keycloak",
     "add_btn": "Add user",
     "search_placeholder": "Search a user...",
     "all_roles": "All roles",

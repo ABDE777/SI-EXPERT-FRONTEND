@@ -19,6 +19,7 @@ import {
   UserX,
   Save,
   X,
+  RefreshCw,
 } from 'lucide-react';
 
 export default function UserManagementPage() {
@@ -242,6 +243,19 @@ export default function UserManagementPage() {
     }
   };
 
+  const handleSyncKeycloak = async () => {
+    try {
+      setLoading(true);
+      await usersAPI.syncKeycloak();
+      showSuccess('Synchronisation avec Keycloak terminée');
+      loadUsers();
+    } catch (err) {
+      showError(err.response?.data?.message || 'Erreur lors de la synchronisation');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const getRoleBadgeClass = (role) => {
     switch (role?.toLowerCase()) {
       case 'admin':
@@ -279,10 +293,16 @@ export default function UserManagementPage() {
               'Gérez les comptes utilisateurs et les rôles'}
           </p>
         </div>
-        <button className="btn btn-primary" onClick={() => openForm()}>
-          <PlusCircle size={16} />
-          {t('users.add_btn') || 'Ajouter un utilisateur'}
-        </button>
+        <div style={{ display: 'flex', gap: 12 }}>
+          <button className="btn btn-outline" onClick={handleSyncKeycloak} disabled={loading}>
+            <RefreshCw size={16} className={loading ? 'loading-spin' : ''} />
+            {t('users.sync_btn') || 'Synchroniser'}
+          </button>
+          <button className="btn btn-primary" onClick={() => openForm()}>
+            <PlusCircle size={16} />
+            {t('users.add_btn') || 'Ajouter un utilisateur'}
+          </button>
+        </div>
       </div>
 
       {/* Filters */}

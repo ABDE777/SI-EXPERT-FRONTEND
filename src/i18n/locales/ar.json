@@ -247,6 +247,8 @@
     "subtitle": "إدارة الفوترة",
     "create_title": "إنشاء مذكرة أتعاب",
     "mission_id_label": "معرّف المهمة المغلقة",
+    "select_mission": "اختر مهمة",
+    "mission_placeholder": "مثال: MIS-DEMO3-001",
     "create_btn": "إنشاء",
     "my_notes": "مذكرات أتعابي",
     "no_notes": "لا توجد مذكرات أتعاب",
@@ -259,7 +261,11 @@
     "statut": "الحالة",
     "date_emission": "تاريخ الإصدار",
     "date_reglement": "تاريخ التسوية",
-    "gerer_frais": "إدارة الأتعاب"
+    "gerer_frais": "إدارة الأتعاب",
+    "new_note": "مذكرة جديدة",
+    "emises": "مُصدرة",
+    "reglees": "مسددة",
+    "impayees": "غير مدفوعة"
   },
   "notif": {
     "all_read": "كل شيء مقروء",

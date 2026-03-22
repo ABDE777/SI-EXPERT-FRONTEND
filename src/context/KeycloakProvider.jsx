@@ -10,6 +10,7 @@ import { useDispatch } from 'react-redux';
 import Keycloak from 'keycloak-js';
 import { keycloakConfig } from '../config/keycloak';
 import { setUser } from '../store/slices/authSlice';
+import api from '../api';
 
 const KeycloakContext = createContext(null);
 
@@ -70,7 +71,7 @@ export const KeycloakProvider = ({ children }) => {
 
           setUserState(userInfo);
 
-          // (dev only) store token
+          // (dev only) store token - MUST BE BEFORE ANY SYNC/API CALL
           localStorage.setItem('token', kc.token);
           localStorage.setItem('user', JSON.stringify(userInfo));
 
@@ -83,33 +84,27 @@ export const KeycloakProvider = ({ children }) => {
           );
 
           // 🔄 SYNC USER WITH DATABASE
-          // This ensures the user exists in DB for business data (missions, notes, etc.)
+          // Use the central api instance to ensure consistent prefixing and headers
           try {
-            const response = await fetch('http://localhost:8081/api/auth/sync', {
-              method: 'POST',
-              headers: {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${kc.token}`,
-              },
-              body: JSON.stringify({
-                keycloakId: kc.tokenParsed?.sub,
-                email: kc.tokenParsed?.email,
-                nom: kc.tokenParsed?.family_name || '',
-                prenom: kc.tokenParsed?.given_name || '',
-                username: kc.tokenParsed?.preferred_username || '',
-                roles: roles,
-              }),
-            });
+            const syncPayload = {
+              keycloakId: kc.tokenParsed?.sub,
+              email: kc.tokenParsed?.email,
+              nom: kc.tokenParsed?.family_name || 'Expert',
+              prenom: kc.tokenParsed?.given_name || 'SansNom',
+              username: kc.tokenParsed?.preferred_username || '',
+              roles: roles,
+            };
 
-            if (response.ok) {
-              const result = await response.json();
-              console.log('✅ User synced with database:', result.data);
+            const response = await api.post('/auth/sync', syncPayload);
+            
+            if (response && response.success) {
+              console.log('✅ User synced with database:', response.data);
               
-              // Update user state with DB user ID (important for foreign keys)
-              if (result.data?.id) {
+              // Update user state with DB user ID
+              if (response.data?.id) {
                 const dbUserInfo = {
                   ...userInfo,
-                  dbId: result.data.id, // Database UUID for foreign keys
+                  dbId: response.data.id,
                 };
                 setUserState(dbUserInfo);
                 localStorage.setItem('user', JSON.stringify(dbUserInfo));
@@ -119,7 +114,6 @@ export const KeycloakProvider = ({ children }) => {
             }
           } catch (syncError) {
             console.error('❌ Error syncing user with database:', syncError);
-            // Don't block login if sync fails
           }
 
           // Clean URL after login

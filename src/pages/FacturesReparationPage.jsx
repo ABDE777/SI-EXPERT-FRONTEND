@@ -39,6 +39,7 @@ export default function FacturesReparationPage() {
   const [uploading, setUploading] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [filterMission, setFilterMission] = useState('');
+  const [confirmDeleteFacture, setConfirmDeleteFacture] = useState(null);
 
   const tf = (key, ar, fr) => {
     const val = t(key);
@@ -61,9 +62,13 @@ export default function FacturesReparationPage() {
       // Validate UUID format
       const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
       
-      const validMissions = Array.isArray(missionsRes.data) 
-        ? missionsRes.data.filter(mission => mission.id && uuidRegex.test(mission.id))
-        : [];
+      // Mission data might be paginated (missionsRes.data.content) or a direct list
+      const missionsList = missionsRes.data.content || (Array.isArray(missionsRes.data) ? missionsRes.data : []);
+      
+      const validMissions = missionsList.filter(mission => 
+        mission.id && uuidRegex.test(mission.id) &&
+        ['ACCEPTEE', 'EN_COURS', 'CLOTUREE'].includes(mission.statut)
+      );
       
       const validFactures = Array.isArray(facturesRes.data) 
         ? facturesRes.data.filter(facture => 
@@ -148,8 +153,6 @@ export default function FacturesReparationPage() {
   };
 
   const handleDelete = async (facture) => {
-    if (!window.confirm('Êtes-vous sûr de vouloir supprimer cette facture ?')) return;
-    
     // Validate UUID format
     const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
     if (!uuidRegex.test(facture.missionId) || !uuidRegex.test(facture.id)) {
@@ -160,6 +163,7 @@ export default function FacturesReparationPage() {
     try {
       await facturesReparationAPI.delete(facture.missionId, facture.id);
       showSuccess('Facture supprimée avec succès');
+      setConfirmDeleteFacture(null);
       loadData();
     } catch (error) {
       showError('Erreur lors de la suppression');
@@ -337,7 +341,7 @@ export default function FacturesReparationPage() {
                         </button>
                         <button
                           className="btn btn-sm btn-danger"
-                          onClick={() => handleDelete(facture)}
+                          onClick={() => setConfirmDeleteFacture(facture)}
                           title={tf('common.delete', 'حذف', 'Supprimer')}
                         >
                           <Trash2 size={14} />
@@ -465,6 +469,45 @@ export default function FacturesReparationPage() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Professional Delete Confirmation Modal */}
+      {confirmDeleteFacture && (
+        <div className="modal-overlay" onClick={() => setConfirmDeleteFacture(null)}>
+          <div className="modal" onClick={e => e.stopPropagation()} style={{ maxWidth: 420 }}>
+            <div style={{ padding: '32px 28px 24px', textAlign: 'center' }}>
+              <div style={{ width: 64, height: 64, borderRadius: '50%', background: 'rgba(239,68,68,0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 20px' }}>
+                <Trash2 size={28} style={{ color: '#ef4444' }} />
+              </div>
+              
+              <h3 style={{ margin: '0 0 8px', fontSize: 18, fontWeight: 700 }}>
+                {tf('factures.delete_confirm_title', 'حذف الفاتورة؟', 'Supprimer la facture ?')}
+              </h3>
+              <p style={{ margin: '0 0 8px', color: 'var(--color-muted, #6b7280)', fontSize: 14 }}>
+                {tf('factures.delete_desc', 'هذا الإجراء لا يمكن التراجع عنه. الفاتورة', 'Cette action est irréversible. La facture')}
+              </p>
+              <p style={{ margin: '0 0 24px' }}>
+                <strong style={{ color: 'var(--color-primary, #4f46e5)' }}>
+                  #{confirmDeleteFacture.id?.substring(0, 8)}
+                </strong>
+                {' '}—{' '}
+                <span style={{ color: 'var(--color-muted, #6b7280)', fontSize: 13 }}>
+                  {confirmDeleteFacture.mission?.numeroMission || ''}
+                </span>
+              </p>
+              
+              <div style={{ display: 'flex', gap: 12, justifyContent: 'center' }}>
+                <button className="btn btn-outline" onClick={() => setConfirmDeleteFacture(null)} style={{ minWidth: 110 }}>
+                  {tf('common.cancel', 'إلغاء', 'Annuler')}
+                </button>
+                <button className="btn btn-danger" onClick={() => handleDelete(confirmDeleteFacture)} style={{ minWidth: 110 }}>
+                  <Trash2 size={14} style={{ marginRight: 6 }} />
+                  {tf('common.delete', 'حذف', 'Supprimer')}
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       )}

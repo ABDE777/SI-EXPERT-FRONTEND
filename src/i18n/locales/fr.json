@@ -247,6 +247,8 @@
     "subtitle": "Gestion de la facturation",
     "create_title": "Créer une note d'honoraire",
     "mission_id_label": "ID de la mission clôturée",
+    "select_mission": "Sélectionnez une mission",
+    "mission_placeholder": "Ex: MIS-DEMO3-001",
     "create_btn": "Créer",
     "my_notes": "Mes notes d'honoraires",
     "no_notes": "Aucune note d'honoraire",
@@ -259,7 +261,11 @@
     "statut": "Statut",
     "date_emission": "Date Émission",
     "date_reglement": "Date Règlement",
-    "gerer_frais": "Gérer les frais"
+    "gerer_frais": "Gérer les frais",
+    "new_note": "Nouvelle Note",
+    "emises": "Émises",
+    "reglees": "Réglées",
+    "impayees": "Impayées"
   },
   "notif": {
     "all_read": "Tout est lu",
@@ -368,7 +374,11 @@
     "CLOTUREE": "Clôturée",
     "EMISE": "Émise",
     "REGLEE": "Réglée",
-    "IMPAYEE": "Impayée"
+    "IMPAYEE": "Impayée",
+    "NON_REGLEE": "Non Réglée",
+    "EN_ATTENTE": "En Attente",
+    "PARTIELLEMENT_REGLEE": "Partiellement Réglée",
+    "ANNULEE": "Annulée"
   },
   "type_mission": {
     "EXPERTISE_AVANT": "Expertise Avant",
@@ -431,6 +441,7 @@
   "users": {
     "title": "Utilisateurs",
     "subtitle": "Administration des utilisateurs",
+    "sync_btn": "Synchroniser",
     "add_btn": "Ajouter un utilisateur",
     "search_placeholder": "Rechercher un utilisateur...",
     "all_roles": "Tous les rôles",
