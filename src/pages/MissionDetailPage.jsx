@@ -246,8 +246,10 @@ export default function MissionDetailPage() {
       const accepter = async (signaler = false) => {
         setActionLoading(true); setActionError('');
         try {
-          const r = await missionsAPI.accepter(id, signaler);
-          setMission(r.data);
+          await missionsAPI.accepter(id, signaler);
+          // Refetch to get the proper DTO layout instead of raw entity
+          const freshMission = await missionsAPI.getMission(id);
+          setMission(freshMission.data);
           showSuccess(signaler ? 'Mission acceptée et signalée' : 'Mission acceptée avec succès');
         }
         catch (e) {
@@ -261,8 +263,11 @@ export default function MissionDetailPage() {
         if (!motif.trim()) { setActionError(t('mission_detail.modal_refus.motif_label')); return; }
         setActionLoading(true); setActionError('');
         try {
-          const r = await missionsAPI.refuser(id, motif);
-          setMission(r.data); setRefuseOpen(false); setMotif('');
+          await missionsAPI.refuser(id, motif);
+          // Refetch to get the proper DTO layout
+          const freshMission = await missionsAPI.getMission(id);
+          setMission(freshMission.data); 
+          setRefuseOpen(false); setMotif('');
           showSuccess('Mission refusée avec succès');
         } catch (e) {
           setActionError(e.response?.data?.message || 'Erreur');
@@ -283,8 +288,10 @@ export default function MissionDetailPage() {
         }
         setAssignExpertLoading(true);
         try {
-          const r = await missionsAPI.affecter(id, selectedExpertId);
-          setMission(r.data);
+          await missionsAPI.affecter(id, selectedExpertId);
+          // Refetch to get the proper DTO layout
+          const freshMission = await missionsAPI.getMission(id);
+          setMission(freshMission.data);
           showSuccess('Expert affecté avec succès');
           setAssignExpertModalOpen(false);
         } catch (e) {
@@ -601,9 +608,14 @@ export default function MissionDetailPage() {
       if (!mission) return <div className="page" style={{ direction: pageDir, textAlign: pageAlign }}><div className="empty-state">{t('common.not_found')}</div></div>;
 
       const badgeCls = STATUT_BADGE[mission.statut] || 'badge-gray';
-      const isExpert = (user?.role || '').toLowerCase() === 'expert';
-      const isAdmin = (user?.role || '').toLowerCase() === 'admin';
-      const isAssignedExpert = isExpert && mission.expertId && user?.id === mission.expertId;
+      const isExpert = (user?.role || '').toLowerCase() === 'expert' || (user?.roles || []).includes('expert');
+      const isAdmin = (user?.role || '').toLowerCase() === 'admin' || (user?.roles || []).includes('admin');
+      
+      // Allow matching by user's DB ID or Keycloak Subject ID against the DB's expertId or expert.id (if it's an entity object)
+      const currentUserId = user?.dbId || user?.id; // Prefer DB ID set by KeycloakProvider
+      const missionExpertId = mission.expertId || mission.expert?.id;
+      const isAssignedExpert = isExpert && missionExpertId && String(currentUserId) === String(missionExpertId);
+      
       const canAction = isAssignedExpert && mission.statut === 'NOUVELLE';
       const canEdit = isAssignedExpert;
 
