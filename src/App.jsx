@@ -59,7 +59,7 @@ function AppContent() {
             <Route
               path="missions/new"
               element={
-                <ProtectedRoute requiredRoles={PagePermissions.MISSIONS}>
+                <ProtectedRoute requiredRoles={['admin', 'gestionnaire']}>
                   <CreateMissionPage />
                 </ProtectedRoute>
               }

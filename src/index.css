@@ -1123,5 +1123,34 @@ tbody tr:hover { background: #fafaf9; }
 /* Already handled above - keeping for compatibility */
 [dir="rtl"] .lang-option-label { text-align: right; }
 
+/* Filter Pills for Photos Gallery */
+.filter-pill {
+  padding: 6px 14px;
+  border-radius: 20px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  outline: none;
+}
 
+.filter-pill:hover {
+  border-color: var(--primary-color);
+  color: var(--primary-color);
+  background: rgba(var(--primary-rgb), 0.05);
+}
 
+.filter-pill.active {
+  background: var(--primary-color);
+  color: #fff;
+  border-color: var(--primary-color);
+  box-shadow: 0 4px 12px rgba(var(--primary-rgb), 0.2);
+}
+
+.filter-pill.small {
+  padding: 4px 10px;
+  font-size: 11px;
+}

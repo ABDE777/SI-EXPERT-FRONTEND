@@ -15,6 +15,8 @@ import {
   PlusCircle,
   UserPlus,
   Check,
+  Bell,
+  XCircle,
 } from 'lucide-react';
 import { showError, showSuccess } from '../components/Notification';
 import { useSelector } from 'react-redux';
@@ -27,6 +29,7 @@ const STATUS_BADGE = {
   EN_COURS: { cls: 'badge-purple' },
   EN_CARENCE: { cls: 'badge-orange' },
   CLOTUREE: { cls: 'badge-gray' },
+  ANNULEE: { cls: 'badge-red' },
 };
 
 function DetailItem({ label, value, subValue }) {
@@ -77,16 +80,30 @@ export default function MissionsPage() {
       statut === 'EN_COURS' ? 'En cours' :
       statut === 'REFUSEE' ? 'Refusée' :
       statut === 'EN_CARENCE' ? 'En carence' :
+      statut === 'ANNULEE' ? 'Annulée' :
       statut === 'CLOTUREE' ? 'Clôturée' : statut
     );
 
-  // Check if user can assign missions (manager or admin) and mission has no expert
-  const canAssignMission = (mission) => {
-    return user?.role && 
-           ['gestionnaire', 'admin'].includes(user.role) && 
-           !mission.expertId && 
-           !mission.expert_id;
+  // Helper for consistent role extraction
+  const getRole = () => {
+    const role = user?.role || (Array.isArray(user?.roles) ? user.roles[0] : '') || '';
+    return role.toString().toLowerCase().replace('role_', '');
   };
+
+  // Check if user can assign missions (only gestionnaire)
+  const canAssignMission = (mission) => {
+    return ['gestionnaire'].includes(getRole());
+  };
+
+  const canRelancerMission = (mission) => {
+    return ['gestionnaire', 'admin'].includes(getRole());
+  };
+
+  const canAnnulerMission = (mission) => {
+    return ['admin'].includes(getRole());
+  };
+
+  const canCreateMission = ['gestionnaire', 'admin'].includes(getRole());
 
   const columns = [
     'ref',
@@ -204,11 +221,31 @@ export default function MissionsPage() {
               </button>
               {canAssignMission(m) && (
                 <button
-                  className="btn btn-sm btn-success"
+                  className={`btn btn-sm ${(m.expertId || m.expert_id) ? 'btn-outline-primary' : 'btn-success'}`}
                   onClick={() => handleAssignMission(m)}
-                  title="Assigner cette mission à un expert"
+                  title={(m.expertId || m.expert_id) ? tf('missions.reassigner', 'إعادة تعيين', 'Réaffecter') : tf('missions.assigner', 'تعيين', 'Assigner')}
                 >
                   <UserPlus size={14} />
+                </button>
+              )}
+              {canRelancerMission(m) && m.expertId && m.statut !== 'CLOTUREE' && m.statut !== 'ANNULEE' && (
+                 <button
+                   className="btn btn-sm btn-outline-warning"
+                   onClick={() => handleRelancer(m.id)}
+                   title={tf('missions.relancer', 'تذكير الخبير', 'Relancer l\'expert')}
+                   style={{ color: '#f59e0b', borderColor: '#f59e0b' }}
+                 >
+                   <Bell size={14} />
+                 </button>
+              )}
+              {canAnnulerMission(m) && m.statut !== 'CLOTUREE' && m.statut !== 'ANNULEE' && (
+                <button
+                  className="btn btn-sm btn-outline-danger"
+                  onClick={() => handleAnnuler(m.id)}
+                  title={tf('missions.annuler', 'إلغاء المهمة', 'Annuler la mission')}
+                  style={{ color: '#ef4444', borderColor: '#ef4444' }}
+                >
+                  <XCircle size={14} />
                 </button>
               )}
             </div>
@@ -237,6 +274,7 @@ export default function MissionsPage() {
   const [experts, setExperts] = useState([]);
   const [selectedExpert, setSelectedExpert] = useState('');
   const [assigningMission, setAssigningMission] = useState(null);
+  const [assignMotif, setAssignMotif] = useState('');
 
   // Advanced search filters
   const [filters, setFilters] = useState({
@@ -307,6 +345,7 @@ export default function MissionsPage() {
   const handleAssignMission = (mission) => {
     setAssigningMission(mission);
     setSelectedExpert('');
+    setAssignMotif('');
     setShowAssignModal(true);
     loadExperts();
   };
@@ -314,17 +353,29 @@ export default function MissionsPage() {
   // Confirm assignment
   const confirmAssignment = async () => {
     if (!selectedExpert || !assigningMission) return;
+    const isReassign = !!(assigningMission.expertId || assigningMission.expert_id);
+    
+    if (isReassign && !assignMotif.trim()) {
+      showError('Le motif est requis pour une réaffectation.');
+      return;
+    }
 
     try {
-      await missionsAPI.affecter(assigningMission.id, selectedExpert);
-      showSuccess('Mission assignée avec succès');
+      if (isReassign) {
+        await missionsAPI.reassign(assigningMission.id, { expertId: selectedExpert, motif: assignMotif });
+        showSuccess('Mission réaffectée avec succès');
+      } else {
+        await missionsAPI.affecter(assigningMission.id, selectedExpert);
+        showSuccess('Mission assignée avec succès');
+      }
       setShowAssignModal(false);
       setSelectedExpert('');
+      setAssignMotif('');
       setAssigningMission(null);
       load(); // Reload missions to show updated assignment
     } catch (err) {
       console.error('Assignment error:', err);
-      showError('Erreur lors de l\'assignation de la mission');
+      showError(isReassign ? 'Erreur lors de la réaffectation de la mission' : 'Erreur lors de l\'assignation de la mission');
     }
   };
 
@@ -402,6 +453,28 @@ export default function MissionsPage() {
       .catch((err) => showError('Erreur lors du refus de la mission'));
   };
 
+  const handleRelancer = (id) => {
+    missionsAPI
+      .relancer(id)
+      .then((res) => {
+        showSuccess(res.message || 'Relance envoyée avec succès');
+      })
+      .catch((err) => showError('Erreur lors de la relance'));
+  };
+
+  const handleAnnuler = (id) => {
+    if (!window.confirm(tf('missions.confirm_annuler', 'هل أنت متأكد من إلغاء هذه المهمة؟', 'Voulez-vous vraiment annuler cette mission ?')))
+      return;
+    missionsAPI
+      .annuler(id)
+      .then(() => {
+        showSuccess('Mission annulée avec succès');
+        load();
+        if (selectedMission?.id === id) setSelectedMission(null);
+      })
+      .catch((err) => showError('Erreur lors de l\'annulation'));
+  };
+
   const filtered = Array.isArray(missions)
     ? missions.filter((m) => {
         const inBucket =
@@ -466,10 +539,12 @@ export default function MissionsPage() {
           <h1>{tf('missions.title', 'المهام', 'Missions')}</h1>
           <p>{tf('missions.subtitle', 'إدارة ملفات الخبرة', 'Gestion de vos dossiers d\'expertise')}</p>
         </div>
-        <button className="btn btn-primary" onClick={() => navigate('/missions/new')}>
-          <PlusCircle size={16} />
-          {tf('missions.add_btn', 'إضافة مهمة', 'Ajouter une mission')}
-        </button>
+        {canCreateMission && (
+          <button className="btn btn-primary" onClick={() => navigate('/missions/new')}>
+            <PlusCircle size={16} />
+            {tf('missions.add_btn', 'إضافة مهمة', 'Ajouter une mission')}
+          </button>
+        )}
       </div>
 
       <div className="search-bar">
@@ -774,6 +849,29 @@ export default function MissionsPage() {
                             {tf('missions.assign', 'تعيين', 'Assigner')}
                           </button>
                         )}
+                        {canAssignMission(selectedMission) && selectedMission.expertId && selectedMission.statut !== 'CLOTUREE' && selectedMission.statut !== 'ANNULEE' && (
+                          <button
+                            className="btn btn-warning"
+                            onClick={() => handleRelancer(selectedMission.id)}
+                            title={tf('missions.relancer', 'تذكير الخبير', 'Relancer l\'expert')}
+                            style={{ backgroundColor: '#f59e0b', borderColor: '#f59e0b', color: 'white' }}
+                          >
+                            <Bell size={16} />
+                            {' '}
+                            {tf('missions.relancer_short', 'تذكير', 'Relancer')}
+                          </button>
+                        )}
+                        {canAssignMission(selectedMission) && selectedMission.statut !== 'CLOTUREE' && selectedMission.statut !== 'ANNULEE' && (
+                          <button
+                            className="btn btn-danger"
+                            onClick={() => handleAnnuler(selectedMission.id)}
+                            title={tf('missions.annuler', 'إلغاء المهمة', 'Annuler la mission')}
+                          >
+                            <XCircle size={16} />
+                            {' '}
+                            {tf('missions.annuler_short', 'إلغاء', 'Annuler')}
+                          </button>
+                        )}
                         <button
                           className="btn btn-outline btn-icon"
                           onClick={() => setSelectedMission(null)}
@@ -1068,7 +1166,10 @@ export default function MissionsPage() {
           >
             <div className="card-header">
               <h3>
-                {tf('missions.assign_title', 'تعيين خبير', 'Assigner un expert')}
+                {(assigningMission?.expertId || assigningMission?.expert_id) ? 
+                  tf('missions.reassign_title', 'إعادة تعيين خبير', 'Réaffecter un expert') : 
+                  tf('missions.assign_title', 'تعيين خبير', 'Assigner un expert')
+                }
               </h3>
               <button
                 className="btn btn-outline"
@@ -1121,6 +1222,28 @@ export default function MissionsPage() {
                 </select>
               </div>
 
+              { (assigningMission?.expertId || assigningMission?.expert_id) ? (
+              <div style={{ marginBottom: 16 }}>
+                <label
+                  style={{
+                    display: 'block',
+                    marginBottom: 8,
+                    fontWeight: 500,
+                  }}
+                >
+                  {tf('missions.reassign_motif', 'سبب التغيير', 'Motif de réaffectation (obligatoire)')} *:
+                </label>
+                <textarea
+                  className="form-control"
+                  rows="2"
+                  value={assignMotif}
+                  onChange={(e) => setAssignMotif(e.target.value)}
+                  style={{ width: '100%', resize: 'vertical' }}
+                  placeholder="Ex: Refus de l'expert, retard important, expert indisponible..."
+                />
+              </div>
+              ) : null }
+
               <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
                 <button
                   className="btn btn-outline"
@@ -1135,10 +1258,12 @@ export default function MissionsPage() {
                 <button
                   className="btn btn-primary"
                   onClick={confirmAssignment}
-                  disabled={!selectedExpert}
+                  disabled={!selectedExpert || ((assigningMission?.expertId || assigningMission?.expert_id) && !assignMotif.trim())}
                 >
                   <Check size={16} style={{ marginRight: 8 }} />
-                  {tf('missions.confirm_assign', 'تأكيد التعيين', 'Confirmer l\'assignation')}
+                  {(assigningMission?.expertId || assigningMission?.expert_id) ? 
+                    tf('missions.confirm_reassign', 'تأكيد إعادة التعيين', 'Confirmer la réaffectation') : 
+                    tf('missions.confirm_assign', 'تأكيد التعيين', 'Confirmer l\'assignation')}
                 </button>
               </div>
             </div>

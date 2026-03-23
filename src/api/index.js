@@ -74,10 +74,16 @@ export const missionsAPI = {
   refuser: (id, motif) => api.post(`missions/${id}/refuser`, { motif }),
   affecter: (id, expertId) =>
     api.post(`missions/${id}/affecter`, { expertId }),
+  reassign: (id, data) =>
+    api.post(`missions/${id}/reassign`, data),
+  annuler: (id) => api.post(`missions/${id}/annuler`),
+  relancer: (id) => api.post(`missions/${id}/relancer`),
 };
 
 export const timelineAPI = {
   getTimelines: (missionId) => api.get(`/missions/${missionId}/timelines`),
+  getByMission: (missionId) => api.get(`/missions/${missionId}/timelines`),
+  init: (missionId) => api.post(`/missions/${missionId}/timelines/init`),
 };
 
 // --- Photos ---
@@ -261,3 +267,5 @@ export const usersAPI = {
   toggleActif: (id, actif) => api.patch(`users/${id}/actif`, { actif }),
   syncKeycloak: () => api.post('users/sync-keycloak'),
 };
+
+

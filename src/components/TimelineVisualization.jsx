@@ -1,31 +1,68 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CheckCircle, Circle, Clock, AlertTriangle, Calendar } from 'lucide-react';
+import { CheckCircle, Circle, Clock, AlertTriangle, Calendar, RefreshCw } from 'lucide-react';
+import { timelineAPI } from '../api';
 
-export default function TimelineVisualization({ timelines }) {
+export default function TimelineVisualization({ timelines, missionId, onRefresh }) {
   const { t, i18n } = useTranslation();
+  const [loading, setLoading] = useState(false);
   const langIsAr = (i18n.language || '').toLowerCase().startsWith('ar');
 
-  // 🔍 DÉBOGAGE: Afficher ce qui est reçu
-  console.log('📋 Timeline Debug - timelines reçu:', timelines);
-  if (timelines && timelines.length > 0) {
-    console.log('📋 Timeline Debug - timeline[0]:', timelines[0]);
-    console.log('📋 Timeline Debug - etapes:', timelines[0].etapes);
-    console.log('📋 Timeline Debug - nombre étapes:', timelines[0].etapes?.length || 0);
-  }
+
 
   const tf = (key, ar, fr) => {
     const val = t(key);
     return (val && val !== key) ? val : (langIsAr ? ar : fr);
   };
 
+  const handleInit = async () => {
+    if (!missionId) return;
+    setLoading(true);
+    try {
+      await timelineAPI.init(missionId);
+      if (onRefresh) onRefresh();
+    } catch (err) {
+      console.error('Failed to init timeline:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   if (!timelines || timelines.length === 0) {
     return (
       <div className="card">
-        <div className="card-body" style={{ textAlign: 'center', padding: '40px' }}>
-          <Clock size={48} style={{ color: 'var(--text-secondary)', opacity: 0.5 }} />
-          <p style={{ marginTop: '16px', color: 'var(--text-secondary)' }}>
-            {tf('mission_detail.timeline_tab.no_data', 'لا توجد بيانات الجدول الزمني', 'Aucune donnée de timeline')}
+        <div className="card-body" style={{ textAlign: 'center', padding: '60px 40px' }}>
+          <div style={{ 
+            width: 80, 
+            height: 80, 
+            borderRadius: '50%', 
+            background: 'var(--bg-secondary)', 
+            display: 'flex', 
+            alignItems: 'center', 
+            justifyContent: 'center',
+            margin: '0 auto 20px'
+          }}>
+            <Clock size={40} style={{ color: 'var(--text-muted)', opacity: 0.5 }} />
+          </div>
+          <h3 style={{ fontSize: 18, marginBottom: 8 }}>
+            {tf('mission_detail.timeline_tab.no_data_title', 'تعقب غير متوفر', 'Suivi non disponible')}
+          </h3>
+          <p style={{ color: 'var(--text-secondary)', marginBottom: 24, maxWidth: 400, margin: '0 auto 24px' }}>
+            {tf('mission_detail.timeline_tab.no_data_desc', 'هذه المهمة ليس لها جدول زمني بعد. يمكنك إنشاؤه الآن.', 'Cette mission n\'a pas encore de chronologie. Vous pouvez l\'initialiser maintenant.')}
           </p>
+          <button 
+            className="btn btn-primary" 
+            onClick={handleInit} 
+            disabled={loading || !missionId}
+            style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}
+          >
+            {loading ? (
+              <span className="loading-spin" style={{ width: 16, height: 16 }} />
+            ) : (
+              <RefreshCw size={16} />
+            )}
+            {tf('mission_detail.timeline_tab.init_btn', 'إنشاء الجدول الزمني', 'Initialiser le suivi')}
+          </button>
         </div>
       </div>
     );

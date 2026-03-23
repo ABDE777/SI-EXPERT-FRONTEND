@@ -3,7 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useSelector } from 'react-redux';
 import { selectUser } from '../store/slices/authSlice';
-import { Calendar, UploadCloud, FileText, Trash2, Edit, Plus, Search, Filter, X, ChevronDown, Building2, Upload } from 'lucide-react';
+import { Calendar, UploadCloud, FileText, Trash2, Edit, Plus, Search, Filter, X, ChevronDown, Building2, Upload, Download } from 'lucide-react';
 import { missionsAPI, documentsAPI, photosAPI, devisAPI, rapportsAPI, garagesAPI, expertiseAvantAPI, expertiseContradictoireAPI, arbitrageAPI, timelineAPI, usersAPI, facturesReparationAPI } from '../api';
 import api from '../api';
 import { showSuccess, showError, showConfirm } from '../components/Notification';
@@ -14,12 +14,12 @@ import TimelineVisualization from '../components/TimelineVisualization';
 import {
   ArrowLeft, AlertTriangle, CheckCircle, XCircle,
   Car, ClipboardList, Camera, Image,
-  PlusCircle, Briefcase, Save, Check
+  PlusCircle, Briefcase, Save, Check, UserPlus, Bell
 } from 'lucide-react';
 
     const STATUT_BADGE = {
       NOUVELLE: 'badge-blue', ACCEPTEE: 'badge-green', REFUSEE: 'badge-red',
-      EN_COURS: 'badge-purple', CLOTUREE: 'badge-gray',
+      EN_COURS: 'badge-purple', CLOTUREE: 'badge-gray', ANNULEE: 'badge-red',
     };
 
 export default function MissionDetailPage() {
@@ -103,7 +103,7 @@ export default function MissionDetailPage() {
         demanderExpertiseContradictoire: false,
       });
       const [devisLoading, setDevisLoading] = useState(false);
-      const [devisSubTab, setDevisSubTab] = useState('add'); // add | list
+      const [devisSubTab, setDevisSubTab] = useState('list'); // Default to list for everyone
       const [devisPage, setDevisPage] = useState(1);
       const DEVIS_PAGE_SIZE = 5;
       const [devisFile, setDevisFile] = useState(null);
@@ -147,8 +147,9 @@ export default function MissionDetailPage() {
       }, [devis.length]);
 
       useEffect(() => {
+        setLoading(true);
         Promise.all([
-          missionsAPI.getMission(id),
+          missionsAPI.getMission(id).catch(() => ({ data: null })),
           photosAPI.getPhotos(id).catch(() => ({ data: [] })),
           devisAPI.getDevis(id).catch(() => ({ data: [] })),
           rapportsAPI.getRapports(id).catch(() => ({ data: [] })),
@@ -162,31 +163,31 @@ export default function MissionDetailPage() {
           usersAPI.getExperts().catch(() => ({ data: [] })),
         ])
           .then(([m, p, d, r, f, g, docs, ea, ec, ar, tl, exp]) => {
-            setMission(m.data);
-            setPhotos(p.data || []);
-            setDevis(d.data || []);
-            setRapports(r.data || []);
-            setFactures(f.data || []);
-            setGarages(g.data || []);
-            setDocuments(docs.data || []);
-            setTimelines(Array.isArray(tl.data) ? tl.data : []);
-            setExperts(Array.isArray(exp.data) ? exp.data : []);
+            setMission(m.data?.data || m.data);
+            setPhotos(p.data?.data || p.data || []);
+            setDevis(d.data?.data || d.data || []);
+            setRapports(r.data?.data || r.data || []);
+            setFactures(f.data?.data || f.data || []);
+            setGarages(g.data?.data || g.data || []);
+            setDocuments(docs.data?.data || docs.data || []);
+            setTimelines(Array.isArray(tl.data?.data) ? tl.data.data : (Array.isArray(tl.data) ? tl.data : []));
+            setExperts(Array.isArray(exp.data?.data) ? exp.data.data : (Array.isArray(exp.data) ? exp.data : []));
 
-            const eaData = Array.isArray(ea.data) ? ea.data[0] : ea.data;
-            setExpertiseAvant(eaData);
+            const eaData = ea.data?.data || ea.data;
+            setExpertiseAvant(Array.isArray(eaData) ? eaData[0] : eaData);
 
-            const ecData = Array.isArray(ec.data) ? ec.data[0] : ec.data;
-            setExpertiseContradictoire(ecData);
+            const ecData = ec.data?.data || ec.data;
+            setExpertiseContradictoire(Array.isArray(ecData) ? ecData[0] : ecData);
 
-            const arData = Array.isArray(ar.data) ? ar.data[0] : ar.data;
-            setArbitrage(arData);
+            const arData = ar.data?.data || ar.data;
+            setArbitrage(Array.isArray(arData) ? arData[0] : arData);
           })
           .catch((e) => {
             console.error('Load mission detail failed', e);
-            setDataError(t('common.error') || 'Erreur de chargement');
+            setDataError(t('common.error_loading'));
           })
           .finally(() => setLoading(false));
-      }, [id]);
+      }, [id, t]);
 
   // Lazy fetch of photo blob on demand
   const fetchPhotoBlob = async (photoId) => {
@@ -257,6 +258,35 @@ export default function MissionDetailPage() {
           showError(e.response?.data?.message || 'Erreur lors de l\'acceptation');
         }
         finally { setActionLoading(false); }
+      };
+
+      const handleRelancer = async () => {
+        setActionLoading(true);
+        try {
+          const res = await missionsAPI.relancer(id);
+          showSuccess(res.message || 'Relance envoyée avec succès');
+        } catch (e) {
+          showError('Erreur lors de la relance');
+        } finally {
+          setActionLoading(false);
+        }
+      };
+
+      const handleAnnuler = async () => {
+        if (!window.confirm(tf('missions.confirm_annuler', 'هل أنت متأكد من إلغاء هذه المهمة؟', 'Voulez-vous vraiment annuler cette mission ?')))
+          return;
+        setActionLoading(true);
+        try {
+          await missionsAPI.annuler(id);
+          showSuccess('Mission annulée avec succès');
+          // Refresh mission data
+          const fresh = await missionsAPI.getMission(id);
+          setMission(fresh.data);
+        } catch (e) {
+          showError('Erreur lors de l\'annulation');
+        } finally {
+          setActionLoading(false);
+        }
       };
 
       const refuser = async () => {
@@ -610,6 +640,8 @@ export default function MissionDetailPage() {
       const badgeCls = STATUT_BADGE[mission.statut] || 'badge-gray';
       const isExpert = (user?.role || '').toLowerCase() === 'expert' || (user?.roles || []).includes('expert');
       const isAdmin = (user?.role || '').toLowerCase() === 'admin' || (user?.roles || []).includes('admin');
+      const isGestionnaire = (user?.role || '').toLowerCase() === 'gestionnaire' || (user?.roles || []).includes('gestionnaire');
+      const canManage = isAdmin || isGestionnaire;
       
       // Allow matching by user's DB ID or Keycloak Subject ID against the DB's expertId or expert.id (if it's an entity object)
       const currentUserId = user?.dbId || user?.id; // Prefer DB ID set by KeycloakProvider
@@ -679,7 +711,7 @@ export default function MissionDetailPage() {
               <h1>{mission.referenceSinistre}</h1>
               <p>{mission.numeroMission} · {mission.typeMission?.replace(/_/g, ' ')}</p>
             </div>
-           {canAction && (
+            {canAction && (
               <div style={{ display: 'flex', gap: 10 }}>
                 <button className="btn btn-success" onClick={() => accepter(false)} disabled={actionLoading}>
                   <CheckCircle size={15} /> {tf('mission_detail.accept', 'قبول المهمة', 'Accepter')}
@@ -689,6 +721,21 @@ export default function MissionDetailPage() {
                 </button>
                 <button className="btn btn-danger" onClick={() => setRefuseOpen(true)} disabled={actionLoading}>
                   <XCircle size={15} /> {tf('mission_detail.refuse', 'رفض', 'Refuser')}
+                </button>
+              </div>
+            )}
+            {canManage && mission.statut !== 'CLOTUREE' && mission.statut !== 'ANNULEE' && (
+              <div style={{ display: 'flex', gap: 10 }}>
+                <button className="btn btn-outline" onClick={openAssignExpertModal} disabled={actionLoading}>
+                  <UserPlus size={15} /> {mission.expertId ? tf('mission_detail.reassign', 'إعادة تعيين', 'Réaffecter') : tf('mission_detail.assign', 'تعيين', 'Assigner')}
+                </button>
+                {mission.expertId && (
+                  <button className="btn btn-warning" onClick={handleRelancer} disabled={actionLoading} style={{ backgroundColor: '#f59e0b', borderColor: '#f59e0b', color: 'white' }}>
+                    <Bell size={15} /> {tf('mission_detail.relancer', 'تذكير', 'Relancer')}
+                  </button>
+                )}
+                <button className="btn btn-danger" onClick={handleAnnuler} disabled={actionLoading}>
+                  <XCircle size={15} /> {tf('mission_detail.annuler', 'إلغاء', 'Annuler')}
                 </button>
               </div>
             )}
@@ -719,6 +766,8 @@ export default function MissionDetailPage() {
               </button>
             ))}
           </div>
+
+
 
           {/* Tab: Info */}
           {tab === 'info' && (
@@ -783,7 +832,11 @@ export default function MissionDetailPage() {
 
           {/* Tab: Timeline */}
           {tab === 'timeline' && (
-            <TimelineVisualization timelines={timelines} />
+            <TimelineVisualization 
+              timelines={timelines} 
+              missionId={id} 
+              onRefresh={() => timelineAPI.getTimelines(id).then(r => setTimelines(Array.isArray(r.data?.data) ? r.data.data : (Array.isArray(r.data) ? r.data : [])))} 
+            />
           )}
 
           {/* Tab: Factures */}
@@ -929,63 +982,65 @@ export default function MissionDetailPage() {
           {/* Tab: Photos */}
           {tab === 'photos' && (
             <div>
-              <div className="card mb-4">
-                <div className="card-header">
-                  <span className="card-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <UploadCloud size={16} /> {t('mission_detail.photos_tab.import')}
-                  </span>
-                </div>
-                <div className="card-body" style={{ display: 'flex', gap: 16, flexWrap: 'wrap', alignItems: 'flex-end' }}>
+              {isAssignedExpert && (
+                <div className="card mb-4">
+                  <div className="card-header">
+                    <span className="card-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <UploadCloud size={16} /> {t('mission_detail.photos_tab.import')}
+                    </span>
+                  </div>
+                  <div className="card-body" style={{ display: 'flex', gap: 16, flexWrap: 'wrap', alignItems: 'flex-end' }}>
+                    <div className="form-group" style={{ margin: 0, flex: '0 0 auto' }}>
+                      <label className="form-label">{t('mission_detail.photos_tab.etape_label')}</label>
+                      <select className="form-control" value={etape} onChange={e => setEtape(e.target.value)} disabled={!canEdit}>
+                        <option value="AVANT_REPARATION">{t('mission_detail.photos_tab.etapes.AVANT_REPARATION')}</option>
+                        <option value="EN_COURS_REPARATION">{t('mission_detail.photos_tab.etapes.EN_COURS_REPARATION')}</option>
+                        <option value="APRES_REPARATION">{t('mission_detail.photos_tab.etapes.APRES_REPARATION')}</option>
+                        <option value="AUTRE">{t('mission_detail.photos_tab.etapes.AUTRE')}</option>
+                      </select>
+                    </div>
                   <div className="form-group" style={{ margin: 0, flex: '0 0 auto' }}>
-                    <label className="form-label">{t('mission_detail.photos_tab.etape_label')}</label>
-                    <select className="form-control" value={etape} onChange={e => setEtape(e.target.value)} disabled={!canEdit}>
-                      <option value="AVANT_REPARATION">{t('mission_detail.photos_tab.etapes.AVANT_REPARATION')}</option>
-                      <option value="EN_COURS_REPARATION">{t('mission_detail.photos_tab.etapes.EN_COURS_REPARATION')}</option>
-                      <option value="APRES_REPARATION">{t('mission_detail.photos_tab.etapes.APRES_REPARATION')}</option>
-                      <option value="AUTRE">{t('mission_detail.photos_tab.etapes.AUTRE')}</option>
+                    <label className="form-label">{tf('mission_detail.photos_tab.categorie_label', 'الفئة', 'Catégorie')}</label>
+                    <select className="form-control" value={categorie} onChange={e => setCategorie(e.target.value)} disabled={!canEdit}>
+                      <option value="DOCUMENT_DE_BASE">{CATEGORY_LABEL.DOCUMENT_DE_BASE}</option>
+                      <option value="CONSTAT">{CATEGORY_LABEL.CONSTAT}</option>
+                      <option value="VUE_GENERALE_VEHICULE">{CATEGORY_LABEL.VUE_GENERALE_VEHICULE}</option>
+                      <optgroup label={tf('mission_detail.photos_tab.categories.damages', 'الأضرار', 'Dommages')}>
+                        <option value="DOMMAGES_AVANT">{CATEGORY_LABEL.DOMMAGES_AVANT}</option>
+                        <option value="DOMMAGES_ARRIERE">{CATEGORY_LABEL.DOMMAGES_ARRIERE}</option>
+                        <option value="DOMMAGES_LATERAUX">{CATEGORY_LABEL.DOMMAGES_LATERAUX}</option>
+                        <option value="DOMMAGES_INTERIEUR">{CATEGORY_LABEL.DOMMAGES_INTERIEUR}</option>
+                      </optgroup>
+                      <optgroup label={tf('mission_detail.photos_tab.categories.tech', 'تجهيزات', 'Éléments techniques')}>
+                        <option value="SOUS_LE_CAPOT">{CATEGORY_LABEL.SOUS_LE_CAPOT}</option>
+                        <option value="PLAQUE_IMMATRICULATION">{CATEGORY_LABEL.PLAQUE_IMMATRICULATION}</option>
+                        <option value="NUM_VIN">{CATEGORY_LABEL.NUM_VIN}</option>
+                        <option value="COMPTEUR_KILOMETRIQUE">{CATEGORY_LABEL.COMPTEUR_KILOMETRIQUE}</option>
+                      </optgroup>
+                      <optgroup label={tf('common.other', 'أخرى', 'Autres')}>
+                        <option value="AUTRE">{CATEGORY_LABEL.AUTRE}</option>
+                      </optgroup>
                     </select>
                   </div>
-                <div className="form-group" style={{ margin: 0, flex: '0 0 auto' }}>
-                  <label className="form-label">{tf('mission_detail.photos_tab.categorie_label', 'الفئة', 'Catégorie')}</label>
-                  <select className="form-control" value={categorie} onChange={e => setCategorie(e.target.value)} disabled={!canEdit}>
-                    <option value="DOCUMENT_DE_BASE">{CATEGORY_LABEL.DOCUMENT_DE_BASE}</option>
-                    <option value="CONSTAT">{CATEGORY_LABEL.CONSTAT}</option>
-                    <option value="VUE_GENERALE_VEHICULE">{CATEGORY_LABEL.VUE_GENERALE_VEHICULE}</option>
-                    <optgroup label={tf('mission_detail.photos_tab.categories.damages', 'الأضرار', 'Dommages')}>
-                      <option value="DOMMAGES_AVANT">{CATEGORY_LABEL.DOMMAGES_AVANT}</option>
-                      <option value="DOMMAGES_ARRIERE">{CATEGORY_LABEL.DOMMAGES_ARRIERE}</option>
-                      <option value="DOMMAGES_LATERAUX">{CATEGORY_LABEL.DOMMAGES_LATERAUX}</option>
-                      <option value="DOMMAGES_INTERIEUR">{CATEGORY_LABEL.DOMMAGES_INTERIEUR}</option>
-                    </optgroup>
-                    <optgroup label={tf('mission_detail.photos_tab.categories.tech', 'تجهيزات', 'Éléments techniques')}>
-                      <option value="SOUS_LE_CAPOT">{CATEGORY_LABEL.SOUS_LE_CAPOT}</option>
-                      <option value="PLAQUE_IMMATRICULATION">{CATEGORY_LABEL.PLAQUE_IMMATRICULATION}</option>
-                      <option value="NUM_VIN">{CATEGORY_LABEL.NUM_VIN}</option>
-                      <option value="COMPTEUR_KILOMETRIQUE">{CATEGORY_LABEL.COMPTEUR_KILOMETRIQUE}</option>
-                    </optgroup>
-                    <optgroup label={tf('common.other', 'أخرى', 'Autres')}>
-                      <option value="AUTRE">{CATEGORY_LABEL.AUTRE}</option>
-                    </optgroup>
-                  </select>
-                </div>
-                  <div className="form-group" style={{ margin: 0, flex: 1 }}>
-                    <label className="form-label">{t('mission_detail.photos_tab.files_label')}</label>
-                    <CustomFileInput
-                      multiple
-                      accept="image/*"
-                      onChange={e => setUploadFiles(e.target.files)}
-                      disabled={!canEdit}
-                      placeholder={tf('mission_detail.photos_tab.files_placeholder', 'اختر الصور', 'Choisir des fichiers')}
-                      style={{ flex: 1 }}
-                    />
+                    <div className="form-group" style={{ margin: 0, flex: 1 }}>
+                      <label className="form-label">{t('mission_detail.photos_tab.files_label')}</label>
+                      <CustomFileInput
+                        multiple
+                        accept="image/*"
+                        onChange={e => setUploadFiles(e.target.files)}
+                        disabled={!canEdit}
+                        placeholder={tf('mission_detail.photos_tab.files_placeholder', 'اختر الصور', 'Choisir des fichiers')}
+                        style={{ flex: 1 }}
+                      />
+                    </div>
+                    <button className="btn btn-primary" onClick={uploadPhotos} disabled={!canEdit || uploading || !uploadFiles.length}>
+                      {uploading
+                        ? <span className="loading-spin" style={{ width: 16, height: 16, borderWidth: 2 }} />
+                        : <><UploadCloud size={15} /> {t('mission_detail.photos_tab.upload_btn')}</>}
+                    </button>
                   </div>
-                  <button className="btn btn-primary" onClick={uploadPhotos} disabled={!canEdit || uploading || !uploadFiles.length}>
-                    {uploading
-                      ? <span className="loading-spin" style={{ width: 16, height: 16, borderWidth: 2 }} />
-                      : <><UploadCloud size={15} /> {t('mission_detail.photos_tab.upload_btn')}</>}
-                  </button>
                 </div>
-              </div>
+              )}
 
               {photos.length === 0 ? (
                 <div className="empty-state">
@@ -999,356 +1054,83 @@ export default function MissionDetailPage() {
                       📸 {tf('mission_detail.photos_tab.timeline_title', 'التسلسل الزمني للصور', 'Chronologie photos')}
                     </span>
                   </div>
-                  <div className="card-body" style={{ display: 'grid', gap: 20 }}>
-                    {/* AVANT REPARATION */}
+                  <div className="card-body" style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
                     {(() => {
-                      const stageKey = 'AVANT_REPARATION';
-                      const perStage = photos.filter(p => (p.stage || p.etape || 'AUTRE') === stageKey);
-                      if (!perStage.length) return null;
-
-                      const colDefs = [
-                        {
-                          key: 'vue_generale',
-                          label: tf('mission_detail.photos_tab.cols.vue_generale', 'عرض عام', 'Vue générale'),
-                          categories: ['VUE_GENERALE_VEHICULE'],
-                        },
-                        {
-                          key: 'avant',
-                          label: tf('mission_detail.photos_tab.cols.avant', 'أمام', 'Avant'),
-                          categories: ['DOMMAGES_AVANT'],
-                        },
-                        {
-                          key: 'arriere',
-                          label: tf('mission_detail.photos_tab.cols.arriere', 'خلف', 'Arrière'),
-                          categories: ['DOMMAGES_ARRIERE'],
-                        },
-                        {
-                          key: 'lateral',
-                          label: tf('mission_detail.photos_tab.cols.lateral', 'جانبي', 'Latéral'),
-                          categories: ['DOMMAGES_LATERAUX', 'DOMMAGES_INTERIEUR'],
-                        },
-                      ];
-
-                      const usedCategories = new Set(colDefs.flatMap(c => c.categories));
-                      const otherItems = perStage.filter(p => !usedCategories.has(p.categorie));
-                      const allCols = otherItems.length
-                        ? [
-                            ...colDefs,
-                            {
-                              key: 'autres',
-                              label: tf('common.other', 'أخرى', 'Autres'),
-                              categories: [],
-                              customItems: otherItems,
-                            },
-                          ]
-                        : colDefs;
-
+                      const stages = ['AVANT_REPARATION', 'EN_COURS_REPARATION', 'APRES_REPARATION', 'AUTRE'];
                       let globalIndex = 0;
+                      
+                      return stages.map(stageKey => {
+                        const stagePhotos = photos.filter(p => (p.stage || p.etape || 'AUTRE') === stageKey);
+                        if (stagePhotos.length === 0) return null;
+                        
+                        // Group by category
+                        const byCategory = {};
+                        stagePhotos.forEach(p => {
+                          const cat = p.categorie || 'AUTRE';
+                          if (!byCategory[cat]) byCategory[cat] = [];
+                          byCategory[cat].push(p);
+                        });
+                        
+                        const stageLabel = t(`mission_detail.photos_tab.etapes.${stageKey}`) || stageKey.replace(/_/g, ' ');
 
-                      return (
-                        <div style={{ borderRadius: 10, border: '1px solid var(--border)', padding: 14 }}>
-                          <div style={{ fontWeight: 700, marginBottom: 10, fontSize: 13 }}>
-                            {t('mission_detail.photos_tab.etapes.AVANT_REPARATION')} ({perStage.length})
-                          </div>
-                          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 10, fontSize: 12 }}>
-                            {allCols.map(col => {
-                              const items = col.customItems || perStage.filter(p => col.categories.includes(p.categorie));
-                              return (
-                                <div key={col.key} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                                  <div style={{ fontWeight: 600, textAlign: 'center', paddingBottom: 4, borderBottom: '1px solid var(--border)' }}>
-                                    {col.label} {items.length ? `(${items.length})` : ''}
-                                  </div>
-                                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, justifyContent: 'center', paddingTop: 4 }}>
-                                    {items.map(p => {
-                                      const imageUrl = photoUrls[p.id];
-                                      globalIndex += 1;
-                                      const localIndex = globalIndex;
-                                      return (
-                                        <div
-                                          key={p.id}
-                                          style={{ width: 80, height: 80, borderRadius: 8, border: '1px solid var(--border)', overflow: 'hidden', position: 'relative', cursor: 'pointer', background: 'var(--bg)' }}
-                                          onClick={() => { fetchPhotoBlob(p.id); setLightbox({ open: true, index: photos.findIndex(ph => ph.id === p.id) }); }}
-                                        >
-                                          <LazyPhoto
-                                            src={imageUrl}
-                                            onVisible={() => fetchPhotoBlob(p.id)}
-                                            alt={p.nomFichier}
-                                          />
+                        return (
+                          <div key={stageKey} style={{ border: '1px solid var(--border)', borderRadius: 12, overflow: 'hidden', background: 'var(--bg)' }}>
+                            <div style={{ background: 'rgba(var(--primary-rgb), 0.05)', padding: '12px 16px', borderBottom: '1px solid var(--border)', display: 'flex', alignItems: 'center', gap: 8 }}>
+                              <div style={{ width: 4, height: 16, background: 'var(--primary-color)', borderRadius: 4 }}></div>
+                              <span style={{ fontWeight: 700, fontSize: 14, color: 'var(--primary-color)' }}>{stageLabel}</span>
+                              <span className="badge badge-gray" style={{ marginLeft: 'auto' }}>{stagePhotos.length}</span>
+                            </div>
+                            
+                            <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 20 }}>
+                              {Object.entries(byCategory).map(([catKey, catPhotos]) => {
+                                const catLabel = CATEGORY_LABEL[catKey] || catKey.replace(/_/g, ' ');
+                                return (
+                                  <div key={catKey} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                                    <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: 6 }}>
+                                      <div style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--border)' }}></div>
+                                      {catLabel}
+                                      <span style={{ fontSize: 11, opacity: 0.7 }}>({catPhotos.length})</span>
+                                    </div>
+                                    
+                                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(130px, 1fr))', gap: 12 }}>
+                                      {catPhotos.map(p => {
+                                        const imageUrl = photoUrls[p.id];
+                                        globalIndex += 1;
+                                        const localIndex = globalIndex;
+                                        
+                                        return (
                                           <div
-                                            style={{
-                                              position: 'absolute',
-                                              top: 4,
-                                              left: 4,
-                                              width: 20,
-                                              height: 20,
-                                              borderRadius: 999,
-                                              background: 'rgba(0,0,0,0.65)',
-                                              color: '#fff',
-                                              display: 'flex',
-                                              alignItems: 'center',
-                                              justifyContent: 'center',
-                                              fontSize: 11,
-                                              fontWeight: 600,
-                                            }}
+                                            key={p.id}
+                                            className="photo-card"
+                                            style={{ aspectRatio: '1', borderRadius: 10, overflow: 'hidden', position: 'relative', cursor: 'pointer', background: 'var(--bg)', border: '1px solid var(--border)', boxShadow: '0 4px 12px rgba(0,0,0,0.05)' }}
+                                            onClick={() => { fetchPhotoBlob(p.id); setLightbox({ open: true, index: photos.findIndex(ph => ph.id === p.id) }); }}
                                           >
-                                            {localIndex}
+                                            <LazyPhoto
+                                              src={imageUrl}
+                                              onVisible={() => fetchPhotoBlob(p.id)}
+                                              alt={p.nomFichier}
+                                            />
+                                            
+                                            <div className="photo-overlay" style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(0,0,0,0.8) 0%, rgba(0,0,0,0) 50%)', opacity: 0, transition: 'opacity 0.2s ease', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', padding: 10, color: '#fff' }}>
+                                              <div style={{ fontSize: 11, fontWeight: 600, textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap', marginBottom: 4 }}>
+                                                {p.nomFichier}
+                                              </div>
+                                            </div>
+                                            
+                                            <div style={{ position: 'absolute', top: 6, left: 6, display: 'flex', alignItems: 'center', justifyContent: 'center', width: 22, height: 22, borderRadius: 11, background: 'rgba(0,0,0,0.6)', color: '#fff', fontSize: 11, fontWeight: 700, backdropFilter: 'blur(4px)' }}>
+                                              {localIndex}
+                                            </div>
                                           </div>
-                                        </div>
-                                      );
-                                    })}
+                                        );
+                                      })}
+                                    </div>
                                   </div>
-                                </div>
-                              );
-                            })}
+                                );
+                              })}
+                            </div>
                           </div>
-                        </div>
-                      );
-                    })()}
-
-                    {/* EN COURS REPARATION */}
-                    {(() => {
-                      const stageKey = 'EN_COURS_REPARATION';
-                      const perStage = photos.filter(p => (p.stage || p.etape || 'AUTRE') === stageKey);
-                      if (!perStage.length) return null;
-
-                      const colDefs = [
-                        {
-                          key: 'moteur',
-                          label: tf('mission_detail.photos_tab.cols.moteur', 'المحرك', 'Moteur'),
-                          categories: ['SOUS_LE_CAPOT'],
-                        },
-                        {
-                          key: 'carrosserie',
-                          label: tf('mission_detail.photos_tab.cols.carrosserie', 'الهيكل', 'Carrosserie'),
-                          categories: ['DOMMAGES_AVANT', 'DOMMAGES_ARRIERE', 'DOMMAGES_LATERAUX', 'DOMMAGES_INTERIEUR'],
-                        },
-                      ];
-
-                      const usedCategories = new Set(colDefs.flatMap(c => c.categories));
-                      const otherItems = perStage.filter(p => !usedCategories.has(p.categorie));
-                      const allCols = otherItems.length
-                        ? [
-                            ...colDefs,
-                            {
-                              key: 'autres',
-                              label: tf('common.other', 'أخرى', 'Autres'),
-                              categories: [],
-                              customItems: otherItems,
-                            },
-                          ]
-                        : colDefs;
-
-                      let globalIndex = 0;
-
-                      return (
-                        <div style={{ borderRadius: 10, border: '1px solid var(--border)', padding: 14 }}>
-                          <div style={{ fontWeight: 700, marginBottom: 10, fontSize: 13 }}>
-                            {t('mission_detail.photos_tab.etapes.EN_COURS_REPARATION')} ({perStage.length})
-                          </div>
-                          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10, fontSize: 12 }}>
-                            {allCols.map(col => {
-                              const items = col.customItems || perStage.filter(p => col.categories.includes(p.categorie));
-                              return (
-                                <div key={col.key} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                                  <div style={{ fontWeight: 600, textAlign: 'center', paddingBottom: 4, borderBottom: '1px solid var(--border)' }}>
-                                    {col.label} {items.length ? `(${items.length})` : ''}
-                                  </div>
-                                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, justifyContent: 'center', paddingTop: 4 }}>
-                                    {items.map(p => {
-                                      const imageUrl = photoUrls[p.id];
-                                      globalIndex += 1;
-                                      const localIndex = globalIndex;
-                                      return (
-                                        <div
-                                          key={p.id}
-                                          style={{ width: 80, height: 80, borderRadius: 8, border: '1px solid var(--border)', overflow: 'hidden', position: 'relative', cursor: 'pointer', background: 'var(--bg)' }}
-                                          onClick={() => { fetchPhotoBlob(p.id); setLightbox({ open: true, index: photos.findIndex(ph => ph.id === p.id) }); }}
-                                        >
-                                          <LazyPhoto
-                                            src={imageUrl}
-                                            onVisible={() => fetchPhotoBlob(p.id)}
-                                            alt={p.nomFichier}
-                                          />
-                                          <div
-                                            style={{
-                                              position: 'absolute',
-                                              top: 4,
-                                              left: 4,
-                                              width: 20,
-                                              height: 20,
-                                              borderRadius: 999,
-                                              background: 'rgba(0,0,0,0.65)',
-                                              color: '#fff',
-                                              display: 'flex',
-                                              alignItems: 'center',
-                                              justifyContent: 'center',
-                                              fontSize: 11,
-                                              fontWeight: 600,
-                                            }}
-                                          >
-                                            {localIndex}
-                                          </div>
-                                        </div>
-                                      );
-                                    })}
-                                  </div>
-                                </div>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      );
-                    })()}
-
-                    {/* APRES REPARATION */}
-                    {(() => {
-                      const stageKey = 'APRES_REPARATION';
-                      const perStage = photos.filter(p => (p.stage || p.etape || 'AUTRE') === stageKey);
-                      if (!perStage.length) return null;
-
-                      const colDefs = [
-                        {
-                          key: 'vue_generale_apres',
-                          label: tf('mission_detail.photos_tab.cols.vue_generale', 'عرض عام', 'Vue générale'),
-                          categories: ['VUE_GENERALE_VEHICULE'],
-                        },
-                        {
-                          key: 'details_apres',
-                          label: tf('mission_detail.photos_tab.cols.details', 'تفاصيل', 'Détails'),
-                          categories: ['DOMMAGES_AVANT', 'DOMMAGES_ARRIERE', 'DOMMAGES_LATERAUX', 'DOMMAGES_INTERIEUR', 'AUTRE'],
-                        },
-                      ];
-
-                      const usedCategories = new Set(colDefs.flatMap(c => c.categories));
-                      const otherItems = perStage.filter(p => !usedCategories.has(p.categorie));
-                      const allCols = otherItems.length
-                        ? [
-                            ...colDefs,
-                            {
-                              key: 'autres',
-                              label: tf('common.other', 'أخرى', 'Autres'),
-                              categories: [],
-                              customItems: otherItems,
-                            },
-                          ]
-                        : colDefs;
-
-                      let globalIndex = 0;
-
-                      return (
-                        <div style={{ borderRadius: 10, border: '1px solid var(--border)', padding: 14 }}>
-                          <div style={{ fontWeight: 700, marginBottom: 10, fontSize: 13 }}>
-                            {t('mission_detail.photos_tab.etapes.APRES_REPARATION')} ({perStage.length})
-                          </div>
-                          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10, fontSize: 12 }}>
-                            {allCols.map(col => {
-                              const items = col.customItems || perStage.filter(p => col.categories.includes(p.categorie));
-                              return (
-                                <div key={col.key} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                                  <div style={{ fontWeight: 600, textAlign: 'center', paddingBottom: 4, borderBottom: '1px solid var(--border)' }}>
-                                    {col.label} {items.length ? `(${items.length})` : ''}
-                                  </div>
-                                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, justifyContent: 'center', paddingTop: 4 }}>
-                                    {items.map(p => {
-                                      const imageUrl = photoUrls[p.id];
-                                      globalIndex += 1;
-                                      const localIndex = globalIndex;
-                                      return (
-                                        <div
-                                          key={p.id}
-                                          style={{ width: 80, height: 80, borderRadius: 8, border: '1px solid var(--border)', overflow: 'hidden', position: 'relative', cursor: 'pointer', background: 'var(--bg)' }}
-                                          onClick={() => { fetchPhotoBlob(p.id); setLightbox({ open: true, index: photos.findIndex(ph => ph.id === p.id) }); }}
-                                        >
-                                          <LazyPhoto
-                                            src={imageUrl}
-                                            onVisible={() => fetchPhotoBlob(p.id)}
-                                            alt={p.nomFichier}
-                                          />
-                                          <div
-                                            style={{
-                                              position: 'absolute',
-                                              top: 4,
-                                              left: 4,
-                                              width: 20,
-                                              height: 20,
-                                              borderRadius: 999,
-                                              background: 'rgba(0,0,0,0.65)',
-                                              color: '#fff',
-                                              display: 'flex',
-                                              alignItems: 'center',
-                                              justifyContent: 'center',
-                                              fontSize: 11,
-                                              fontWeight: 600,
-                                            }}
-                                          >
-                                            {localIndex}
-                                          </div>
-                                        </div>
-                                      );
-                                    })}
-                                  </div>
-                                </div>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      );
-                    })()}
-
-                    {/* AUTRE */}
-                    {(() => {
-                      const stageKey = 'AUTRE';
-                      const perStage = photos.filter(p => (p.stage || p.etape || 'AUTRE') === stageKey);
-                      if (!perStage.length) return null;
-
-                      let globalIndex = 0;
-
-                      return (
-                        <div style={{ borderRadius: 10, border: '1px solid var(--border)', padding: 14 }}>
-                          <div style={{ fontWeight: 700, marginBottom: 10, fontSize: 13 }}>
-                            {t('mission_detail.photos_tab.etapes.AUTRE') || 'Autre'} ({perStage.length})
-                          </div>
-                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-                            {perStage.map(p => {
-                              const imageUrl = photoUrls[p.id];
-                              globalIndex += 1;
-                              const localIndex = globalIndex;
-                              return (
-                                <div
-                                  key={p.id}
-                                  style={{ width: 80, height: 80, borderRadius: 8, border: '1px solid var(--border)', overflow: 'hidden', position: 'relative', cursor: 'pointer', background: 'var(--bg)' }}
-                                  onClick={() => { fetchPhotoBlob(p.id); setLightbox({ open: true, index: photos.findIndex(ph => ph.id === p.id) }); }}
-                                >
-                                  <LazyPhoto
-                                    src={imageUrl}
-                                    onVisible={() => fetchPhotoBlob(p.id)}
-                                    alt={p.nomFichier}
-                                  />
-                                  <div
-                                    style={{
-                                      position: 'absolute',
-                                      top: 4,
-                                      left: 4,
-                                      width: 20,
-                                      height: 20,
-                                      borderRadius: 999,
-                                      background: 'rgba(0,0,0,0.65)',
-                                      color: '#fff',
-                                      display: 'flex',
-                                      alignItems: 'center',
-                                      justifyContent: 'center',
-                                      fontSize: 11,
-                                      fontWeight: 600,
-                                    }}
-                                  >
-                                    {localIndex}
-                                  </div>
-                                </div>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      );
+                        );
+                      });
                     })()}
                   </div>
                 </div>
@@ -1495,33 +1277,35 @@ export default function MissionDetailPage() {
           {/* Tab: Devis */}
           {tab === 'devis' && (
               <div>
-              {/* Sous-onglets internes: Ajouter / Liste (sans ajout pour admin) */}
-              <div style={{ display: 'flex', gap: 6, marginBottom: 14 }}>
-                {([
-                  !isAdmin && ['add', tf('mission_detail.devis_tab.sub_add', 'إضافة عرض', 'Ajouter devis')],
-                  ['list', tf('mission_detail.devis_tab.sub_list', 'قائمة العروض', 'Liste devis')],
-                ].filter(Boolean)).map(([key, label]) => (
-                  <button
-                    key={key}
-                    onClick={() => setDevisSubTab(key)}
-                    style={{
-                      padding: '6px 12px',
-                      borderRadius: 999,
-                      border: '1px solid ' + (devisSubTab === key ? 'var(--brand)' : 'var(--border)'),
-                      background: devisSubTab === key ? 'var(--brand-light)' : 'transparent',
-                      color: devisSubTab === key ? 'var(--brand)' : 'var(--text-muted)',
-                      fontSize: 12,
-                      fontWeight: devisSubTab === key ? 700 : 500,
-                      cursor: 'pointer',
-                    }}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
+              {/* Sous-onglets internes: Ajouter / Liste (uniquement pour l'expert assigné) */}
+              {isAssignedExpert && (
+                <div style={{ display: 'flex', gap: 6, marginBottom: 14 }}>
+                  {[
+                    ['add', tf('mission_detail.devis_tab.sub_add', 'إضافة عرض', 'Ajouter devis')],
+                    ['list', tf('mission_detail.devis_tab.sub_list', 'قائمة العروض', 'Liste devis')],
+                  ].map(([key, label]) => (
+                    <button
+                      key={key}
+                      onClick={() => setDevisSubTab(key)}
+                      style={{
+                        padding: '6px 12px',
+                        borderRadius: 999,
+                        border: '1px solid ' + (devisSubTab === key ? 'var(--brand)' : 'var(--border)'),
+                        background: devisSubTab === key ? 'var(--brand-light)' : 'transparent',
+                        color: devisSubTab === key ? 'var(--brand)' : 'var(--text-muted)',
+                        fontSize: 12,
+                        fontWeight: devisSubTab === key ? 700 : 500,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              )}
 
-              {/* Sous-page: Ajouter devis (non visible pour admin) */}
-              {devisSubTab === 'add' && !isAdmin && (
+              {/* Sous-page: Ajouter devis (uniquement expert assigné) */}
+              {devisSubTab === 'add' && isAssignedExpert && (
                 <div className="card">
                 <div className="card-header">
                   <span className="card-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -1754,7 +1538,7 @@ export default function MissionDetailPage() {
               )}
 
               {/* Sous-page: Liste devis + pagination */}
-              {devisSubTab === 'list' && (
+              {(devisSubTab === 'list' || !isAssignedExpert) && (
                 <div className="card" style={{ marginTop: 12 }}>
                   <div className="card-header">
                     <span className="card-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -1900,14 +1684,15 @@ export default function MissionDetailPage() {
 
           {/* Tab: Rapports */}
           {tab === 'rapports' && (
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: isAssignedExpert ? '1fr 1fr' : '1fr', gap: 20 }}>
               {/* Upload Card */}
-              <div className="card">
-                <div className="card-header">
-                  <span className="card-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <UploadCloud size={16} /> {t('mission_detail.rapports_tab.upload') || 'Importer un rapport'}
-                  </span>
-                </div>
+              {isAssignedExpert && (
+                <div className="card">
+                  <div className="card-header">
+                    <span className="card-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <UploadCloud size={16} /> {t('mission_detail.rapports_tab.upload') || 'Importer un rapport'}
+                    </span>
+                  </div>
                 <div className="card-body">
                   <div className="form-group">
                     <label className="form-label">{t('mission_detail.rapports_tab.type') || 'Type de rapport'}</label>
@@ -1934,6 +1719,7 @@ export default function MissionDetailPage() {
                   </button>
                 </div>
               </div>
+              )}
 
               {/* List Card */}
               <div className="card">
