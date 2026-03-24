@@ -150,6 +150,7 @@ export default function MissionDetailPage() {
       });
       const [devisLoading, setDevisLoading] = useState(false);
       const [devisSubTab, setDevisSubTab] = useState('list'); // Default to list for everyone
+      const [addDevisModalOpen, setAddDevisModalOpen] = useState(false);
       const [devisPage, setDevisPage] = useState(1);
       const DEVIS_PAGE_SIZE = 5;
       const [devisFile, setDevisFile] = useState(null);
@@ -475,6 +476,8 @@ export default function MissionDetailPage() {
             demanderExpertiseContradictoire: false,
           });
           setDevisFile(null);
+          setGarageSearchQuery('');
+          setAddDevisModalOpen(false);
           showSuccess('Devis créé avec succès');
         } catch (e) {
           showError(e.response?.data?.message || 'Erreur lors de la création du devis');
@@ -502,9 +505,9 @@ export default function MissionDetailPage() {
         try {
           const body = {
             observation: accordModalObservation || undefined,
-            montantPieces: accordModalForm.montantPieces,
-            montantPeinture: accordModalForm.montantPeinture,
-            montantMainOeuvre: accordModalForm.montantMainOeuvre,
+            montantPiecesAccorde: accordModalForm.montantPieces,
+            montantPeintureAccorde: accordModalForm.montantPeinture,
+            montantMainOeuvreAccorde: accordModalForm.montantMainOeuvre,
             typeOperation: accordModalForm.typeOperation,
           };
           const r = await devisAPI.accorder(id, accordModalDevis.id, body);
@@ -733,7 +736,7 @@ export default function MissionDetailPage() {
     expertise: 3,   // Needs Acceptation (Step 2) to be DONE
     devis: 5,       // Needs Photos (Step 4) to be DONE
     rapports: 9,
-    factures: 7,
+    factures: 10,
   };
 
   const tabs = [
@@ -754,6 +757,48 @@ export default function MissionDetailPage() {
     @keyframes placeholderPulse {
       0% { background-position: 200% 0; }
       100% { background-position: -200% 0; }
+    }
+    .devis-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      transition: all 0.2s ease;
+      position: relative;
+      overflow: hidden;
+    }
+    .devis-card:hover {
+      box-shadow: var(--shadow-md);
+      border-color: var(--brand);
+      transform: translateY(-2px);
+    }
+    .devis-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 4px;
+      height: 100%;
+      background: var(--brand);
+      opacity: 0.6;
+    }
+    .devis-amount {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--brand);
+    }
+    .devis-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 8px;
+    }
+    .devis-meta-item {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 12px;
+      color: var(--text-muted);
     }
   `;
 
@@ -1389,407 +1434,284 @@ export default function MissionDetailPage() {
 
           {/* Tab: Devis */}
           {tab === 'devis' && (
-              <div>
-              {/* Sous-onglets internes: Ajouter / Liste (uniquement pour l'expert assigné) */}
-              {isAssignedExpert && (
-                <div style={{ display: 'flex', gap: 6, marginBottom: 14 }}>
-                  {[
-                    ['add', tf('mission_detail.devis_tab.sub_add', 'إضافة عرض', 'Ajouter devis')],
-                    ['list', tf('mission_detail.devis_tab.sub_list', 'قائمة العروض', 'Liste devis')],
-                  ].map(([key, label]) => (
-                    <button
-                      key={key}
-                      onClick={() => setDevisSubTab(key)}
-                      style={{
-                        padding: '6px 12px',
-                        borderRadius: 999,
-                        border: '1px solid ' + (devisSubTab === key ? 'var(--brand)' : 'var(--border)'),
-                        background: devisSubTab === key ? 'var(--brand-light)' : 'transparent',
-                        color: devisSubTab === key ? 'var(--brand)' : 'var(--text-muted)',
-                        fontSize: 12,
-                        fontWeight: devisSubTab === key ? 700 : 500,
-                        cursor: 'pointer',
-                      }}
-                    >
-                      {label}
-                    </button>
-                  ))}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+              {/* Header with "Add" button */}
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                  <div style={{ background: 'var(--brand-light)', color: 'var(--brand)', width: 40, height: 40, borderRadius: 10, display: 'flex', alignItems: 'center', justifyCenter: 'center' }}>
+                    <Briefcase size={20} />
+                  </div>
+                  <div>
+                    <h2 style={{ fontSize: 18, fontWeight: 700, margin: 0 }}>{t('mission_detail.devis_tab.existing')}</h2>
+                    <p style={{ fontSize: 12, color: 'var(--text-muted)', margin: 0 }}>{devis.length} {tf('mission_detail.devis_tab.count_label', 'عروض متاحة', 'devis enregistrés')}</p>
+                  </div>
                 </div>
-              )}
-
-              {/* Sous-page: Ajouter devis (uniquement expert assigné) */}
-              {devisSubTab === 'add' && isAssignedExpert && (
-                <div className="card">
-                <div className="card-header">
-                  <span className="card-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                {isAssignedExpert && (
+                  <button 
+                    className="btn btn-primary" 
+                    onClick={() => setAddDevisModalOpen(true)}
+                    style={{ padding: '10px 20px', borderRadius: 10, boxShadow: '0 4px 12px rgba(245, 158, 11, 0.25)' }}
+                  >
                     <PlusCircle size={16} /> {t('mission_detail.devis_tab.new')}
-                  </span>
+                  </button>
+                )}
+              </div>
+
+              {devis.length === 0 ? (
+                <div className="card" style={{ padding: 60, textAlign: 'center', background: 'transparent', border: '2px dashed var(--border)' }}>
+                  <div style={{ width: 80, height: 80, borderRadius: '50%', background: 'var(--bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 20px' }}>
+                    <Briefcase size={32} strokeWidth={1} />
+                  </div>
+                  <h3 style={{ fontSize: 16, fontWeight: 600, color: 'var(--text)' }}>{t('mission_detail.devis_tab.no_devis')}</h3>
+                  <p style={{ fontSize: 13, color: 'var(--text-muted)', maxWidth: 300, margin: '8px auto 20px' }}>
+                    {tf('mission_detail.devis_tab.empty_desc', 'لا يوجد أي عرض سعر مسجل لهذه المهمة بعد.', 'Aucun devis n\'a encore été enregistré pour cette mission.')}
+                  </p>
+                  {isAssignedExpert && (
+                    <button className="btn btn-outline" onClick={() => setAddDevisModalOpen(true)}>
+                      {t('mission_detail.devis_tab.new')}
+                    </button>
+                  )}
                 </div>
-                <div className="card-body">
-                  <form onSubmit={createDevis}>
-                    <div className="form-group">
-                      <label className="form-label">{tf('mission_detail.devis_tab.type_devis', 'نوع العرض', 'Type de devis')}</label>
-                      <select
-                        className="form-control"
-                        value={devisForm.typeDevis}
-                        onChange={e => setDevisForm(p => ({ ...p, typeDevis: e.target.value }))}
-                        disabled={!canEdit}
-                      >
-                        <option value="principal">{tf('mission_detail.devis_tab.type_devis_principal', 'عرض رئيسي', 'Principal')}</option>
-                        <option value="additionnel">{tf('mission_detail.devis_tab.type_devis_additionnel', 'عرض إضافي', 'Additionnel')}</option>
-                      </select>
-                    </div>
-
-                    {/* Upload image du devis */}
-                    <div className="form-group">
-                      <label className="form-label">{tf('mission_detail.devis_tab.upload_image', 'تحميل صورة العرض', 'Uploader le devis (image)')}</label>
-                      <CustomFileInput
-                        accept="image/*"
-                        onChange={e => setDevisFile(e.target.files[0] || null)}
-                        disabled={!canEdit}
-                        placeholder={tf('mission_detail.devis_tab.upload_image_placeholder', 'اختر صورة العرض', 'Choisir une image de devis')}
-                      />
-                      <small className="text-muted">
-                        {tf('mission_detail.devis_tab.upload_image_hint', 'سيتم حفظ الصورة كوثيقة من نوع DEVIS_IMAGE', 'Lʼimage sera enregistrée comme document de type DEVIS_IMAGE')}
-                      </small>
-                    </div>
-
-                    {/* Garage avec recherche prédictive (autocomplete) */}
-                    <div className="form-group" ref={garageInputRef}>
-                      <label className="form-label">{t('mission_detail.devis_tab.garage')}</label>
-                      <div style={{ position: 'relative' }}>
-                        <input
-                          type="text"
-                          className="form-control"
-                          value={devisForm.garageId ? (garages.find(g => g.id === devisForm.garageId)?.nom || '') : garageSearchQuery}
-                          onChange={e => {
-                            setGarageSearchQuery(e.target.value);
-                            setDevisForm(p => ({ ...p, garageId: '' }));
-                            setGarageDropdownOpen(true);
-                          }}
-                          onFocus={() => setGarageDropdownOpen(true)}
-                          placeholder={t('mission_detail.devis_tab.select_garage')}
-                          disabled={!canEdit}
-                          autoComplete="off"
-                        />
-                        {garageDropdownOpen && canEdit && (
-                          <div style={{
-                            position: 'absolute',
-                            top: '100%',
-                            left: 0,
-                            right: 0,
-                            zIndex: 1000,
-                            border: '1px solid var(--border)',
-                            borderRadius: 8,
-                            background: 'var(--card-bg)',
-                            boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
-                            maxHeight: 200,
-                            overflowY: 'auto',
-                            marginTop: 4,
-                          }}>
-                            {/* Option: Garage personnalisé (si recherche ne correspond à rien) */}
-                            {garageSearchQuery.trim() && !garages.some(g => 
-                              g.nom.toLowerCase().includes(garageSearchQuery.toLowerCase())
-                            ) && (
-                              <div
-                                style={{
-                                  padding: '10px 12px',
-                                  cursor: 'pointer',
-                                  borderBottom: '1px solid var(--border)',
-                                  fontSize: 13,
-                                }}
-                                onClick={() => {
-                                  // Garage personnalisé - on garde le nom mais pas d'ID
-                                  setDevisForm(p => ({ ...p, garageId: '', garageName: garageSearchQuery }));
-                                  setGarageDropdownOpen(false);
-                                }}
-                              >
-                                <strong>+ {t('mission_detail.devis_tab.add_custom_garage') || 'Ajouter le garage personnalisé:'} {garageSearchQuery}</strong>
-                              </div>
-                            )}
-                            {/* Liste des garages filtrés */}
-                            {garages
-                              .filter(g => g.nom.toLowerCase().includes(garageSearchQuery.toLowerCase()))
-                              .slice(0, 10)
-                              .map(g => (
-                                <div
-                                  key={g.id}
-                                  style={{
-                                    padding: '10px 12px',
-                                    cursor: 'pointer',
-                                    borderBottom: '1px solid var(--border)',
-                                    fontSize: 13,
-                                    background: devisForm.garageId === g.id ? 'var(--brand-light)' : 'transparent',
-                                  }}
-                                  onClick={() => {
-                                    setDevisForm(p => ({ ...p, garageId: g.id }));
-                                    setGarageSearchQuery(g.nom);
-                                    setGarageDropdownOpen(false);
-                                  }}
-                                >
-                                  {g.nom}
-                                  {g.ville && <span className="text-muted" style={{ marginLeft: 8 }}>— {g.ville}</span>}
+              ) : (
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(400px, 1fr))', gap: 16 }}>
+                  {(() => {
+                    const totalPages = Math.max(1, Math.ceil(devis.length / DEVIS_PAGE_SIZE));
+                    const currentPage = Math.min(Math.max(devisPage, 1), totalPages);
+                    const start = (currentPage - 1) * DEVIS_PAGE_SIZE;
+                    const slice = devis.slice(start, start + DEVIS_PAGE_SIZE);
+                    return (
+                      <>
+                        {slice.map(d => (
+                          <div key={d.id} className="devis-card">
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 12 }}>
+                              <div>
+                                <div className="devis-amount">
+                                  {(d.montantTotal != null ? parseFloat(d.montantTotal).toFixed(2) : '0.00')} DH
                                 </div>
-                              ))
-                            }
-                            {garages.filter(g => g.nom.toLowerCase().includes(garageSearchQuery.toLowerCase())).length === 0 && !garageSearchQuery && (
-                              <div style={{ padding: '10px 12px', fontSize: 13, color: 'var(--text-muted)' }}>
-                                {t('mission_detail.devis_tab.no_garages') || 'Aucun garage disponible'}
+                                <div style={{ fontSize: 11, color: 'var(--text-muted)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: 0.5, marginTop: 2 }}>
+                                  {d.typeDevis === 'principal' ? tf('devis.principal', 'رئيسي', 'Principal') : tf('devis.additionnel', 'إضافي', 'Additionnel')}
+                                </div>
+                              </div>
+                              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 6 }}>
+                                {d.estAccorde || d.accorde ? (
+                                  <span className="badge badge-green" style={{ gap: 4, padding: '4px 10px' }}>
+                                    <Check size={11} /> {t('mission_detail.devis_tab.accorded')}
+                                  </span>
+                                ) : (
+                                  <>
+                                    <span className="badge badge-gray" style={{ fontSize: 10, padding: '4px 10px' }}>
+                                      {tf('mission_detail.devis_tab.a_valider', 'في انتظار الموافقة', 'À valider')}
+                                    </span>
+                                    {canEdit && (
+                                      <button
+                                        type="button"
+                                        className="btn btn-sm btn-success"
+                                        style={{ fontSize: 11, padding: '4px 10px', borderRadius: 6 }}
+                                        onClick={() => openAccordModal(d)}
+                                      >
+                                        <Check size={11} /> {t('mission_detail.devis_tab.accord_btn')}
+                                      </button>
+                                    )}
+                                  </>
+                                )}
+                              </div>
+                            </div>
+
+                            <div className="devis-meta">
+                              <div className="devis-meta-item">
+                                <Car size={13} /> <span>{d.typeOperation || 'REPARATION'}</span>
+                              </div>
+                              {((d.garage && d.garage.nom) || d.garageNom) && (
+                                <div className="devis-meta-item">
+                                  <Building2 size={13} /> <span>{(d.garage && d.garage.nom) || d.garageNom}</span>
+                                </div>
+                              )}
+                              <div className="devis-meta-item">
+                                <Calendar size={13} /> <span>{d.dateCreation ? new Date(d.dateCreation).toLocaleDateString() : '—'}</span>
+                              </div>
+                            </div>
+
+                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, marginTop: 14, padding: '8px 10px', background: 'var(--bg)', borderRadius: 8 }}>
+                              <div style={{ textAlign: 'center' }}>
+                                <div style={{ fontSize: 10, color: 'var(--text-muted)', textTransform: 'uppercase' }}>{t('mission_detail.devis_tab.pieces')}</div>
+                                <div style={{ fontWeight: 700, fontSize: 12 }}>{d.montantPieces || 0}</div>
+                              </div>
+                              <div style={{ textAlign: 'center', borderLeft: '1px solid var(--border)', borderRight: '1px solid var(--border)' }}>
+                                <div style={{ fontSize: 10, color: 'var(--text-muted)', textTransform: 'uppercase' }}>{t('mission_detail.devis_tab.peinture')}</div>
+                                <div style={{ fontWeight: 700, fontSize: 12 }}>{d.montantPeinture || 0}</div>
+                              </div>
+                              <div style={{ textAlign: 'center' }}>
+                                <div style={{ fontSize: 10, color: 'var(--text-muted)', textTransform: 'uppercase' }}>{t('mission_detail.devis_tab.mo')}</div>
+                                <div style={{ fontWeight: 700, fontSize: 12 }}>{d.montantMainOeuvre || 0}</div>
+                              </div>
+                            </div>
+
+                            {d.observation && (
+                              <div style={{ fontSize: 12, marginTop: 12, padding: 8, background: 'rgba(var(--brand-rgb), 0.05)', borderRadius: 6, fontStyle: 'italic', color: 'var(--text-muted)' }}>
+                                "{d.observation}"
                               </div>
                             )}
+
+                            {(() => {
+                              const relatedDocs = (documents || []).filter(doc =>
+                                (doc.categorie === 'DEVIS_IMAGE' || doc.categorie === 'Devis_image') &&
+                                (doc.nomDocument?.startsWith(`Devis-${d.id}`) || doc.nomDocument?.includes(String(d.id)))
+                              );
+                              if (!relatedDocs.length) return null;
+                              return (
+                                <div style={{ marginTop: 12, borderTop: '1px solid var(--border)', paddingTop: 12 }}>
+                                  <div style={{ fontWeight: 600, fontSize: 11, marginBottom: 8, color: 'var(--text-muted)' }}>
+                                    {tf('mission_detail.devis_tab.docs_title', 'وثائق العرض', 'Documents joints')}
+                                  </div>
+                                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                                    {relatedDocs.map(doc => (
+                                      <button
+                                        key={doc.id}
+                                        type="button"
+                                        className="btn btn-sm btn-outline"
+                                        style={{ fontSize: 10, padding: '4px 8px', borderRadius: 4 }}
+                                        onClick={() => downloadDocument(doc.id, doc.nomDocument)}
+                                      >
+                                        <FileText size={12} /> {doc.nomDocument}
+                                      </button>
+                                    ))}
+                                  </div>
+                                </div>
+                              );
+                            })()}
+                          </div>
+                        ))}
+                        
+                        {totalPages > 1 && (
+                          <div style={{ gridColumn: '1 / -1', display: 'flex', justifyContent: 'center', alignItems: 'center', marginTop: 12, gap: 15 }}>
+                            <button className="btn btn-sm btn-outline" disabled={currentPage === 1} onClick={() => setDevisPage(p => Math.max(1, p - 1))}>‹</button>
+                            <span style={{ fontSize: 13, fontWeight: 600 }}>{currentPage} / {totalPages}</span>
+                            <button className="btn btn-sm btn-outline" disabled={currentPage === totalPages} onClick={() => setDevisPage(p => Math.min(totalPages, p + 1))}>›</button>
                           </div>
                         )}
-                      </div>
-                      <small className="text-muted">
-                        {t('mission_detail.devis_tab.garage_hint') || 'Recherchez un garage ou saisissez un nom personnalisé'}
-                      </small>
-                    </div>
-
-                    <div className="form-group">
-                      <label className="form-label">{t('mission_detail.devis_tab.type_op')}</label>
-                      <select
-                        className="form-control"
-                        value={devisForm.typeOperation}
-                        onChange={e => setDevisForm(p => ({ ...p, typeOperation: e.target.value }))}
-                        disabled={!canEdit}
-                      >
-                        <option value="REPARATION">{t('mission_detail.devis_tab.type_reparation')}</option>
-                        <option value="PIECES_ORIGINE">{t('mission_detail.devis_tab.type_pieces_origine')}</option>
-                        <option value="PIECES_ADAPTABLES">{t('mission_detail.devis_tab.type_pieces_adaptables')}</option>
-                        <option value="PIECES_OCCASION">{t('mission_detail.devis_tab.type_pieces_occasion')}</option>
-                      </select>
-                    </div>
-
-                    {[
-                      ['montantPieces', t('mission_detail.devis_tab.pieces')],
-                      ['montantPeinture', t('mission_detail.devis_tab.peinture')],
-                      ['montantMainOeuvre', t('mission_detail.devis_tab.mo')],
-                    ].map(([k, label]) => (
-                      <div className="form-group" key={k}>
-                        <label className="form-label">{label}</label>
-                        <input
-                          type="number"
-                          step="0.01"
-                          min="0"
-                          className="form-control"
-                          value={devisForm[k]}
-                          onChange={e => setDevisForm(p => ({ ...p, [k]: e.target.value }))}
-                          disabled={!canEdit}
-                        />
-                      </div>
-                    ))}
-
-                    {/* Montant total calculé (lecture seule) */}
-                    <div className="form-group">
-                      <label className="form-label">{tf('mission_detail.devis_tab.montant_total', 'المبلغ الإجمالي للعرض', 'Montant total du devis')}</label>
-                      <input
-                        type="text"
-                        className="form-control"
-                        disabled
-                        value={['montantPieces', 'montantPeinture', 'montantMainOeuvre']
-                          .map(k => parseFloat(devisForm[k]) || 0)
-                          .reduce((a, b) => a + b, 0)
-                          .toFixed(2) + ' DH'}
-                      />
-                    </div>
-
-                    {/* Demander expertise contradictoire */}
-                    <div className="form-group">
-                      <label className="form-label">{tf('mission_detail.devis_tab.demander_contradictoire', 'طلب خبرة تناقضية', 'Demander expertise contradictoire')}</label>
-                      <div style={{ display: 'flex', gap: 16, fontSize: 13 }}>
-                        <label style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                          <input
-                            type="radio"
-                            name="demanderContradictoire"
-                            checked={!!devisForm.demanderExpertiseContradictoire}
-                            onChange={() => setDevisForm(p => ({ ...p, demanderExpertiseContradictoire: true }))}
-                            disabled={!canEdit}
-                          />
-                          {t('common.yes') || 'Oui'}
-                        </label>
-                        <label style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                          <input
-                            type="radio"
-                            name="demanderContradictoire"
-                            checked={!devisForm.demanderExpertiseContradictoire}
-                            onChange={() => setDevisForm(p => ({ ...p, demanderExpertiseContradictoire: false }))}
-                            disabled={!canEdit}
-                          />
-                          {t('common.no') || 'Non'}
-                        </label>
-                      </div>
-                    </div>
-
-                    <div className="form-group">
-                      <label className="form-label">{t('mission_detail.devis_tab.observations')}</label>
-                      <textarea
-                        className="form-control"
-                        rows={2}
-                        value={devisForm.observation}
-                        onChange={e => setDevisForm(p => ({ ...p, observation: e.target.value }))}
-                        disabled={!canEdit}
-                      />
-                    </div>
-
-                    <button
-                      type="submit"
-                      className="btn btn-primary"
-                      disabled={!canEdit || devisLoading}
-                      style={{ width: '100%', justifyContent: 'center' }}
-                    >
-                      {devisLoading ? (
-                        <span className="loading-spin" style={{ width: 16, height: 16 }} />
-                      ) : (
-                        <>
-                          <Save size={14} /> {t('mission_detail.devis_tab.create_btn')}
-                        </>
-                      )}
-                    </button>
-                  </form>
+                      </>
+                    );
+                  })()}
                 </div>
-              </div>
               )}
 
-              {/* Sous-page: Liste devis + pagination */}
-              {(devisSubTab === 'list' || !isAssignedExpert) && (
-                <div className="card" style={{ marginTop: 12 }}>
-                  <div className="card-header">
-                    <span className="card-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                      <Briefcase size={16} /> {t('mission_detail.devis_tab.existing')}
-                    </span>
-                  </div>
-                  {devis.length === 0 ? (
-                    <div className="empty-state">
-                      <div className="empty-icon">
-                        <Briefcase size={40} strokeWidth={1} />
-                      </div>
-                      <p>{t('mission_detail.devis_tab.no_devis')}</p>
+              {/* Add Devis Modal */}
+              {addDevisModalOpen && (
+                <div className="modal-overlay" onClick={() => setAddDevisModalOpen(false)}>
+                  <div className="modal" style={{ width: 600, maxWidth: '90vw' }} onClick={e => e.stopPropagation()}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
+                      <h3 style={{ margin: 0 }}>{t('mission_detail.devis_tab.new')}</h3>
+                      <button className="btn btn-sm btn-outline" onClick={() => setAddDevisModalOpen(false)}>✕</button>
                     </div>
-                  ) : (
-                    <div style={{ padding: '0 16px 10px' }}>
-                      {(() => {
-                        const totalPages = Math.max(1, Math.ceil(devis.length / DEVIS_PAGE_SIZE));
-                        const currentPage = Math.min(Math.max(devisPage, 1), totalPages);
-                        const start = (currentPage - 1) * DEVIS_PAGE_SIZE;
-                        const slice = devis.slice(start, start + DEVIS_PAGE_SIZE);
-                        return (
-                          <>
-                            {slice.map(d => (
-                        <div key={d.id} style={{ padding: '12px 0', borderBottom: '1px solid var(--border)', fontSize: 13 }}>
-                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                              <span style={{ fontWeight: 700, fontSize: 14 }}>
-                                {(d.montantTotal != null ? parseFloat(d.montantTotal).toFixed(2) : '0.00')} DH
-                              </span>
-                              <span className="text-muted" style={{ fontSize: 11 }}>
-                                {d.montantPieces} / {d.montantPeinture} / {d.montantMainOeuvre}
-                              </span>
-                            </div>
-                            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4 }}>
-                              {d.estAccorde || d.accorde ? (
-                                <span className="badge badge-green" style={{ gap: 4 }}>
-                                  <Check size={11} /> {t('mission_detail.devis_tab.accorded')}
-                                </span>
-                              ) : (
-                                <>
-                                  <span className="badge badge-gray" style={{ fontSize: 11 }}>
-                                    {tf('mission_detail.devis_tab.a_valider', 'في انتظار الموافقة', 'À valider')}
-                                  </span>
-                                  {canEdit && (
-                                    <button
-                                      type="button"
-                                      className="btn btn-sm btn-success"
-                                      style={{ marginTop: 4, fontSize: 11, padding: '4px 10px' }}
-                                      onClick={() => openAccordModal(d)}
-                                    >
-                                      <Check size={11} /> {t('mission_detail.devis_tab.accord_btn')}
-                                    </button>
-                                  )}
-                                </>
-                              )}
-                              {d.typeDevis && (
-                                <span className="badge badge-blue" style={{ fontSize: 10 }}>
-                                  {(d.typeDevis || '').toUpperCase()}
-                                </span>
-                              )}
-                            </div>
-                          </div>
-                          {((d.garage && d.garage.nom) || d.garageNom) && (
-                            <div style={{ fontSize: 12, marginTop: 2, display: 'flex', alignItems: 'center', gap: 5 }}>
-                              <Building2 size={12} /> {(d.garage && d.garage.nom) || d.garageNom}
-                            </div>
-                          )}
-                          {d.typeOperation && (
-                            <div style={{ fontSize: 11, marginTop: 2 }} className="text-muted">
-                              {tf('mission_detail.devis_tab.type_op', 'نوع العملية', "Type d'opération")}: {d.typeOperation}
-                            </div>
-                          )}
-                          {d.observation && (
-                            <div style={{ fontSize: 11, marginTop: 4, fontStyle: 'italic' }}>
-                              {d.observation}
-                            </div>
-                          )}
-                          {(() => {
-                            // Associer les documents DEVIS_IMAGE à ce devis via le nom ("Devis-<id>" ou id dans le nom)
-                            const relatedDocs = (documents || []).filter(doc =>
-                              (doc.categorie === 'DEVIS_IMAGE' || doc.categorie === 'Devis_image' || doc.categorie === 'DEVIS_IMAGE'.toLowerCase()) &&
-                              (doc.nomDocument?.startsWith(`Devis-${d.id}`) || doc.nomDocument?.includes(String(d.id)))
-                            );
-                            if (!relatedDocs.length) return null;
-                            return (
-                              <div style={{ fontSize: 11, marginTop: 6 }}>
-                                <div style={{ fontWeight: 600, marginBottom: 2 }}>
-                                  {tf('mission_detail.devis_tab.docs_title', 'وثائق العرض', 'Documents du devis')} ({relatedDocs.length})
-                                </div>
-                                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                                  {relatedDocs.map(doc => (
-                                    <button
-                                      key={doc.id}
-                                      type="button"
-                                      className="btn btn-sm btn-outline"
-                                      style={{ fontSize: 11, padding: '3px 8px' }}
-                                      onClick={() => downloadDocument(doc.id, doc.nomDocument)}
-                                    >
-                                      <FileText size={12} /> {doc.nomDocument}
-                                    </button>
-                                  ))}
-                                </div>
-                              </div>
-                            );
-                          })()}
+                    <form onSubmit={createDevis}>
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
+                        <div className="form-group">
+                          <label className="form-label">{tf('mission_detail.devis_tab.type_devis', 'نوع العرض', 'Type de devis')}</label>
+                          <select
+                            className="form-control"
+                            value={devisForm.typeDevis}
+                            onChange={e => setDevisForm(p => ({ ...p, typeDevis: e.target.value }))}
+                            disabled={!canEdit}
+                          >
+                            <option value="principal">{tf('mission_detail.devis_tab.type_devis_principal', 'عرض رئيسي', 'Principal')}</option>
+                            <option value="additionnel">{tf('mission_detail.devis_tab.type_devis_additionnel', 'عرض إضافي', 'Additionnel')}</option>
+                          </select>
                         </div>
-                      ))}
-                            {/* Pagination controls */}
-                            {totalPages > 1 && (
-                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 8, fontSize: 12 }}>
-                                <span className="text-muted">
-                                  {currentPage} / {totalPages}
-                                </span>
-                                <div style={{ display: 'flex', gap: 6 }}>
-                                  <button
-                                    className="btn btn-sm btn-outline"
-                                    type="button"
-                                    disabled={currentPage === 1}
-                                    onClick={() => setDevisPage(p => Math.max(1, p - 1))}
-                                  >
-                                    ‹
-                                  </button>
-                                  <button
-                                    className="btn btn-sm btn-outline"
-                                    type="button"
-                                    disabled={currentPage === totalPages}
-                                    onClick={() => setDevisPage(p => Math.min(totalPages, p + 1))}
-                                  >
-                                    ›
-                                  </button>
+
+                        <div className="form-group">
+                          <label className="form-label">{t('mission_detail.devis_tab.type_op')}</label>
+                          <select
+                            className="form-control"
+                            value={devisForm.typeOperation}
+                            onChange={e => setDevisForm(p => ({ ...p, typeOperation: e.target.value }))}
+                            disabled={!canEdit}
+                          >
+                            <option value="REPARATION">{t('mission_detail.devis_tab.type_reparation')}</option>
+                            <option value="PIECES_ORIGINE">{t('mission_detail.devis_tab.type_pieces_origine')}</option>
+                            <option value="PIECES_ADAPTABLES">{t('mission_detail.devis_tab.type_pieces_adaptables')}</option>
+                            <option value="PIECES_OCCASION">{t('mission_detail.devis_tab.type_pieces_occasion')}</option>
+                          </select>
+                        </div>
+                      </div>
+
+                      <div className="form-group" ref={garageInputRef}>
+                        <label className="form-label">{t('mission_detail.devis_tab.garage')}</label>
+                        <div style={{ position: 'relative' }}>
+                          <input
+                            type="text"
+                            className="form-control"
+                            value={devisForm.garageId ? (garages.find(g => g.id === devisForm.garageId)?.nom || '') : garageSearchQuery}
+                            onChange={e => {
+                              setGarageSearchQuery(e.target.value);
+                              setDevisForm(p => ({ ...p, garageId: '' }));
+                              setGarageDropdownOpen(true);
+                            }}
+                            onFocus={() => setGarageDropdownOpen(true)}
+                            placeholder={t('mission_detail.devis_tab.select_garage')}
+                            disabled={!canEdit}
+                            autoComplete="off"
+                          />
+                          {garageDropdownOpen && canEdit && (
+                            <div style={{
+                              position: 'absolute', top: '100%', left: 0, right: 0, zIndex: 1000,
+                              border: '1px solid var(--border)', borderRadius: 8, background: 'var(--card-bg)',
+                              boxShadow: '0 8px 24px rgba(0,0,0,0.15)', maxHeight: 200, overflowY: 'auto', marginTop: 4,
+                            }}>
+                              {garageSearchQuery.trim() && !garages.some(g => g.nom.toLowerCase().includes(garageSearchQuery.toLowerCase())) && (
+                                <div style={{ padding: '10px 12px', cursor: 'pointer', borderBottom: '1px solid var(--border)', fontSize: 13, background: 'var(--brand-light)', color: 'var(--brand)', fontWeight: 600 }}
+                                  onClick={() => { setDevisForm(p => ({ ...p, garageId: '', garageName: garageSearchQuery })); setGarageDropdownOpen(false); }}>
+                                  + {tf('mission_detail.devis_tab.add_custom_garage', 'إضافة كراج مخصص:', 'Ajouter :')} {garageSearchQuery}
                                 </div>
-                              </div>
-                            )}
-                          </>
-                        );
-                      })()}
-                    </div>
-                  )}
+                              )}
+                              {garages.filter(g => g.nom.toLowerCase().includes(garageSearchQuery.toLowerCase())).slice(0, 10).map(g => (
+                                <div key={g.id} style={{ padding: '10px 12px', cursor: 'pointer', borderBottom: '1px solid var(--border)', fontSize: 13 }}
+                                  onClick={() => { setDevisForm(p => ({ ...p, garageId: g.id })); setGarageSearchQuery(g.nom); setGarageDropdownOpen(false); }}>
+                                  {g.nom} {g.ville && <span className="text-muted" style={{ marginLeft: 8 }}>— {g.ville}</span>}
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 16 }}>
+                        <div className="form-group">
+                          <label className="form-label">{t('mission_detail.devis_tab.pieces')}</label>
+                          <input type="number" step="0.01" className="form-control" value={devisForm.montantPieces} onChange={e => setDevisForm(p => ({ ...p, montantPieces: e.target.value }))} disabled={!canEdit} />
+                        </div>
+                        <div className="form-group">
+                          <label className="form-label">{t('mission_detail.devis_tab.peinture')}</label>
+                          <input type="number" step="0.01" className="form-control" value={devisForm.montantPeinture} onChange={e => setDevisForm(p => ({ ...p, montantPeinture: e.target.value }))} disabled={!canEdit} />
+                        </div>
+                        <div className="form-group">
+                          <label className="form-label">{t('mission_detail.devis_tab.mo')}</label>
+                          <input type="number" step="0.01" className="form-control" value={devisForm.montantMainOeuvre} onChange={e => setDevisForm(p => ({ ...p, montantMainOeuvre: e.target.value }))} disabled={!canEdit} />
+                        </div>
+                      </div>
+
+                      <div className="form-group">
+                        <label className="form-label">{tf('mission_detail.devis_tab.upload_image', 'صورة العرض', 'Document / Image du devis')}</label>
+                        <CustomFileInput accept="image/*,application/pdf" onChange={e => setDevisFile(e.target.files[0] || null)} disabled={!canEdit} />
+                      </div>
+
+                      <div className="form-group">
+                        <label className="form-label">{t('mission_detail.devis_tab.observations')}</label>
+                        <textarea className="form-control" rows={2} value={devisForm.observation} onChange={e => setDevisForm(p => ({ ...p, observation: e.target.value }))} disabled={!canEdit} />
+                      </div>
+
+                      <div style={{ marginTop: 20, padding: 16, background: 'var(--bg)', borderRadius: 10, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <div>
+                          <div style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: 1 }}>{tf('mission_detail.devis_tab.total_est', 'الإجمالي التقديري', 'Total Estimé')}</div>
+                          <div style={{ fontSize: 20, fontWeight: 800, color: 'var(--brand)' }}>
+                            {(['montantPieces', 'montantPeinture', 'montantMainOeuvre'].reduce((acc, k) => acc + (parseFloat(devisForm[k]) || 0), 0)).toFixed(2)} DH
+                          </div>
+                        </div>
+                        <button type="submit" className="btn btn-primary" disabled={!canEdit || devisLoading} style={{ padding: '12px 30px' }}>
+                          {devisLoading ? <span className="loading-spin" style={{ width: 16, height: 16 }} /> : <><Save size={16} /> {t('mission_detail.devis_tab.create_btn')}</>}
+                        </button>
+                      </div>
+                    </form>
+                  </div>
                 </div>
               )}
             </div>
@@ -1907,26 +1829,20 @@ export default function MissionDetailPage() {
               </div>
               
               {/* Info: Garage et montant actuel */}
-              <div style={{ 
-                background: 'var(--bg-secondary)', 
-                padding: 12, 
-                borderRadius: 8, 
-                marginBottom: 16,
-                fontSize: 13 
-              }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
-                  <span style={{ color: 'var(--text-muted)' }}>
+              <div style={{ background: 'var(--bg)', padding: 16, borderRadius: 12, marginBottom: 20, border: '1px solid var(--border)' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 600 }}>
+                    <Building2 size={14} className="text-muted" />
                     {(accordModalDevis.garage && accordModalDevis.garage.nom) || accordModalDevis.garageNom || t('mission_detail.devis_tab.garage')}
-                  </span>
-                  <strong style={{ color: 'var(--brand)' }}>
+                  </div>
+                  <div style={{ fontSize: 16, fontWeight: 800, color: 'var(--brand)' }}>
                     {(accordModalDevis.montantTotal != null ? parseFloat(accordModalDevis.montantTotal).toFixed(2) : '0.00')} DH
-                  </strong>
+                  </div>
                 </div>
-                <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-                  {tf('mission_detail.devis_tab.current_amount', 'المبلغ الحالي', 'Montant actuel')}: 
-                  {parseFloat(accordModalDevis.montantPieces || 0).toFixed(2)} / 
-                  {parseFloat(accordModalDevis.montantPeinture || 0).toFixed(2)} / 
-                  {parseFloat(accordModalDevis.montantMainOeuvre || 0).toFixed(2)} DH
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, fontSize: 11, color: 'var(--text-muted)', paddingTop: 10, borderTop: '1px dotted var(--border)' }}>
+                  <div>{t('mission_detail.devis_tab.pieces')}: <strong>{parseFloat(accordModalDevis.montantPieces || 0).toFixed(2)}</strong></div>
+                  <div style={{ textAlign: 'center' }}>{t('mission_detail.devis_tab.peinture')}: <strong>{parseFloat(accordModalDevis.montantPeinture || 0).toFixed(2)}</strong></div>
+                  <div style={{ textAlign: 'right' }}>{t('mission_detail.devis_tab.mo')}: <strong>{parseFloat(accordModalDevis.montantMainOeuvre || 0).toFixed(2)}</strong></div>
                 </div>
               </div>
 
