@@ -239,7 +239,18 @@
       "non": "Non",
       "date_arbitrage": "Date arbitrage",
       "taux_vvade": "Taux VVADE (%)",
-      "aucune_expertise": "Aucune expertise avant enregistrée"
+      "aucune_expertise": "Aucune expertise avant enregistrée",
+      "etat_options": {
+        "BON_ETAT": "Bon état",
+        "LEGER_DOMMAGE": "Léger dommage",
+        "GRAVE": "Grave / Important",
+        "AUTRE": "Autre"
+      },
+      "accord_options": {
+        "OUI": "Accord total",
+        "NON": "Désaccord",
+        "EN_ATTENTE": "En attente / Partiel"
+      }
     }
   },
   "notes": {

@@ -8,9 +8,9 @@ import CustomFileInput from './CustomFileInput';
 
 const ETAT_VEHICULE_OPTIONS = [
   'BON_ETAT',
-  'ETAT_MOYEN',
-  'MAUVAIS_ETAT',
-  'TRES_MAUVAIS_ETAT'
+  'LEGER_DOMMAGE',
+  'GRAVE',
+  'AUTRE'
 ];
 
 export default function ExpertiseAvantForm({ missionId, existingData, onSave }) {
@@ -235,7 +235,9 @@ export default function ExpertiseAvantForm({ missionId, existingData, onSave }) 
                 onChange={e => setFormData({ ...formData, etatVehicule: e.target.value })}
               >
                 {ETAT_VEHICULE_OPTIONS.map(opt => (
-                  <option key={opt} value={opt}>{opt.replace(/_/g, ' ')}</option>
+                  <option key={opt} value={opt}>
+                    {t(`mission_detail.expertise_tab.etat_options.${opt}`) || opt.replace(/_/g, ' ')}
+                  </option>
                 ))}
               </select>
             </div>

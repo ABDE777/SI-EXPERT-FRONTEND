@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useSelector } from 'react-redux';
@@ -14,7 +14,7 @@ import TimelineVisualization from '../components/TimelineVisualization';
 import {
   ArrowLeft, AlertTriangle, CheckCircle, XCircle,
   Car, ClipboardList, Camera, Image,
-  PlusCircle, Briefcase, Save, Check, UserPlus, Bell
+  PlusCircle, Briefcase, Save, Check, UserPlus, Bell, Lock
 } from 'lucide-react';
 
     const STATUT_BADGE = {
@@ -22,17 +22,30 @@ import {
       EN_COURS: 'badge-purple', CLOTUREE: 'badge-gray', ANNULEE: 'badge-red',
     };
 
+    const MANDATORY_PHOTO_CATEGORIES = [
+      'VUE_GENERALE_VEHICULE',
+      'PLAQUE_IMMATRICULATION',
+      'NUM_VIN',
+      'COMPTEUR_KILOMETRIQUE',
+      'CONSTAT'
+    ];
+
 export default function MissionDetailPage() {
       const { id } = useParams();
       const navigate = useNavigate();
       const { t, i18n } = useTranslation();
       const user = useSelector(selectUser);
+      
+      // Allow matching by user's DB ID or Keycloak Subject ID against the DB's expertId or expert.id (if it's an entity object)
+      
       const langIsAr = (i18n.language || '').toLowerCase().startsWith('ar');
       const tf = (key, ar, fr) => {
         const val = t(key);
         if (val && val !== key) return val;
         return langIsAr ? ar : fr;
       };
+
+
       const [mission, setMission] = useState(null);
       const [photos, setPhotos] = useState([]);
   const [lightbox, setLightbox] = useState({ open: false, index: 0 });
@@ -43,13 +56,10 @@ export default function MissionDetailPage() {
       const [timelines, setTimelines] = useState([]);
       const [tab, setTab] = useState('info');
       const [loading, setLoading] = useState(true);
-
       const [refuseOpen, setRefuseOpen] = useState(false);
       const [motif, setMotif] = useState('');
       const [actionLoading, setActionLoading] = useState(false);
       const [actionError, setActionError] = useState('');
-
-      // Factures approval states
       const [factureModalOpen, setFactureModalOpen] = useState(false);
       const [selectedFacture, setSelectedFacture] = useState(null);
       const [factureApprovalForm, setFactureApprovalForm] = useState({
@@ -57,6 +67,42 @@ export default function MissionDetailPage() {
         observation: ''
       });
       const [factureApprovalLoading, setFactureApprovalLoading] = useState(false);
+      const isExpert = (user?.role || '').toLowerCase() === 'expert' || (user?.roles || []).includes('expert');
+      const isAdmin = (user?.role || '').toLowerCase() === 'admin' || (user?.roles || []).includes('admin');
+      const isGestionnaire = (user?.role || '').toLowerCase() === 'gestionnaire' || (user?.roles || []).includes('gestionnaire');
+      const canManage = isAdmin || isGestionnaire;
+      const currentUserId = user?.dbId || user?.id; // Prefer DB ID set by KeycloakProvider
+      const missionExpertId = mission?.expertId || mission?.expert?.id;
+      const isAssignedExpert = isExpert && missionExpertId && String(currentUserId) === String(missionExpertId);
+      const canAction = isAssignedExpert && mission?.statut === 'NOUVELLE';
+      const canEdit = isAssignedExpert;
+      const activeStepIndex = useMemo(() => {
+        if (!timelines || timelines.length === 0) return 0;
+        const timeline = timelines[0];
+        const steps = [...(timeline.etapes || [])].sort((a, b) => (a.ordre || 0) - (b.ordre || 0));
+        const firstPending = steps.find(e => e.statutEtape !== 'TERMINEE');
+        let index = firstPending ? firstPending.ordre : steps.length;
+
+        // Force stay on Photos step if mandatory ones are missing (Wizard enforcement)
+        if (isExpert && index > 4) {
+          const uploadedCategories = new Set(photos.map(p => p.categorie));
+          const missing = MANDATORY_PHOTO_CATEGORIES.filter(c => !uploadedCategories.has(c));
+          if (missing.length > 0) {
+            return 4; // Stay at "Saisie des photos"
+          }
+        }
+        return index;
+      }, [timelines, photos, isExpert]);
+      useEffect(() => {
+        if (loading || !isExpert || tab !== 'info') return;
+        
+        // Smart default tab based on progress (Sequential flow)
+        if (activeStepIndex >= 9) setTab('rapports');
+        else if (activeStepIndex === 7 || activeStepIndex === 8) setTab('expertise'); // Contradictoire/Arbitrage
+        else if (activeStepIndex === 5 || activeStepIndex === 6) setTab('devis');
+        else if (activeStepIndex === 4) setTab('photos');
+        else if (activeStepIndex === 3) setTab('expertise'); // Avant
+      }, [loading, activeStepIndex, isExpert]);
 
       // Factures upload states
       const [factureFile, setFactureFile] = useState(null);
@@ -129,6 +175,7 @@ export default function MissionDetailPage() {
       const [assignExpertModalOpen, setAssignExpertModalOpen] = useState(false);
       const [assignExpertLoading, setAssignExpertLoading] = useState(false);
       const [selectedExpertId, setSelectedExpertId] = useState('');
+      const [assignExpertMotif, setAssignExpertMotif] = useState('');
 
       // Close garage dropdown when clicking outside
       useEffect(() => {
@@ -160,7 +207,7 @@ export default function MissionDetailPage() {
           expertiseContradictoireAPI.getExpertise(id).catch(() => ({ data: null })),
           arbitrageAPI.getArbitrage(id).catch(() => ({ data: null })),
           timelineAPI.getTimelines(id).catch(() => ({ data: [] })),
-          usersAPI.getExperts().catch(() => ({ data: [] })),
+          (user?.role?.toLowerCase() === 'admin' || user?.role?.toLowerCase() === 'gestionnaire' || (user?.roles || []).includes('admin') || (user?.roles || []).includes('gestionnaire')) ? usersAPI.getExperts().catch(() => ({ data: [] })) : Promise.resolve({ data: [] }),
         ])
           .then(([m, p, d, r, f, g, docs, ea, ec, ar, tl, exp]) => {
             setMission(m.data?.data || m.data);
@@ -308,6 +355,7 @@ export default function MissionDetailPage() {
 
       const openAssignExpertModal = () => {
         setSelectedExpertId(mission.expertId || '');
+        setAssignExpertMotif('');
         setAssignExpertModalOpen(true);
       };
 
@@ -316,16 +364,34 @@ export default function MissionDetailPage() {
           showError('Veuillez sélectionner un expert');
           return;
         }
+        
+        const isReassign = !!mission.expertId;
+        if (isReassign && !assignExpertMotif.trim()) {
+          showError('Le motif est requis pour une réaffectation');
+          return;
+        }
+
         setAssignExpertLoading(true);
         try {
-          await missionsAPI.affecter(id, selectedExpertId);
-          // Refetch to get the proper DTO layout
+          if (isReassign) {
+            await missionsAPI.reassign(id, { expertId: selectedExpertId, motif: assignExpertMotif });
+            showSuccess('Mission réaffectée avec succès');
+          } else {
+            await missionsAPI.affecter(id, selectedExpertId);
+            showSuccess('Expert affecté avec succès');
+          }
+          
+          // Refetch mission data
           const freshMission = await missionsAPI.getMission(id);
           setMission(freshMission.data);
-          showSuccess('Expert affecté avec succès');
+          
+          // Refetch timeline to see the new event
+          const tl = await timelineAPI.getTimelines(id);
+          setTimelines(Array.isArray(tl.data?.data) ? tl.data.data : (Array.isArray(tl.data) ? tl.data : []));
+          
           setAssignExpertModalOpen(false);
         } catch (e) {
-          showError(e.response?.data?.message || 'Erreur lors de l\'affectation de l\'expert');
+          showError(e.response?.data?.message || (isReassign ? 'Erreur lors de la réaffectation' : 'Erreur lors de l\'affectation'));
         } finally {
           setAssignExpertLoading(false);
         }
@@ -638,18 +704,6 @@ export default function MissionDetailPage() {
       if (!mission) return <div className="page" style={{ direction: pageDir, textAlign: pageAlign }}><div className="empty-state">{t('common.not_found')}</div></div>;
 
       const badgeCls = STATUT_BADGE[mission.statut] || 'badge-gray';
-      const isExpert = (user?.role || '').toLowerCase() === 'expert' || (user?.roles || []).includes('expert');
-      const isAdmin = (user?.role || '').toLowerCase() === 'admin' || (user?.roles || []).includes('admin');
-      const isGestionnaire = (user?.role || '').toLowerCase() === 'gestionnaire' || (user?.roles || []).includes('gestionnaire');
-      const canManage = isAdmin || isGestionnaire;
-      
-      // Allow matching by user's DB ID or Keycloak Subject ID against the DB's expertId or expert.id (if it's an entity object)
-      const currentUserId = user?.dbId || user?.id; // Prefer DB ID set by KeycloakProvider
-      const missionExpertId = mission.expertId || mission.expert?.id;
-      const isAssignedExpert = isExpert && missionExpertId && String(currentUserId) === String(missionExpertId);
-      
-      const canAction = isAssignedExpert && mission.statut === 'NOUVELLE';
-      const canEdit = isAssignedExpert;
 
       const infoRows = [
         { k: t('mission_detail.fields.assure'), v: mission.nomAssure },
@@ -674,6 +728,14 @@ export default function MissionDetailPage() {
         { k: t('mission_detail.fields.motif_refus'), v: mission.motifRefus },
       ];
 
+  const tabRequirements = {
+    photos: 4,      // Needs Expertise Avant (Step 3) to be DONE
+    expertise: 3,   // Needs Acceptation (Step 2) to be DONE
+    devis: 5,       // Needs Photos (Step 4) to be DONE
+    rapports: 9,
+    factures: 7,
+  };
+
   const tabs = [
     { key: 'info', icon: <ClipboardList size={15} />, label: tf('mission_detail.tabs.info', 'معلومات', 'Informations') },
     { key: 'photos', icon: <Camera size={15} />, label: `${tf('mission_detail.tabs.photos', 'صور', 'Photos')} (${photos.length})` },
@@ -682,7 +744,11 @@ export default function MissionDetailPage() {
     { key: 'rapports', icon: <FileText size={15} />, label: `${tf('mission_detail.tabs.rapports', 'تقارير', 'Rapports')} (${rapports.length})` },
     { key: 'factures', icon: <FileText size={15} />, label: `${tf('mission_detail.tabs.factures', 'الفواتير', 'Factures')} (${factures.length})` },
     { key: 'timeline', icon: <ClipboardList size={15} />, label: tf('mission_detail.tabs.timeline', 'الجدول الزمني', 'Timeline') },
-  ];
+  ].map(t => {
+    const isLocked = isExpert && tabRequirements[t.key] !== undefined && activeStepIndex < tabRequirements[t.key];
+    return { ...t, isLocked };
+  });
+
 
   const placeholderCss = `
     @keyframes placeholderPulse {
@@ -750,21 +816,23 @@ export default function MissionDetailPage() {
 
           {/* Tabs */}
           <div style={{ display: 'flex', gap: 0, marginBottom: 20, borderBottom: '1px solid var(--border)' }}>
-            {tabs.map(tb => (
+                        {tabs.map(tb => (
               <button
                 key={tb.key}
-                onClick={() => setTab(tb.key)}
+                onClick={() => !tb.isLocked && setTab(tb.key)}
+                title={tb.isLocked ? tf('mission_detail.tabs.locked_hint', 'هذه الخطوة غير متوفرة بعد', 'Cette étape n\'est pas encore disponible') : ''}
                 style={{
                   padding: '10px 20px', background: 'none', border: 'none',
                   borderBottom: tab === tb.key ? '2px solid var(--brand)' : '2px solid transparent',
-                  color: tab === tb.key ? 'var(--brand)' : 'var(--text-muted)',
-                  fontWeight: tab === tb.key ? 700 : 400, fontSize: 13, cursor: 'pointer',
+                  color: tab === tb.key ? 'var(--brand)' : (tb.isLocked ? '#ced4da' : 'var(--text-muted)'),
+                  fontWeight: tab === tb.key ? 700 : 400, fontSize: 13, 
+                  cursor: tb.isLocked ? 'not-allowed' : 'pointer',
                   display: 'flex', alignItems: 'center', gap: 7, transition: 'all 0.15s',
+                  opacity: tb.isLocked ? 0.6 : 1,
                 }}
               >
-                {tb.icon} {tb.label}
-              </button>
-            ))}
+                {tb.isLocked ? <Lock size={13} /> : tb.icon} {tb.label}
+              </button>            ))}
           </div>
 
 
@@ -811,6 +879,7 @@ export default function MissionDetailPage() {
               {/* Tab: Expertise */}
               {tab === 'expertise' && (
                 <div className="expertise-forms-container">
+                  {/* Expertise Avant is step 3 */}
                   <ExpertiseAvantForm
                     missionId={id}
                     existingData={expertiseAvant}
@@ -819,14 +888,18 @@ export default function MissionDetailPage() {
                       timelineAPI.getTimelines(id).then(r => setTimelines(r.data || []));
                     }}
                   />
-                  <ExpertiseContradictoireForm
-                    missionId={id}
-                    existingData={expertiseContradictoire}
-                    onSave={(data) => {
-                      setExpertiseContradictoire(data);
-                      timelineAPI.getTimelines(id).then(r => setTimelines(r.data || []));
-                    }}
-                  />
+                  
+                  {/* Expertise Contradictoire is step 7 */}
+                  {activeStepIndex >= 7 && (
+                    <ExpertiseContradictoireForm
+                      missionId={id}
+                      existingData={expertiseContradictoire}
+                      onSave={(data) => {
+                        setExpertiseContradictoire(data);
+                        timelineAPI.getTimelines(id).then(r => setTimelines(r.data || []));
+                      }}
+                    />
+                  )}
                 </div>
               )}
 
@@ -982,6 +1055,33 @@ export default function MissionDetailPage() {
           {/* Tab: Photos */}
           {tab === 'photos' && (
             <div>
+              {isExpert && (
+                <div className="card mb-4" style={{ borderLeft: '4px solid var(--brand)' }}>
+                  <div className="card-header">
+                    <span className="card-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <CheckCircle size={16} color="var(--brand)" /> 
+                      {tf('mission_detail.photos_tab.status_title', 'حالة ملف الصور', 'État du dossier photos')}
+                    </span>
+                  </div>
+                  <div className="card-body">
+                    <p style={{ fontSize: 13, marginBottom: 12 }}>
+                      {tf('mission_detail.photos_tab.status_desc', 'يجب تحميل جميع الصور الإلزامية للمتابعة إلى الخطوة التالية.', 'Toutes les photos obligatoires doivent être téléchargées pour passer à l\'étape suivante.')}
+                    </p>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 10 }}>
+                      {MANDATORY_PHOTO_CATEGORIES.map(cat => {
+                        const isDone = photos.some(p => p.categorie === cat);
+                        return (
+                          <div key={cat} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: isDone ? 'var(--success)' : 'var(--text-muted)' }}>
+                            {isDone ? <Check size={14} /> : <X size={14} />}
+                            {CATEGORY_LABEL[cat] || cat}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              )}
+
               {isAssignedExpert && (
                 <div className="card mb-4">
                   <div className="card-header">
@@ -1132,9 +1232,22 @@ export default function MissionDetailPage() {
                         );
                       });
                     })()}
-                  </div>
+                  {isExpert && activeStepIndex === 4 && (
+                    <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 24 }}>
+                      <button 
+                        className="btn btn-success" 
+                        disabled={MANDATORY_PHOTO_CATEGORIES.some(cat => !photos.some(p => p.categorie === cat))}
+                        onClick={() => setTab('devis')}
+                        style={{ padding: '12px 24px', fontSize: 14, fontWeight: 600, gap: 10 }}
+                      >
+                        {tf('mission_detail.photos_tab.next_step', 'المتابعة إلى عروض الأسعار', 'Continuer vers les devis')}
+                        <ArrowLeft size={18} style={{ transform: langIsAr ? '' : 'rotate(180deg)' }} />
+                      </button>
+                    </div>
+                  )}
                 </div>
-              )}
+              </div>
+            )}
             </div>
           )}
 
@@ -2039,6 +2152,67 @@ export default function MissionDetailPage() {
             </div>
           </div>
         )}
+        
+        {/* Assign/Reassign Expert Modal */}
+        {assignExpertModalOpen && (
+          <div className="modal-overlay" onClick={() => !assignExpertLoading && setAssignExpertModalOpen(false)}>
+            <div className="modal" onClick={e => e.stopPropagation()}>
+              <div className="modal-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <UserPlus size={18} color="var(--brand)" /> 
+                {mission.expertId ? tf('mission_detail.reassign', 'إعادة تعيين الخبير', 'Réaffecter l\'expert') : tf('mission_detail.assign', 'تعيين خبير', 'Assigner un expert')}
+              </div>
+              
+              <div className="form-group">
+                <label className="form-label">{t('mission_detail.fields.expert')} <span style={{ color: 'var(--danger)' }}>*</span></label>
+                <select 
+                  className="form-control" 
+                  value={selectedExpertId} 
+                  onChange={e => setSelectedExpertId(e.target.value)}
+                  disabled={assignExpertLoading}
+                >
+                  <option value="">{tf('common.select_expert', 'اختر خبيراً', 'Sélectionner un expert')}</option>
+                  {experts.map(exp => (
+                    <option key={exp.id || exp.idUtilisateur} value={exp.id || exp.idUtilisateur}>
+                      {exp.nom} {exp.prenom || ''}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {!!mission.expertId && (
+                <div className="form-group">
+                  <label className="form-label">{tf('mission_detail.motif_reassign', 'سبب إعادة التعيين', 'Motif de réaffectation')} <span style={{ color: 'var(--danger)' }}>*</span></label>
+                  <textarea 
+                    className="form-control" 
+                    rows={3} 
+                    value={assignExpertMotif}
+                    onChange={e => setAssignExpertMotif(e.target.value)}
+                    placeholder={tf('mission_detail.motif_reassign_placeholder', 'سبب إعادة التعيين (مطلوب)', 'Motif de la réaffectation (requis)')}
+                    disabled={assignExpertLoading}
+                  />
+                </div>
+              )}
+
+              <div className="modal-footer">
+                <button 
+                  className="btn btn-outline" 
+                  onClick={() => setAssignExpertModalOpen(false)}
+                  disabled={assignExpertLoading}
+                >
+                  {t('common.cancel')}
+                </button>
+                <button 
+                  className="btn btn-primary" 
+                  onClick={assignExpert} 
+                  disabled={assignExpertLoading || !selectedExpertId || (!!mission.expertId && !assignExpertMotif.trim())}
+                >
+                  {assignExpertLoading ? <span className="loading-spin" style={{ width: 16, height: 16 }} /> : t('common.save')}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
         </div>
       );
     }

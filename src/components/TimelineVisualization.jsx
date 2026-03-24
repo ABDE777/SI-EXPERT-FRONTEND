@@ -86,7 +86,8 @@ export default function TimelineVisualization({ timelines, missionId, onRefresh 
     }
   };
 
-  const getStatusBadge = (statut) => {
+  const getStatusBadge = (statut, isCustom) => {
+    if (isCustom) return 'badge-blue';
     switch (statut) {
       case 'TERMINEE':
         return 'badge-green';
@@ -183,6 +184,8 @@ export default function TimelineVisualization({ timelines, missionId, onRefresh 
           {etapes.map((etape, index) => {
             const deadlineStatus = getDeadlineStatus(etape);
             const isCompleted = etape.statutEtape === 'TERMINEE';
+            // Custom events typically have an ordre > 10 since standard workflow has 11 steps
+            const isCustomEvent = etape.ordre > 10 || etape.nomEtape?.includes('réaffectée');
 
             return (
               <div
@@ -192,7 +195,7 @@ export default function TimelineVisualization({ timelines, missionId, onRefresh 
                   gap: '16px',
                   marginBottom: '20px',
                   position: 'relative',
-                  opacity: isCompleted ? 1 : 0.7
+                  opacity: (isCompleted || isCustomEvent) ? 1 : 0.7
                 }}
               >
                 {/* Icon */}
@@ -200,16 +203,16 @@ export default function TimelineVisualization({ timelines, missionId, onRefresh 
                   width: '48px',
                   height: '48px',
                   borderRadius: '50%',
-                  background: isCompleted ? 'var(--success)' : 'var(--bg-secondary)',
+                  background: isCustomEvent ? 'var(--info)' : (isCompleted ? 'var(--success)' : 'var(--bg-secondary)'),
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  color: isCompleted ? '#fff' : 'var(--text-secondary)',
+                  color: (isCompleted || isCustomEvent) ? '#fff' : 'var(--text-secondary)',
                   flexShrink: 0,
                   zIndex: 1,
                   transition: 'all 0.3s ease'
                 }}>
-                  {getStatusIcon(etape.statutEtape)}
+                  {isCustomEvent ? <AlertTriangle size={20} /> : getStatusIcon(etape.statutEtape)}
                 </div>
 
                 {/* Content */}
@@ -218,16 +221,22 @@ export default function TimelineVisualization({ timelines, missionId, onRefresh 
                     <span style={{
                       fontWeight: '600',
                       fontSize: '14px',
-                      color: isCompleted ? 'var(--text-color)' : 'var(--text-secondary)'
+                      color: (isCompleted || isCustomEvent) ? 'var(--text-color)' : 'var(--text-secondary)'
                     }}>
                       {etape.nomEtape}
                     </span>
-                    <span className={`badge ${getStatusBadge(etape.statutEtape)}`} style={{ fontSize: '11px' }}>
-                      {tf(`timeline.status.${etape.statutEtape?.toLowerCase()}`, etape.statutEtape || 'NON_DEBUTE')}
-                    </span>
+                    {isCustomEvent ? (
+                      <span className="badge badge-purple" style={{ fontSize: '11px' }}>
+                        {tf('mission_detail.timeline_tab.event', 'حدث', 'Événement')}
+                      </span>
+                    ) : (
+                      <span className={`badge ${getStatusBadge(etape.statutEtape, false)}`} style={{ fontSize: '11px' }}>
+                        {tf(`timeline.status.${etape.statutEtape?.toLowerCase()}`, etape.statutEtape || 'NON_DEBUTE')}
+                      </span>
+                    )}
 
-                    {/* Deadline indicator */}
-                    {deadlineStatus && (
+                    {/* Deadline indicator - only for non-custom events */}
+                    {deadlineStatus && !isCustomEvent && (
                       <span
                         className={`badge ${deadlineStatus.estRespecte ? 'badge-green' : 'badge-red'}`}
                         style={{ fontSize: '11px' }}

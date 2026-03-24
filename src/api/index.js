@@ -18,7 +18,7 @@ api.interceptors.request.use((config) => {
     console.warn('[API] No token found for request:', config.url);
   }
   // Ensure JSON content type for non-multipart requests
-  if (!config.headers['Content-Type']) {
+  if (!config.headers['Content-Type'] && config.data && !(config.data instanceof FormData)) {
     config.headers['Content-Type'] = 'application/json';
   }
   return config;

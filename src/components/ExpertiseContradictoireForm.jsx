@@ -4,7 +4,7 @@ import { showSuccess, showError } from '../components/Notification';
 import { Save, User, Calendar, CheckCircle, XCircle } from 'lucide-react';
 import { expertiseContradictoireAPI } from '../api';
 
-const ACCORD_OPTIONS = ['OUI', 'NON', 'PARTIEL'];
+const ACCORD_OPTIONS = ['OUI', 'NON', 'EN_ATTENTE'];
 
 export default function ExpertiseContradictoireForm({ missionId, existingData, onSave }) {
   const { t, i18n } = useTranslation();
@@ -225,7 +225,9 @@ export default function ExpertiseContradictoireForm({ missionId, existingData, o
                   >
                     <option value="">-- Sélectionner --</option>
                     {ACCORD_OPTIONS.map(opt => (
-                      <option key={opt} value={opt}>{opt}</option>
+                      <option key={opt} value={opt}>
+                        {t(`mission_detail.expertise_tab.accord_options.${opt}`) || opt}
+                      </option>
                     ))}
                   </select>
                 </div>
@@ -284,9 +286,14 @@ export default function ExpertiseContradictoireForm({ missionId, existingData, o
               </span>
             )}
             {existingData.accordExperts && (
-              <span className={`badge ${existingData.accordExperts === 'OUI' ? 'badge-green' : 'badge-orange'}`}>
+              <span className={`badge ${
+                existingData.accordExperts === 'OUI' ? 'badge-green' : 
+                existingData.accordExperts === 'NON' ? 'badge-red' : 'badge-blue'
+              }`}>
                 {existingData.accordExperts === 'OUI' ? <CheckCircle size={12} /> : <XCircle size={12} />}
-                Accord: {existingData.accordExperts}
+                {t('mission_detail.expertise_tab.accord_experts', 'Accord experts', 'Accord experts')}: {
+                  t(`mission_detail.expertise_tab.accord_options.${existingData.accordExperts}`) || existingData.accordExperts
+                }
               </span>
             )}
           </div>

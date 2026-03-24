@@ -217,7 +217,18 @@
       "non": "No",
       "date_arbitrage": "Arbitration date",
       "taux_vvade": "VVADE rate (%)",
-      "aucune_expertise": "No pre-repair expertise recorded"
+      "aucune_expertise": "No pre-repair expertise recorded",
+      "etat_options": {
+        "BON_ETAT": "Good condition",
+        "LEGER_DOMMAGE": "Minor damage",
+        "GRAVE": "Severe / Major",
+        "AUTRE": "Other"
+      },
+      "accord_options": {
+        "OUI": "Full agreement",
+        "NON": "Disagreement",
+        "EN_ATTENTE": "Pending / Partial"
+      }
     },
       "accorder_title": "Approve a quote",
       "select_devis": "Select the quote to approve",

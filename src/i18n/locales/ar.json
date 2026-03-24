@@ -239,7 +239,18 @@
       "non": "لا",
       "date_arbitrage": "تاريخ التحكيم",
       "taux_vvade": "معدل VVADE (%)",
-      "aucune_expertise": "لا توجد خبرة مسجلة"
+      "aucune_expertise": "لا توجد خبرة مسجلة",
+      "etat_options": {
+        "BON_ETAT": "حالة جيدة",
+        "LEGER_DOMMAGE": "ضرر خفيف",
+        "GRAVE": "خطير / مهم",
+        "AUTRE": "أخرى"
+      },
+      "accord_options": {
+        "OUI": "اتفاق تام",
+        "NON": "اختلاف",
+        "EN_ATTENTE": "في الانتظار / جزئي"
+      }
     }
   },
   "notes": {
