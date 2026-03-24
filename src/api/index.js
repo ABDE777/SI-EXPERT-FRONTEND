@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { keycloak } from '../config/keycloak';
 
 // Local development API URL with version
 const API_BASE = 'http://localhost:8081/api/v1';
@@ -9,8 +10,22 @@ const api = axios.create({
 });
 
 // Attacher le token JWT à chaque requête
-api.interceptors.request.use((config) => {
-  const token = localStorage.getItem('token');
+api.interceptors.request.use(async (config) => {
+  // Check and refresh token before request if Keycloak is instantiated and authenticated
+  if (keycloak && keycloak.authenticated) {
+    try {
+      const refreshed = await keycloak.updateToken(30);
+      if (refreshed) {
+        localStorage.setItem('token', keycloak.token);
+      }
+    } catch (error) {
+      console.warn('[API] Failed to refresh token before request', error);
+      // Token refresh failed (e.g., refresh token expired), but we'll still proceed
+      // to let the 401 response interceptor handle the actual logout and redirect.
+    }
+  }
+
+  const token = keycloak?.token || localStorage.getItem('token');
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
     console.log('[API] Adding token to request:', config.url, 'Token exists:', !!token);
@@ -22,6 +37,8 @@ api.interceptors.request.use((config) => {
     config.headers['Content-Type'] = 'application/json';
   }
   return config;
+}, (error) => {
+  return Promise.reject(error);
 });
 
 // Gérer les réponses et erreurs 401 globalement

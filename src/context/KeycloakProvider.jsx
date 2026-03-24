@@ -7,8 +7,7 @@ import {
   useRef,
 } from 'react';
 import { useDispatch } from 'react-redux';
-import Keycloak from 'keycloak-js';
-import { keycloakConfig } from '../config/keycloak';
+import { keycloak as kc, keycloakConfig } from '../config/keycloak';
 import { setUser } from '../store/slices/authSlice';
 import api from '../api';
 
@@ -41,7 +40,6 @@ export const KeycloakProvider = ({ children }) => {
 
     const initKeycloak = async () => {
       try {
-        const kc = new Keycloak(keycloakConfig);
 
         const auth = await kc.init({
           onLoad: 'check-sso',
