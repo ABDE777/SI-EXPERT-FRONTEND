@@ -316,11 +316,12 @@ export default function Layout() {
                   {(() => {
                     // Filter out Keycloak system roles
                     const systemRoles = ['offline_access', 'uma_authorization', 'default-roles'];
-                    const businessRoles = (user?.roles || []).filter(r => 
-                      !systemRoles.some(sys => r.toLowerCase().includes(sys))
-                    );
-                    const displayRole = businessRoles[0] || user?.role || '';
-                    return t(`roles.${displayRole.toLowerCase()}`) || displayRole.replace('ROLE_', '');
+                    const businessRoles = (user?.roles || []).filter(r => {
+                      const roleStr = typeof r === 'string' ? r : (r?.name || r?.role || '');
+                      return !systemRoles.some(sys => roleStr.toLowerCase().includes(sys));
+                    }).map(r => typeof r === 'string' ? r : (r?.name || r?.role || ''));
+                    const displayRole = businessRoles[0] || (typeof user?.role === 'string' ? user.role : (user?.role?.name || user?.role?.role || '')) || '';
+                    return displayRole ? (t(`roles.${displayRole.toLowerCase()}`) || displayRole.replace('ROLE_', '')) : '';
                   })()}
                 </div>
               </div>
